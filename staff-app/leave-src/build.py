@@ -36,5 +36,18 @@ s=s.replace(a,a+'''  if (path.startsWith("/api/admin/leave/")) {
     return handleLeaveStaff({ ...ctx, staff, path: path.slice("/api/leave/".length) });
   }
 ''')
+# --- admin password reset by email ---
+s='import { EmailMessage } from "cloudflare:email";\n'+s
+a2='<div id="authMsg" class="msg err" hidden></div></form></div>'
+assert s.count(a2)==1
+s=s.replace(a2,'<div id="authMsg" class="msg err" hidden></div></form><p class="login-foot"><a href="/admin/reset">Lupa kata laluan?</a></p></div>')
+s=s.replace('ASSETS["leave.html"]','ASSETS["reset.html"] = %s;\nASSETS["reset.js"] = %s;\nASSETS["leave.html"]'%(json.dumps(open('reset/reset.html').read()),json.dumps(open('reset/reset.js').read())),1)
+s=s.replace('// src/worker.js',open('reset-server.js').read()+'\n// src/worker.js',1)
+a3='  "/leave.css": ["leave.css", "text/css; charset=utf-8"]\n'
+assert a3 in s
+s=s.replace(a3,'  "/leave.css": ["leave.css", "text/css; charset=utf-8"],\n  "/admin/reset": ["reset.html", "text/html; charset=utf-8"],\n  "/reset.js": ["reset.js", "text/javascript; charset=utf-8"]\n')
+a4='  if (path.startsWith("/api/admin/leave/")) {'
+assert a4 in s
+s=s.replace(a4,'  if (path === "/api/admin/reset-request" || path === "/api/admin/reset")\n    return handleAdminReset({ ...ctx, path: path.slice("/api/admin/".length) });\n'+a4)
 open('worker.js','w').write(s)
 print('version',NEW,len(s))

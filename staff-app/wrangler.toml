@@ -10,3 +10,10 @@ routes = [{ pattern = "staff.klinikalbaghdadi.com", custom_domain = true }]
 binding = "DB"
 database_name = "kehadiran"
 database_id = "2786f00e-7531-4ce2-9aff-6130d3689289"
+
+[[send_email]]
+name = "MAIL"
+destination_address = "dr.albaghdadigroup@gmail.com"
+
+[vars]
+RESET_TO = "dr.albaghdadigroup@gmail.com"
