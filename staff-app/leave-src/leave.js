@@ -368,7 +368,7 @@ function vHelp(){
     ['Sick today?','Use Urgent leave on the Home page. It sends a full day for today straight away. Add your MC slip later from My requests.'],
     ['Change your mind','Open the request in My requests. You can cancel a pending request, or ask to cancel leave that was already approved.'],
     ['Balances','Annual leave and emergency leave come from the same balance. Rest days and public holidays aren\'t counted.'],
-    ['Attendance','Tap the clock at the top to clock in or out. It\'s the same app and the same PIN.'],
+    ['Attendance','Tap the clock at the top to go back to attendance. Staff go to clock in or out with the same PIN; the clinic manager goes back to Attendance admin.'],
     ['Team calendar','See who is off on any day, by year, month or week. Colleagues see that you\'re off, not why.']
   ].map(([a,b])=>`<h3 class="mt12">${a}</h3><p class="mu">${b}</p>`).join('')}</div>`;
 }
@@ -457,10 +457,10 @@ function menu(){
   const it=(v,i,l)=>`<a class="mi" href="#${v}" ${S.view===v?'aria-current="page"':''}>${ic(i)}${l}</a>`;
   const me=S.staff.find(s=>s.id===S.me);
   openSheet(`<div class="sh"><h2>Menu</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div>
-${it('home','home','Home')}<a class="mi" href="/">${ic('clock')}Attendance (clock in / out)</a>
+${it('home','home','Home')}${S.admin?`<a class="mi" href="/admin">${ic('clock')}Attendance admin</a>`:''}${S.me?`<a class="mi" href="/">${ic('clock')}My attendance (clock in / out)</a>`:''}
 ${S.me?`<p class="mg">MY LEAVE</p>${it('apply','plus','Apply')}${it('requests','list','My requests')}${it('documents','doc','My documents')}`:''}
 <p class="mg">TEAM</p>${it('calendar','cal','Team calendar')}
-${S.admin?`<p class="mg">MANAGER</p>${it('approvals','shd','Approvals')}${it('staff','ppl','Staff leave')}${it('settings','set','Leave settings')}<a class="mi" href="/admin">${ic('clock')}Attendance admin</a>`:''}
+${S.admin?`<p class="mg">MANAGER</p>${it('approvals','shd','Approvals')}${it('staff','ppl','Staff leave')}${it('settings','set','Leave settings')}`:''}
 <p class="mg">ME</p>${S.me?it('me','user','Me'):''}${it('help','help','Help')}
 <div class="foot"><b>${esc(S.me?nm(S.me):'Clinic manager')}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+me.code:'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}Log out</button>`:`<button class="btn block" data-act="showlogin">Staff log in</button>`}</div>`,true);
 }
@@ -507,6 +507,7 @@ async function load(force){
   }else{S.all=[];S.profiles={};S.adocs=[]}
   if(!S.me&&!S.admin){S.loaded=false;showLogin();return}
   $('login').hidden=true;$('view').hidden=false;$('nav').hidden=false;
+  {const l=$('attLink');l.href=S.admin?'/admin':'/';l.title=S.admin?'Attendance admin':'Attendance';l.setAttribute('aria-label',S.admin?'Attendance admin':'Attendance (clock in and out)')}
   S.loaded=true;
   if(S.me)call('/api/me').then(a=>{if(a&&!a.error){S.att=a;if(S.view==='home')draw()}}).catch(()=>{});
   draw(force);
