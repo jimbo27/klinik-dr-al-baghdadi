@@ -128,16 +128,16 @@ function greet(){const h=myNow().getHours();return LANG==='en'?(h<12?'Good morni
 /* ---------- home ---------- */
 function clockCard(){
   const a=S.att;if(!a)return `<div class="card clockc"><p class="mu">${x('Memuatkan kehadiran…','Loading attendance…')}</p></div>`;
-  const on=a.status==='in';
+  const on=a.status==='in',done=!on&&a.today.length;
   const dayMs=a.today_ms+(on?Math.max(0,Date.now()+SKEW-a.since):0);
   return `<div class="card clockc"><div class="when" id="clk">${esc(clockText())}</div><div class="date">${esc(fdl(TODAY))}</div>
-<div class="state${on?' in':''}"><i></i>${on?x('Bertugas sejak ','On duty since ')+esc(hm(a.since)):a.today.length?x('Sudah clock out pada ','Clocked out at ')+esc(hm(a.since)):x('Belum clock in hari ini','Not clocked in yet today')}</div>
-<button class="punch${on?' out':''}${PUNCH.arm?' arm':''}" data-act="punch" type="button" ${PUNCH.busy?'disabled':''}><span>${on?'CLOCK OUT':'CLOCK IN'}<small>${PUNCH.busy?x('Menghantar…','Sending…'):PUNCH.arm?x('Tekan sekali lagi untuk sahkan','Tap again to confirm'):on?x('Tamat / rehat','End shift / break'):x('Mula bertugas','Start shift')}</small></span></button>
-${a.geofence?`<p class="hint">${x('Lokasi anda disemak (dalam '+esc(a.radius)+' m dari klinik).','Your location is checked (within '+esc(a.radius)+' m of the clinic).')}</p>`:''}
+<div class="state${on?' in':done?' done':''}"><i></i>${on?x('Bertugas sejak ','On duty since ')+esc(hm(a.since)):done?x('Selesai bertugas ','Finished at ')+esc(hm(a.since)):x('Belum clock in hari ini','Not clocked in yet today')}</div>
+<button class="punch${on?' out':''}${PUNCH.arm?' arm':''}" data-act="punch" type="button" ${PUNCH.busy?'disabled':''}><span>${ic(on?'out':'clock',30)}<b>${on?'CLOCK OUT':'CLOCK IN'}</b><small>${PUNCH.busy?x('Menghantar…','Sending…'):PUNCH.arm?x('Tekan sekali lagi untuk sahkan','Tap again to confirm'):on?x('Tekan bila balik / rehat','Tap when you leave / break'):x('Tekan bila sampai','Tap when you arrive')}</small></span></button>
+${a.geofence?`<p class="hint">${ic('info',14)} ${x('Hidupkan lokasi (GPS). Mesti dalam '+esc(a.radius)+' m dari klinik.','Turn on location (GPS). You must be within '+esc(a.radius)+' m of the clinic.')}</p>`:''}
 <p class="${PUNCH.ok?'okmsg':'msg'}" role="status">${esc(PUNCH.msg)}</p>
-${a.today.length?`<div class="punches">${a.today.map(p=>`<span class="${p.voided?'v':''}">${p.type==='in'?x('Masuk','In'):x('Keluar','Out')} ${esc(hm(p.ts))}${p.manual?' · manual':''}</span>`).join('')}</div>`:''}
-<div class="stats"><div><b>${esc(hrs(dayMs))}</b><span>${x('Hari ini','Today')}</span></div><div><b>${esc(a.month.days)}</b><span>${x('Hari hadir bulan ini','Days this month')}</span></div><div><b>${esc(a.month.lates)}</b><span>${x('Kali lewat','Times late')}</span></div></div>
-<p class="hint">${x('Mula syif: ','Shift starts: ')}${esc(a.shift_start)}</p></div>`;
+${a.today.length?`<div class="punches">${a.today.map(p=>`<span class="${p.voided?'v':''} ${p.type}">${p.type==='in'?'↓ '+x('Masuk','In'):'↑ '+x('Keluar','Out')} ${esc(hm(p.ts))}${p.manual?' · manual':''}</span>`).join('')}</div>`:''}
+<div class="stats"><div><b>${esc(hrs(dayMs))}</b><span>${x('Jam hari ini','Hours today')}</span></div><div><b>${esc(a.month.days)}</b><span>${x('Hadir bulan ini','Days this month')}</span></div><div class="${a.month.lates?'lt':''}"><b>${esc(a.month.lates)}</b><span>${x('Lewat bulan ini','Late this month')}</span></div></div>
+<p class="hint">${x('Mula syif ','Shift starts ')}${esc(a.shift_start)}</p></div>`;
 }
 const clockText=()=>{const d=myNow();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 function installCard(){
@@ -147,32 +147,37 @@ function installCard(){
   return `<div class="card install">${ic('phone',26)}<div class="t"><b>${x('Pasang di telefon','Install on your phone')}</b>${x('Buka terus dari skrin utama, macam app biasa.','Open it straight from your home screen, like a normal app.')}</div><button class="btn p" data-act="install">${x('Pasang','Install')}</button><button class="ib" data-act="noinstall" aria-label="${x('Tutup','Dismiss')}">${ic('x',18)}</button></div>`;
 }
 function vHome(){
-  let h='';
   const me=S.staff.find(s=>s.id===S.me)||{};
-  h+=`<div class="greet"><div><h1 class="h1">${esc(greet())}, ${esc(S.me?first(nm(S.me)):x('Pengurus','Manager'))}</h1><p class="sub">${S.me?esc(me.role||'')+' · '+esc(S.code||''):x('Pengurus klinik','Clinic manager')}</p></div></div>`;
-  h+=installCard();
+  let h=`<section class="hero"><p class="hd">${esc(fdl(TODAY))}</p><h1>${esc(greet())},<br>${esc(S.me?first(nm(S.me)):x('Pengurus','Manager'))}</h1><p class="hs">${S.me?esc(me.role||'Staff')+' · '+esc(S.code||''):x('Pengurus klinik','Clinic manager')}</p></section>`;
   if(S.me){
-    h+=`<div class="mt16">${clockCard()}</div>`;
-    h+=`<div class="quick"><a href="#urgent">${ic('th')}${x('Cuti segera','Urgent leave')}</a><a href="#apply">${ic('plus')}${x('Mohon cuti','Apply leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
+    h+=`<div class="lift">${clockCard()}</div>`;
+    h+=`<div class="tiles"><a href="#apply" class="tl t1"><i>${ic('plus',22)}</i>${x('Mohon cuti','Apply leave')}</a><a href="#urgent" class="tl t2"><i>${ic('th',22)}</i>${x('Cuti segera','Urgent leave')}</a><a href="#requests" class="tl t3"><i>${ic('list',22)}</i>${x('Permohonan','My requests')}</a><a href="#calendar" class="tl t4"><i>${ic('cal',22)}</i>${x('Kalendar','Calendar')}</a></div>`;
+    h+=nextLeave();
   }
+  h+=installCard();
   if(S.admin)h+=mgrBlock();
   if(S.me){
-    const mine=S.myReq.filter(r=>status(r)==='pending');
-    if(mine.length)h+=`<a class="alert g" href="#requests">${ic('list')}${mine.length} ${x('permohonan anda menunggu kelulusan','of your requests '+(mine.length>1?'are':'is')+' waiting for approval')}</a>`;
-    h+=`<div class="sec"><h2 class="h2">${x('Baki cuti ','Leave balance ')}${YEAR}</h2><a class="lnk" href="#me">${x('Butiran','Details')}</a></div><div class="bals">${balCards()}</div>`;
+    h+=`<div class="sec"><h2 class="h2">${x('Baki cuti saya ','My leave balance ')}${YEAR}</h2><a class="lnk" href="#me">${x('Butiran','Details')}</a></div><div class="bals">${balCards()}</div>`;
   }
   return h+holCard();
 }
+function nextLeave(){
+  const up=S.myReq.filter(r=>{const s=status(r);return (live(s)||s==='pending')&&(datesOf(r).slice(-1)[0]||'')>=TODAY}).sort((a,b)=>(datesOf(a)[0]||'').localeCompare(datesOf(b)[0]||''));
+  if(!up.length)return '';
+  const r=up[0],s=status(r),d0=datesOf(r)[0],days=Math.round((pd(d0)-pd(TODAY))/864e5);
+  const when=d0<=TODAY?x('Sedang bercuti','On leave now'):days===1?x('Esok','Tomorrow'):x('Dalam '+days+' hari','In '+days+' days');
+  return `<button class="card nextl" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><small>${x('Cuti seterusnya','Your next leave')} · ${esc(when)}</small><b>${esc(tn(r.type))}</b><span class="mu">${esc(rRange(r))} · ${esc(dl(countDays(r)))}</span></span><span class="st ${s}">${stl(s)}</span></button>`;
+}
 function balCards(){
   const u=usage(S.myReq);
+  const ring=(pct,k)=>`<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="rb" cx="18" cy="18" r="15.9"/><circle class="rf t-${k}s" cx="18" cy="18" r="15.9" stroke-dasharray="${Math.max(0,Math.min(100,pct)).toFixed(1)} 100" transform="rotate(-90 18 18)"/></svg>`;
   return TYPES.filter(t=>!t.from).map(t=>{
     const x1=u[t.k];
-    if(t.k==='unpaid'){if(!x1.used&&!x1.pend)return '';return `<div class="card"><div class="ttl">${chip(t.k)}<span>${esc(tn(t.k))}</span></div><div class="big"><b>${esc(nf(x1.used))}</b><span>${x('hari diambil','days taken')}</span></div></div>`}
+    if(t.k==='unpaid'){if(!x1.used&&!x1.pend)return '';return `<div class="card bal"><div class="rw">${ring(0,t.k)}<b class="num">${esc(nf(x1.used))}</b></div><div class="bn">${esc(tn(t.k))}</div><div class="mu">${x('hari diambil','days taken')}</div></div>`}
     if((t.k==='maternity'||t.k==='paternity'||t.k==='hosp')&&!x1.used&&!x1.pend)return '';
     const e=ent(S.me,t.k)+(t.k==='annual'?adj(S.me,'annual'):0),a=avail(S.me,u,t.k);
-    const used=t.k==='annual'?x1.used+u.emergency.used:x1.used,pend=t.k==='annual'?x1.pend+u.emergency.pend:x1.pend;
-    const pu=e?Math.min(100,used/e*100):0,pp=e?Math.min(100-pu,pend/e*100):0;
-    return `<div class="card"><div class="ttl">${chip(t.k)}<span>${esc(tn(t.k))}</span></div><div class="big"><b>${esc(nf(a))}</b><span>${x('baki','left')}</span></div><div class="mu">${x('daripada ','of ')}${esc(nf(e))}${pend?' · '+esc(nf(pend))+x(' menunggu',' pending'):''}</div><div class="bar"><i data-w="${Math.round(pu)}"></i><u data-w="${Math.round(pp)}"></u></div></div>`;
+    const pend=t.k==='annual'?x1.pend+u.emergency.pend:x1.pend;
+    return `<div class="card bal"><div class="rw">${ring(e?a/e*100:0,t.k)}<b class="num">${esc(nf(a))}</b></div><div class="bn">${chip(t.k)} ${esc(tn(t.k))}</div><div class="mu">${x('baki daripada ','left of ')}${esc(nf(e))}${pend?'<br><span class="pd">'+esc(nf(pend))+x(' menunggu',' pending')+'</span>':''}</div></div>`;
   }).join('');
 }
 function holCard(){
@@ -206,7 +211,7 @@ function vRequests(){
   const l=myList(),nF=F.types.length+F.sts.length+(F.year?1:0)+(F.sort!=='new'?1:0);
   return `<h1 class="h1">${x('Permohonan saya','My requests')}</h1><p class="sub">${x('Permohonan cuti ','Leave requests in ')}${YEAR}: ${S.myReq.filter(r=>datesOf(r).some(d=>d.startsWith(String(YEAR)))).length}</p>
 <div class="btns"><button class="btn" data-act="filter">${ic('flt',18)}${x('Tapis','Filter')}${nF?` (${nF})`:''}</button><a class="btn p" href="#apply">${ic('plus',18)}${x('Mohon cuti','Apply for leave')}</a></div>
-${l.length?l.map(({r,s})=>`<button class="rq" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><b>${esc(tn(r.type))}${r.urgent?' · '+x('segera','urgent'):''}</b><span class="mu">${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''} · ${esc(dl(countDays(r)))}</span></span><span class="st ${s}">${stl(s)}</span></button>`).join(''):`<div class="card"><p class="empty">${S.myReq.length?x('Tiada yang sepadan dengan tapisan.','Nothing matches your filter.'):x('Belum ada permohonan.','No requests yet.')}</p></div>`}`;
+${l.length?l.map(({r,s})=>`<button class="rq s-${s}" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><b>${esc(tn(r.type))}${r.urgent?' · '+x('segera','urgent'):''}</b><span class="mu">${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''} · ${esc(dl(countDays(r)))}</span></span><span class="st ${s}">${stl(s)}</span></button>`).join(''):`<div class="card emp"><i>${ic('list',28)}</i><b>${S.myReq.length?x('Tiada yang sepadan','Nothing matches'):x('Belum ada permohonan','No requests yet')}</b><p class="mu">${S.myReq.length?x('Cuba tukar tapisan.','Try changing the filter.'):x('Tekan butang + untuk mohon cuti pertama anda.','Tap the + button to apply for your first leave.')}</p></div>`}`;
 }
 function filterSheet(){
   const yrs=[...new Set(S.myReq.flatMap(r=>datesOf(r).map(d=>d.slice(0,4))))].sort().reverse();
@@ -242,7 +247,7 @@ function vApply(){
   let h=`<div class="sh"><h1 class="h1">${x('Mohon cuti','Apply for leave')}</h1><button class="x g" data-act="wclose" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
 <div class="steps">${steps.map((s,i)=>`<div class="${i<W.step?'on':''}">${i+1}. ${s}</div>`).join('')}</div>`;
   if(W.step===1){
-    h+=`<h2 class="h2 mt8">${x('Jenis cuti apa?','What kind of leave?')}</h2>`+TYPES.map(t=>`<button class="opt" role="radio" aria-checked="${W.type===t.k}" data-act="wtype" data-k="${t.k}"><span class="r"></span>${chip(t.k)}${esc(tn(t.k))}<span class="av">${esc(availTxt(t.k))}</span></button>`).join('');
+    h+=`<h2 class="h2 mt8">${x('Jenis cuti apa?','What kind of leave?')}</h2><div class="tgrid" role="radiogroup">`+TYPES.map(t=>`<button class="tcard${W.type===t.k?' on':''}" role="radio" aria-checked="${W.type===t.k}" data-act="wtype" data-k="${t.k}">${chip(t.k)}<b>${esc(tn(t.k))}</b><span>${esc(availTxt(t.k))}</span></button>`).join('')+'</div>';
     h+=foot('',`<button class="btn p" data-act="wnext" ${W.type?'':'disabled'}>${x('Seterusnya','Continue')}</button>`);
   }else if(W.step===2){
     const t=T[W.type],cal=t.cnt==='cal';
@@ -580,7 +585,7 @@ function route(){
   S.view=v;closeSheet();draw(true);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))draw()}},0));
-function flash(t){$('st').textContent=t||'';if(t)setTimeout(()=>{if($('st').textContent===t)$('st').textContent=''},4000)}
+function flash(t){const el=$('toast');if(!el)return;el.textContent=t||'';el.classList.toggle('on',!!t);clearTimeout(flash.t);if(t)flash.t=setTimeout(()=>el.classList.remove('on'),3500)}
 function chrome(){
   document.documentElement.lang=LANG==='en'?'en':'ms';
   $('langBtn').textContent=LANG==='en'?'BM':'EN';$('langBtn').setAttribute('aria-label',LANG==='en'?'Tukar ke Bahasa Melayu':'Switch to English');
