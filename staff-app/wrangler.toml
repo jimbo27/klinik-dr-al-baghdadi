@@ -1,7 +1,7 @@
 # Attendance + leave app for Klinik Dr. Al Baghdadi (staff.klinikalbaghdadi.com)
 name = "klinik-kehadiran"
 main = "worker.js"
-compatibility_date = "2024-09-01"
+compatibility_date = "2024-11-01"
 workers_dev = false
 keep_vars = true
 routes = [{ pattern = "staff.klinikalbaghdadi.com", custom_domain = true }]
