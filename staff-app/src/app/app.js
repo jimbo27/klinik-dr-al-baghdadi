@@ -258,8 +258,8 @@ function vApply(){
     const hl=hols();
     h+=`<h2 class="h2 mt8">${x('Bila?','When?')}</h2><p class="ttl n">${chip(W.type)}${esc(tn(W.type))} <button class="lnk" data-act="wstep" data-s="1">${x('Tukar','Change')}</button></p>
 <p class="mu">${cal?x(`Tekan hari pertama. ${t.d||''} hari berturut-turut akan diisi; tekan hari lain untuk tukar hari terakhir.`,`Tap the first day. ${t.d||''} days in a row are filled in; tap another day to change the last day.`):x('Tekan tarikh untuk tambah atau buang. Titik kuning: ada staff lain bercuti.','Tap a date to add or remove it. A yellow dot means someone else is off.')}</p>
-<div class="card pick"><div class="ctb"><button class="ib" data-act="wm" data-d="-1" aria-label="${x('Bulan lepas','Previous month')}">${ic('l')}</button><h2>${esc(fm(y,mo-1))}</h2><button class="ib" data-act="wm" data-d="1" aria-label="${x('Bulan depan','Next month')}">${ic('r')}</button></div>
-<div class="gr">${DH().map(d=>`<div class="dh">${d}</div>`).join('')}${monthCells(y,mo-1,s=>{
+<div class="card pick" data-swipe="pick"><div class="ctb"><button class="ib" data-act="wm" data-d="-1" aria-label="${x('Bulan lepas','Previous month')}">${ic('l')}</button><h2>${esc(fm(y,mo-1))}</h2><button class="ib" data-act="wm" data-d="1" aria-label="${x('Bulan depan','Next month')}">${ic('r')}</button></div>
+<div class="gr swp${SL()}">${DH().map(d=>`<div class="dh">${d}</div>`).join('')}${monthCells(y,mo-1,s=>{
       const rest=!isWork(s),cls=['dc',hl.has(s)?'hol':rest?'rest':'',W.dates.includes(s)?'on':'',s===TODAY?'today':''].join(' ');
       return `<button class="${cls}" data-act="wday" data-d="${s}" aria-pressed="${W.dates.includes(s)}" aria-label="${esc(fdw(s))}${hl.has(s)?', '+esc(hl.get(s)):rest?', '+x('hari rehat','rest day'):''}"><span class="n">${+s.slice(8)}</span>${busy.some(e=>covers(e,s))||mineD.has(s)?'<i class="dot"></i>':''}</button>`;
     })}</div></div><p class="mu" role="status">${esc(W.msg||'')}</p>`;
@@ -363,19 +363,19 @@ function vCalendar(){
   let title,body;
   if(C.view==='year'){
     const y=+C.cur.slice(0,4);title=String(y);
-    body=`<div class="yr">${Array.from({length:12},(_,m)=>`<button class="ym" data-act="cmonth" data-d="${y}-${pad(m+1)}-01"><b>${esc(new Date(y,m,1).toLocaleDateString(LOC(),{month:'short'}))}</b><div class="gr">${monthCells(y,m,s=>`<span class="${[isWork(s)?'w':'',hl.has(s)?'h':at(s).length?'l':'',s===TODAY?'t':''].join(' ')}">${+s.slice(8)}</span>`)}</div></button>`).join('')}</div>`;
+    body=`<div class="yr swp${SL()}" data-swipe="cal">${Array.from({length:12},(_,m)=>`<button class="ym" data-act="cmonth" data-d="${y}-${pad(m+1)}-01"><b>${esc(new Date(y,m,1).toLocaleDateString(LOC(),{month:'short'}))}</b><div class="gr">${monthCells(y,m,s=>`<span class="${[isWork(s)?'w':'',hl.has(s)?'h':at(s).length?'l':'',s===TODAY?'t':''].join(' ')}">${+s.slice(8)}</span>`)}</div></button>`).join('')}</div>`;
   }else{
     const cell=s=>{const e=at(s),mine=e.some(v=>v.staff_id===S.me&&v.st!=='pending');return `<button class="${['dc',hl.has(s)?'hol':!isWork(s)?'rest':'',mine?'mine':'',s===TODAY?'today':'',s===C.sel?'sel':''].join(' ')}" data-act="cday" data-d="${s}" aria-label="${esc(fdw(s))}${e.length?', '+e.length+x(' bercuti',' on leave'):''}"><span class="n">${+s.slice(8)}</span><span class="bars">${e.slice(0,3).map(v=>`<i class="t-${seeType(v)?esc(v.type):'off'}${v.st==='pending'?' p':''}"></i>`).join('')}</span>${e.length>3?`<span class="more">+${e.length-3}</span>`:''}</button>`};
     const hd=(LANG==='en'?['M','T','W','T','F','S','S']:['I','S','R','K','J','S','A']).map(d=>`<div class="dh">${d}</div>`).join('');
-    if(C.view==='week'){title=x('Minggu ','Week of ')+fd(C.cur);body=`<div class="gr">${hd}${Array.from({length:7},(_,i)=>cell(add(C.cur,i))).join('')}</div>`}
-    else{const [y,m]=C.cur.split('-').map(Number);title=fm(y,m-1);body=`<div class="gr">${hd}${monthCells(y,m-1,cell)}</div>`}
+    if(C.view==='week'){title=x('Minggu ','Week of ')+fd(C.cur);body=`<div class="gr swp${SL()}" data-swipe="cal">${hd}${Array.from({length:7},(_,i)=>cell(add(C.cur,i))).join('')}</div>`}
+    else{const [y,m]=C.cur.split('-').map(Number);title=fm(y,m-1);body=`<div class="gr swp${SL()}" data-swipe="cal">${hd}${monthCells(y,m-1,cell)}</div>`}
     const e=at(C.sel);
     body+=`<div class="day"><h3>${esc(fdw(C.sel))}</h3>${hl.has(C.sel)?`<div class="ev h"><b>${esc(hl.get(C.sel))}</b><div class="mu">${x('Cuti umum, sepanjang hari','Public holiday, all day')}</div></div>`:''}${!isWork(C.sel)&&!hl.has(C.sel)?'<p class="mu">'+x('Hari rehat.','Rest day.')+'</p>':''}
 ${e.map(v=>`<div class="ev l${v.st==='pending'?' p':''}">${seeType(v)?chip(v.type):offChip()}<b>${esc(nm(v.staff_id))}</b><span class="mu">${v.st==='pending'?x('Menunggu','Pending'):seeType(v)?esc(tn(v.type)):x('Bercuti','On leave')}${v.half?' · '+x('separuh hari','half day'):''}</span></div>`).join('')}
 ${!e.length&&isWork(C.sel)?'<p class="mu">'+x('Tiada sesiapa bercuti hari ini.','Nobody is on leave this day.')+'</p>':''}
 ${S.me&&isWork(C.sel)&&C.sel>=add(TODAY,-30)?`<button class="btn" data-act="capply" data-d="${C.sel}">${ic('cal',18)}${x('Mohon cuti pada hari ini','Apply for leave on this day')}</button>`:''}</div>`;
   }
-  return `<div class="ctb"><button class="ib" data-act="copts" aria-label="${x('Pilihan kalendar','Calendar options')}">${ic('menu')}</button><button class="ib" data-act="cnav" data-d="-1" aria-label="${x('Sebelum','Previous')}">${ic('l')}</button><h2>${esc(title)}</h2><button class="ib" data-act="cnav" data-d="1" aria-label="${x('Seterusnya','Next')}">${ic('r')}</button><button class="btn" data-act="ctoday">${x('Hari ini','Today')}</button></div>${body}`;
+  return `<div class="ctb"><button class="ib" data-act="copts" aria-label="${x('Pilihan kalendar','Calendar options')}">${ic('menu')}</button><button class="ib" data-act="cnav" data-d="-1" aria-label="${x('Sebelum','Previous')}">${ic('l')}</button><h2>${esc(title)}</h2><button class="ib" data-act="cnav" data-d="1" aria-label="${x('Seterusnya','Next')}">${ic('r')}</button><button class="btn" data-act="ctoday">${x('Hari ini','Today')}</button></div>${body}`.replace('</div><div class="day">','</div><p class="swh">'+x('Leret ke kiri / kanan untuk tukar ','Swipe left / right to change ')+(C.view==='year'?x('tahun','year'):C.view==='week'?x('minggu','week'):x('bulan','month'))+'</p><div class="day">');
 }
 function cOpts(){
   openSheet(`<div class="sh"><h2>${x('Pilihan kalendar','Calendar options')}</h2><button class="x" data-act="close" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
@@ -563,6 +563,18 @@ async function punch(){
   await loadAtt();draw(1);
 }
 
+
+/* ---------- swipe ---------- */
+let SLIDE='';
+const SL=()=>{const v=SLIDE;return v?' sl-'+v:''};
+function calNav(n){const dt=pd(C.cur);if(C.view==='year')dt.setFullYear(dt.getFullYear()+n);else if(C.view==='week')dt.setDate(dt.getDate()+7*n);else dt.setMonth(dt.getMonth()+n);C.cur=ymd(dt);if(C.view==='week')C.sel=C.cur;SLIDE=n>0?'r':'l';draw(1);SLIDE=''}
+function pickNav(n){const m=W.m||((W.dates[0]||TODAY).slice(0,8)+'01');const dt=pd(m);dt.setMonth(dt.getMonth()+n);W.m=ymd(dt);SLIDE=n>0?'r':'l';draw(1);SLIDE=''}
+let SW=null;
+document.addEventListener('touchstart',e=>{const z=e.target.closest('[data-swipe]');if(!z||e.touches.length!==1){SW=null;return}const t=e.touches[0];SW={k:z.dataset.swipe,x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
+document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[0],dx=t.clientX-SW.x,dy=t.clientY-SW.y,k=SW.k;SW=null;
+  if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.4)return;
+  const n=dx<0?1:-1;if(k==='cal')calNav(n);else if(k==='pick')pickNav(n);
+  if(navigator.vibrate)navigator.vibrate(8)},{passive:true});
 /* ---------- shell ---------- */
 const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
@@ -632,7 +644,7 @@ document.addEventListener('click',e=>{
     case 'wstep':W.msg='';W.step=+d.s;draw(1);break;
     case 'wclose':W=blankW();FILES=[];location.hash='#home';break;
     case 'wnew':W=blankW();draw(1);break;
-    case 'wm':{const m=W.m||((W.dates[0]||TODAY).slice(0,8)+'01');const dt=pd(m);dt.setMonth(dt.getMonth()+ +d.d);W.m=ymd(dt);draw(1);break}
+    case 'wm':pickNav(+d.d);break;
     case 'wday':wDay(d.d);draw(1);break;
     case 'whalf':W.half=d.v;draw(1);break;
     case 'wrmf':FILES.splice(+d.i,1);draw(1);break;
@@ -642,7 +654,7 @@ document.addEventListener('click',e=>{
     case 'copts':cOpts();break;
     case 'cview':C.view=d.v;C.cur=d.v==='year'?C.sel.slice(0,4)+'-01-01':d.v==='week'?add(C.sel,-((pd(C.sel).getDay()+6)%7)):C.sel.slice(0,8)+'01';closeSheet();draw(1);break;
     case 'cwho':C.who=d.v;closeSheet();draw(1);break;
-    case 'cnav':{const dt=pd(C.cur),n=+d.d;if(C.view==='year')dt.setFullYear(dt.getFullYear()+n);else if(C.view==='week')dt.setDate(dt.getDate()+7*n);else dt.setMonth(dt.getMonth()+n);C.cur=ymd(dt);if(C.view==='week')C.sel=C.cur;draw(1);break}
+    case 'cnav':calNav(+d.d);break;
     case 'ctoday':C.sel=TODAY;C.cur=C.view==='year'?TODAY.slice(0,4)+'-01-01':C.view==='week'?add(TODAY,-((pd(TODAY).getDay()+6)%7)):TODAY.slice(0,8)+'01';draw(1);break;
     case 'cday':C.sel=d.d;draw(1);break;
     case 'cmonth':C.view='month';C.cur=d.d;C.sel=d.d.slice(0,7)===TODAY.slice(0,7)?TODAY:d.d;draw(1);break;
