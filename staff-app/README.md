@@ -1,11 +1,9 @@
-# Staff app: attendance + leave
+# Staff app: attendance + leave (Klinik Dr. Al Baghdadi)
 
 Live at https://staff.klinikalbaghdadi.com (Cloudflare Worker `klinik-kehadiran`, D1 database `kehadiran`).
 
-- `/` attendance (clock in/out), `/admin` attendance admin, `/leave` leave app (same staff code + PIN; approvals use the admin login).
-- `worker.js` is the deployed bundle. `leave-src/` holds the leave module sources and `build.py`, which rebuilds `worker.js` from `worker.original.js` (the attendance-only bundle from 24 Nov 2026).
-- Pushing to this branch deploys through GitHub Actions. It needs the repository secret `CLOUDFLARE_API_TOKEN` (Cloudflare template "Edit Cloudflare Workers").
-
-Deployed 18 Dec 2026 (version 20261218134453) by uploading `worker.js` through the Cloudflare dashboard session; bindings (D1 `DB`) and compatibility date 2024-11-01 were left unchanged.
-
-Admin password reset (added 18 Dec 2026): "Lupa kata laluan?" on /admin opens /admin/reset, which emails a single-use 30-minute link to the verified clinic address via the `MAIL` send_email binding (`RESET_TO`).
+- `/` one staff app (Bahasa Melayu / English): clock in/out on Home, leave balances, apply, urgent leave, requests, documents, team calendar, PIN change, install on phone. `/leave` opens the same app.
+- Manager pages inside the app (admin login): approvals with quick approve on Home, monthly attendance + leave report with CSV, staff leave entitlements, leave settings and public holidays.
+- `/admin` attendance admin. Login is 2-step: password, then a 6-digit code emailed to the clinic Gmail (`RESET_TO`). "Lupa kata laluan?" emails a single-use reset link.
+- `worker.js` is the deployed bundle, built by `src/build2.py` from `src/worker.original.js` (the attendance-only bundle of 24 Nov 2026) plus the sources in `src/`.
+- Bindings: D1 `DB`, send_email `MAIL`, plain_text `RESET_TO`. Compatibility date 2024-11-01.
