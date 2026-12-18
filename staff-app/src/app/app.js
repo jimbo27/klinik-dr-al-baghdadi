@@ -15,7 +15,6 @@ const TYPES=[
   {k:'emergency',c:'EL',n:['Cuti kecemasan','Emergency leave'],cnt:'work',from:'annual',urg:1},
   {k:'sick',c:'MC',n:['Cuti sakit (MC)','Medical leave (MC)'],cnt:'work',urg:1},
   {k:'hosp',c:'H',n:['Cuti hospital','Hospitalisation leave'],cnt:'work',d:60,urg:1},
-  {k:'comp',c:'CL',n:['Cuti ihsan','Compassionate leave'],cnt:'work',d:3,urg:1},
   {k:'maternity',c:'ML',n:['Cuti bersalin','Maternity leave'],cnt:'cal',d:98},
   {k:'paternity',c:'PL',n:['Cuti paterniti','Paternity leave'],cnt:'cal',d:7},
   {k:'unpaid',c:'UL',n:['Cuti tanpa gaji','Unpaid leave'],cnt:'work',d:null}
@@ -498,7 +497,7 @@ function repRows(){
   return d.rows.map(r=>{
     const u=usage(S.all.filter(v=>v.staff_id===r.id),REP.month);
     const lv=k=>u[k].used;
-    return {r,al:lv('annual'),el:lv('emergency'),mc:lv('sick'),hosp:lv('hosp'),other:lv('comp')+lv('maternity')+lv('paternity'),ul:lv('unpaid')};
+    return {r,al:lv('annual'),el:lv('emergency'),mc:lv('sick'),hosp:lv('hosp'),other:lv('maternity')+lv('paternity'),ul:lv('unpaid')};
   });
 }
 function vReport(){

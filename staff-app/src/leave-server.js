@@ -1,11 +1,10 @@
 // src/leave-api.js
 var LEAVE_TYPES = {
-  annual: "work", emergency: "work", sick: "work", hosp: "work", comp: "work",
+  annual: "work", emergency: "work", sick: "work", hosp: "work",
   maternity: "cal", paternity: "cal", unpaid: "work"
 };
 var LEAVE_TYPE_NAMES = {
-  annual: "Annual leave", emergency: "Emergency leave", sick: "Medical leave", hosp: "Hospitalisation leave",
-  comp: "Compassionate leave", maternity: "Maternity leave", paternity: "Paternity leave", unpaid: "Unpaid leave"
+  annual: "Annual leave", emergency: "Emergency leave", sick: "Medical leave", hosp: "Hospitalisation leave", maternity: "Maternity leave", paternity: "Paternity leave", unpaid: "Unpaid leave"
 };
 var LEAVE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS leave_req (id TEXT PRIMARY KEY, staff_id INTEGER NOT NULL, type TEXT NOT NULL, dates TEXT NOT NULL,
