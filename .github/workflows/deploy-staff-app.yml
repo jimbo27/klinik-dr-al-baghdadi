@@ -1,0 +1,29 @@
+name: Deploy staff app (attendance + leave)
+on:
+  push:
+    branches: [staff-app-deploy]
+    paths: ["staff-app/**", ".github/workflows/deploy-staff-app.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: staff-app-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Cloudflare token is saved
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then echo "::error::Add the CLOUDFLARE_API_TOKEN repository secret first."; exit 1; fi
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 6b18d9137b49036982bcfa8dc8ce9cda
+          workingDirectory: staff-app
+          wranglerVersion: "3.114.17"
+          command: deploy
