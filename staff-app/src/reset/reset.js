@@ -6,27 +6,27 @@ addEventListener('hashchange',()=>{if(/[#&]t=/.test(location.hash))location.relo
 const tok=(location.hash.match(/[#&]t=([a-f0-9]{48})/)||[])[1];
 if(tok){
   history.replaceState(null,'',location.pathname);
-  $('title').textContent='Tetapkan kata laluan baharu';$('ask').hidden=true;$('setForm').hidden=false;$('pw').focus();
+  $('title').textContent='Set a new password';$('ask').hidden=true;$('setForm').hidden=false;$('pw').focus();
 }
 $('sendBtn').addEventListener('click',()=>{
   const b=$('sendBtn');b.disabled=true;say('');
   post('reset-request').then(j=>{
     if(j.error){say(j.error);b.disabled=false;return}
-    say('Jika emel klinik berdaftar, pautan reset telah dihantar. Semak peti masuk (dan folder Spam) dalam beberapa minit.',true);
-    b.textContent='Pautan dihantar';
-  }).catch(()=>{say('Tiada sambungan. Cuba lagi.');b.disabled=false});
+    say('If the clinic email is registered, a reset link has been sent. Check the inbox (and Spam folder) in a few minutes.',true);
+    b.textContent='Link sent';
+  }).catch(()=>{say('No connection. Try again.');b.disabled=false});
 });
 $('setForm').addEventListener('submit',e=>{
   e.preventDefault();say('');
   const p=$('pw').value;
-  if(p.length<10)return say('Kata laluan mesti sekurang-kurangnya 10 aksara.');
-  if(p!==$('pw2').value)return say('Kata laluan tidak sama.');
+  if(p.length<10)return say('The password must be at least 10 characters.');
+  if(p!==$('pw2').value)return say('The passwords do not match.');
   const b=$('setBtn');b.disabled=true;
   post('reset',{token:tok,password:p}).then(j=>{
     if(j.error){say(j.error);b.disabled=false;return}
     $('pw').value=$('pw2').value='';
-    say('Kata laluan admin ditukar. Membuka halaman admin…',true);
+    say('Admin password changed. Opening admin…',true);
     setTimeout(()=>location.href='/admin',1200);
-  }).catch(()=>{say('Tiada sambungan. Cuba lagi.');b.disabled=false});
+  }).catch(()=>{say('No connection. Try again.');b.disabled=false});
 });
 })();

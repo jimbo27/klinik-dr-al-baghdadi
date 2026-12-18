@@ -28,11 +28,11 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
   const now = Date.now();
   const limits = [["aip:" + ip, 5, 15 * MIN], ["admin", 30, HOUR]];
   if (path === "login") {
-    if (await anyLimited(env, limits)) return fail("Terlalu banyak cubaan. Cuba lagi kemudian.", 429);
-    if (!settings.admin_hash) return fail("Admin belum ditetapkan.", 409);
+    if (await anyLimited(env, limits)) return fail("Too many attempts. Try again later.", 429);
+    if (!settings.admin_hash) return fail("The admin account is not set up yet.", 409);
     if (!await verifySecret(String(body.password || ""), settings.admin_salt, settings.admin_hash)) {
       await recordFailures(env, limits);
-      return fail("Kata laluan salah.", 401);
+      return fail("Wrong password.", 401);
     }
     if (!env.MAIL || !env.RESET_TO) {
       await clearAttempts(env, "aip:" + ip);
@@ -40,7 +40,7 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
       return json({ ok: true }, 200, { "Set-Cookie": await adminCookie(settings, settings.admin_ver || "1") });
     }
     const sendLimits = [["mfs:" + ip, 6, HOUR], ["mfs", 20, DAY]];
-    if (await anyLimited(env, sendLimits)) return fail("Terlalu banyak kod dihantar. Cuba lagi kemudian.", 429);
+    if (await anyLimited(env, sendLimits)) return fail("Too many codes sent. Try again later.", 429);
     await recordFailures(env, sendLimits);
     const nonce = randomHex(16);
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
@@ -49,20 +49,18 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
     await saveSetting(env, "mfa_tries", "0");
     const when = new Date(now + TZ_OFFSET_MS).toISOString().slice(0, 16).replace("T", " ");
     try {
-      await sendClinicMail(env, `Kod log masuk admin: ${code}`, [
-        `Kod log masuk admin anda: ${code}`,
+      await sendClinicMail(env, `Admin sign-in code: ${code}`, [
+        `Your admin sign-in code is ${code}`,
         "",
-        `Masukkan kod ini dalam ${MFA_MIN} minit untuk log masuk ke ${url.host}/admin.`,
-        `Diminta pada ${when} (waktu Malaysia), dari IP ${ip}.`,
+        `Enter it within ${MFA_MIN} minutes to sign in to ${url.host}/admin.`,
+        `Requested at ${when} (Malaysia time), from IP ${ip}.`,
         "",
-        "Jika bukan anda, kata laluan admin mungkin telah diketahui orang lain. Tukar kata laluan segera melalui \"Lupa kata laluan?\" di halaman log masuk admin.",
-        "",
-        `Your admin sign-in code is ${code}. It expires in ${MFA_MIN} minutes.`
+        "If this wasn't you, someone may know the admin password. Change it now with \"Forgot password?\" on the admin sign-in page."
       ]);
     } catch (err) {
       console.error("mfa mail", err && err.stack || err);
       await saveSetting(env, "mfa_exp", "0");
-      return fail("Kod tidak dapat dihantar ke emel. Cuba lagi kemudian.", 502);
+      return fail("The code could not be emailed. Try again later.", 502);
     }
     await audit(env, "admin", "kata laluan betul, kod dihantar", "IP " + ip);
     const pending = await makeToken(settings, { r: "p", n: nonce, exp: now + MFA_MIN * MIN });
@@ -71,9 +69,9 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
     });
   }
   if (path === "login-code") {
-    if (await anyLimited(env, limits)) return fail("Terlalu banyak cubaan. Cuba lagi kemudian.", 429);
+    if (await anyLimited(env, limits)) return fail("Too many attempts. Try again later.", 429);
     const token = await readToken(settings, getCookie(request, "sa_p"));
-    if (!token || token.r !== "p") return fail("Sesi log masuk tamat. Masukkan kata laluan semula.", 401);
+    if (!token || token.r !== "p") return fail("Sign-in session expired. Enter your password again.", 401);
     const tries = parseInt(settings.mfa_tries || "0", 10) || 0;
     const code = String(body.code || "").replace(/\D/g, "");
     const ok = tries < 5 && Number(settings.mfa_exp || 0) > now && settings.mfa_hash && code.length === 6 &&
@@ -83,9 +81,9 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
       await recordFailures(env, limits);
       if (tries + 1 >= 5) {
         await saveSetting(env, "mfa_exp", "0");
-        return fail("Terlalu banyak kod salah. Log masuk semula untuk kod baharu.", 401);
+        return fail("Too many wrong codes. Sign in again for a new code.", 401);
       }
-      return fail("Kod salah atau sudah tamat tempoh.", 401);
+      return fail("Wrong or expired code.", 401);
     }
     await saveSetting(env, "mfa_exp", "0");
     await saveSetting(env, "mfa_hash", "");

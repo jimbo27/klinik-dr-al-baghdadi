@@ -1,7 +1,7 @@
 (()=>{
 "use strict";
 /* ---------- language ---------- */
-let LANG='ms';try{LANG=localStorage.getItem('lang')==='en'?'en':'ms'}catch(e){}
+const LANG='en';
 const x=(m,e)=>LANG==='en'?e:m;
 const LOC=()=>LANG==='en'?'en-GB':'ms-MY';
 const ERR={'Choose a leave type.':'Pilih jenis cuti.','Choose the first and last day.':'Pilih hari pertama dan terakhir.','Choose between 1 and 60 days.':'Pilih antara 1 hingga 60 hari.','Those dates fall on rest days or public holidays only.':'Tarikh itu hanya hari rehat atau cuti umum.','Those dates are too far away.':'Tarikh itu terlalu jauh.','Urgent leave is for today only.':'Cuti segera hanya untuk hari ini.','Request not found.':'Permohonan tidak dijumpai.',"This request can't be cancelled.":'Permohonan ini tidak boleh dibatalkan.','Attach a photo (JPG, PNG, WebP) or a PDF.':'Lampirkan gambar (JPG, PNG, WebP) atau PDF.','A request can have up to 5 documents.':'Satu permohonan boleh ada sehingga 5 dokumen.',"The file couldn't be read.":'Fail tidak dapat dibaca.','The file must be under 1.5 MB.':'Saiz fail mesti bawah 1.5 MB.','That request has changed. Reload and try again.':'Permohonan ini telah berubah. Muat semula dan cuba lagi.','Staff not found.':'Staff tidak dijumpai.'};
@@ -132,7 +132,7 @@ function clockCard(){
   const dayMs=a.today_ms+(on?Math.max(0,Date.now()+SKEW-a.since):0);
   return `<div class="card clockc"><div class="when" id="clk">${esc(clockText())}</div><div class="date">${esc(fdl(TODAY))}</div>
 <div class="state${on?' in':done?' done':''}"><i></i>${on?x('Bertugas sejak ','On duty since ')+esc(hm(a.since)):done?x('Selesai bertugas ','Finished at ')+esc(hm(a.since)):x('Belum clock in hari ini','Not clocked in yet today')}</div>
-<button class="punch${on?' out':''}${PUNCH.arm?' arm':''}" data-act="punch" type="button" ${PUNCH.busy?'disabled':''}><span>${ic(on?'out':'clock',30)}<b>${on?'CLOCK OUT':'CLOCK IN'}</b><small>${PUNCH.busy?x('Menghantar…','Sending…'):PUNCH.arm?x('Tekan sekali lagi untuk sahkan','Tap again to confirm'):on?x('Tekan bila balik / rehat','Tap when you leave / break'):x('Tekan bila sampai','Tap when you arrive')}</small></span></button>
+<button class="punch${on?' out':''}${PUNCH.arm?' arm':''}" data-act="punch" type="button" ${PUNCH.busy?'disabled':''}><span>${ic(on?'out':'clock',30)}<b>${on?'CLOCK OUT':'CLOCK IN'}</b><small>${PUNCH.busy?x('Menghantar…','Sending…'):PUNCH.arm?x('Tekan sekali lagi untuk sahkan','Tap again to confirm'):on?x('Tekan bila balik / rehat','Tap when leaving'):x('Tekan bila sampai','Tap when you arrive')}</small></span></button>
 ${a.geofence?`<p class="hint">${ic('info',14)} ${x('Hidupkan lokasi (GPS). Mesti dalam '+esc(a.radius)+' m dari klinik.','Turn on location (GPS). You must be within '+esc(a.radius)+' m of the clinic.')}</p>`:''}
 <p class="${PUNCH.ok?'okmsg':'msg'}" role="status">${esc(PUNCH.msg)}</p>
 ${a.today.length?`<div class="punches">${a.today.map(p=>`<span class="${p.voided?'v':''} ${p.type}">${p.type==='in'?'↓ '+x('Masuk','In'):'↑ '+x('Keluar','Out')} ${esc(hm(p.ts))}${p.manual?' · manual':''}</span>`).join('')}</div>`:''}
@@ -398,7 +398,6 @@ function vMe(){
 <div class="card mt16"><div class="kv">${x('Tarikh mula kerja','Start date')}<b>${esc(fdy(p.join)||x('Belum ditetapkan','Not set yet'))}</b></div><div class="kv">${x('Tempoh berkhidmat','Years of service')}<b>${okd(p.join)?esc(svc(p.join).toFixed(1))+x(' tahun',' years'):'–'}</b></div><div class="kv">${x('Pelulus','Approver')}<b>${esc(approver())}</b></div></div>
 <h2 class="h2">${x('Kelayakan ','Entitlements ')}${YEAR}</h2><div class="card">${ENT.map(t=>`<div class="kv"><span class="ttl n">${chip(t.k)}${esc(tn(t.k))}</span><b>${esc(dl(ent(S.me,t.k)))}</b></div>`).join('')}${adj(S.me,'annual')?`<div class="kv">${x('Pelarasan AL','AL adjustment')}<b>${esc(nf(adj(S.me,'annual')))}</b></div>`:''}</div>
 <h2 class="h2">${x('Tukar PIN','Change PIN')}</h2><form class="card pinf" id="pinForm"><div class="two"><div><label class="lbl f" for="pinCur">${x('PIN semasa','Current PIN')}</label><input class="fi" id="pinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div><div><label class="lbl f" for="pinNew">${x('PIN baharu (4–8 digit)','New PIN (4–8 digits)')}</label><input class="fi" id="pinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div><div class="btns mb0"><button class="btn p" type="submit">${x('Tukar PIN','Change PIN')}</button></div><p class="msg" id="pinMsg" role="status"></p></form>
-<h2 class="h2">${x('Bahasa','Language')}</h2><div class="seg2"><button data-act="setlang" data-v="ms" aria-pressed="${LANG==='ms'}">Bahasa Melayu</button><button data-act="setlang" data-v="en" aria-pressed="${LANG==='en'}">English</button></div>
 <div class="btns"><button class="btn" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button></div>`;
 }
 function vHelp(){
@@ -529,7 +528,7 @@ ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
 ${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
-<p class="mg">${x('SAYA','ME')}</p>${S.me?it('me','user',x('Profil, PIN & bahasa','Profile, PIN & language')):`<button class="mi" data-act="setlang" data-v="${LANG==='en'?'ms':'en'}">${ic('globe')}${LANG==='en'?'Bahasa Melayu':'English'}</button>`}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
+<p class="mg">${x('SAYA','ME')}</p>${S.me?it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}</div>`,true);
 }
 
@@ -587,14 +586,13 @@ function route(){
 document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))draw()}},0));
 function flash(t){const el=$('toast');if(!el)return;el.textContent=t||'';el.classList.toggle('on',!!t);clearTimeout(flash.t);if(t)flash.t=setTimeout(()=>el.classList.remove('on'),3500)}
 function chrome(){
-  document.documentElement.lang=LANG==='en'?'en':'ms';
-  $('langBtn').textContent=LANG==='en'?'BM':'EN';$('langBtn').setAttribute('aria-label',LANG==='en'?'Tukar ke Bahasa Melayu':'Switch to English');
+  document.documentElement.lang='en';
   $('brandSub').textContent=S.admin&&!S.me?x('Portal Pengurus','Manager Portal'):x('Portal Staff','Staff Portal');
   $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent=x('Mohon','Apply');$('n4').textContent=x('Kalendar','Calendar');
   $('lgT').textContent=x('Log masuk staff','Staff log in');$('lgS').textContent=x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');$('lgC').textContent=x('Kod staff','Staff code');$('lgB').textContent=x('Log masuk','Log in');
   $('lgM').innerHTML=x('Pengurus klinik? <a class="lnk" href="/admin">Log masuk admin</a>','Clinic manager? <a class="lnk" href="/admin">Log in to admin</a>');$('lgF').textContent=x('Sambungan selamat · Klinik Dr. Al Baghdadi','Secure connection · Klinik Dr. Al Baghdadi');
 }
-function setLang(l){LANG=l==='en'?'en':'ms';try{localStorage.setItem('lang',LANG)}catch(e){}chrome();closeSheet();draw(1)}
+
 function showLogin(){closeSheet();$('view').hidden=true;$('nav').hidden=true;$('login').hidden=false;setTimeout(()=>$('code').focus(),50)}
 async function load(force){
   TODAY=ymd(myNow());YEAR=+TODAY.slice(0,4);
@@ -620,7 +618,6 @@ document.addEventListener('click',e=>{
     case 'menu':menu();break;
     case 'close':closeSheet();break;
     case 'showlogin':showLogin();break;
-    case 'setlang':setLang(d.v);break;
     case 'install':closeSheet();doInstall();break;
     case 'noinstall':try{localStorage.setItem('noInstall','1')}catch(err){}draw(1);break;
     case 'punch':punch();break;
@@ -675,7 +672,6 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('bell').addEventListener('click',()=>{location.hash=S.admin?'#approvals':'#requests'});
-$('langBtn').addEventListener('click',()=>setLang(LANG==='en'?'ms':'en'));
 $('loginForm').addEventListener('submit',e=>{
   e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;$('loginMsg').textContent='';
   call('/api/login',{code:$('code').value,pin:$('pin').value}).then(v=>{if(v.error){$('loginMsg').textContent=v.error;return}$('pin').value='';load(true)}).catch(()=>{$('loginMsg').textContent=x('Tiada sambungan. Cuba lagi.','No connection. Try again.')}).then(()=>{b.disabled=false});

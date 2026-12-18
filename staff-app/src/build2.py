@@ -8,10 +8,10 @@ J=json.dumps
 # admin page: forgot-password link + 2-step login redirect + link to staff app
 a='<div id="authMsg" class="msg err" hidden></div></form></div>'
 assert s.count(a)==1
-s=s.replace(a,'<div id="authMsg" class="msg err" hidden></div></form><p class="login-foot"><a href="/admin/reset">Lupa kata laluan?</a></p></div>')
+s=s.replace(a,'<div id="authMsg" class="msg err" hidden></div></form><p class="login-foot"><a href="/admin/reset">Forgot password?</a></p></div>')
 a='<button class="btn ghost sm" id="logoutBtn" type="button" hidden>'
 assert s.count(a)==1
-s=s.replace(a,'<a class="btn ghost sm" href="/#home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span class="lbl">Cuti &amp; app staff</span></a>'+a)
+s=s.replace(a,'<a class="btn ghost sm" href="/#home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span class="lbl">Leave &amp; staff app</span></a>'+a)
 a='r(S?"setup":"login",{password:t}).then(n=>{if(n.error)return l("authMsg",n.error);a("pw").value=a("pw2").value="",U()})'
 assert s.count(a)==1
 s=s.replace(a,'r(S?"setup":"login",{password:t}).then(n=>{if(n.error)return l("authMsg",n.error);if(n.step==="code"){a("pw").value="";location.href="/admin/verify";return}a("pw").value=a("pw2").value="",U()})')
@@ -22,7 +22,7 @@ s=s[:i]+'"index.html": '+J(open('app/index.html').read().replace('__VERSION__',N
 i=s.find('"app.js": \'');j=s.find('\\n\', "admin.js"')
 assert i>0 and j>i
 s=s[:i]+'"app.js": '+J(open('app/app.js').read())+s[j+3:]
-mani={"name":"Staff · Klinik Dr. Al Baghdadi","short_name":"Staff Klinik","description":"Kehadiran dan cuti staff Klinik Dr. Al Baghdadi","id":"/","start_url":"/#home","scope":"/","display":"standalone","orientation":"portrait","background_color":"#f3f7f6","theme_color":"#0d6b63","lang":"ms","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"maskable"},{"src":"https://klinikalbaghdadi.com/img/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}
+mani={"name":"Staff · Klinik Dr. Al Baghdadi","short_name":"Staff Klinik","description":"Attendance and leave for Klinik Dr. Al Baghdadi staff","id":"/","start_url":"/#home","scope":"/","display":"standalone","orientation":"portrait","background_color":"#f3f7f6","theme_color":"#0d6b63","lang":"en","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"maskable"},{"src":"https://klinikalbaghdadi.com/img/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}
 i=s.find('"manifest.webmanifest": \'');j=s.find('}\' };',i)
 assert i>0 and j>i
 s=s[:i]+'"manifest.webmanifest": '+J(json.dumps(mani,ensure_ascii=False))+' };'+s[j+5:]
