@@ -139,7 +139,8 @@ async function handleSecAdmin({ env, path, method, body, ip }) {
           const [k, v] = f.split(":");
           return k === "shared" ? { k, other: names[v] || "" } : { k };
         })
-      }))
+      })),
+      missing: await missingOuts(env, 45)
     });
   }
   if (method !== "POST") return fail("Not found", 404);

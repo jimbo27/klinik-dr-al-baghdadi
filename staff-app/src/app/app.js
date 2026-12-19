@@ -228,6 +228,7 @@ function mgrBlock(){
   const t=S.today;
   let h=`<div class="sec"><h2 class="h2">${x('Kehadiran hari ini','Attendance today')}</h2><a class="lnk" href="#attendance">Open attendance</a></div>`;
   h+=t?`<div class="card"><div class="kpis"><div><b>${t.in}</b><span>${x('Bertugas','On duty')}</span></div><div><b>${t.out}</b><span>${x('Sudah keluar','Clocked out')}</span></div><div><b>${t.absent}</b><span>${x('Belum hadir','Not in')}</span></div><div><b>${t.late}</b><span>${x('Lewat','Late')}</span></div></div></div>`:`<div class="card"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`;
+  h+=missBlock(3);
   h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
   h+=p.length?p.slice(0,5).map((r,i)=>{const s=status(r),n=countDays(r);return `<div class="qa">${chip(r.type)}<div class="t"><b>${esc(nm(r.staff_id))}${r.urgent?' · <span class="warn">'+x('Segera','Urgent')+'</span>':''}</b><span class="mu">${s==='cancelreq'?x('Minta batal: ','Wants to cancel: '):''}${esc(tn(r.type))} · ${esc(rRange(r))} · ${esc(dl(n))}</span>${r.reason?`<div class="mu">“${esc(r.reason)}”</div>`:''}<div class="act">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div></div>`}).join(''):`<p class="empty">${x('Tiada permohonan menunggu.','Nothing waiting.')}</p>`;
@@ -236,13 +237,18 @@ function mgrBlock(){
 }
 
 /* ---------- attendance checks (manager) ---------- */
-async function loadSec(){const v=await call('/api/admin/sec/state').catch(()=>null);if(v&&!v.error){S.sec=v;if(S.view==='home'||S.view==='wifi')draw()}}
+async function loadSec(){const v=await call('/api/admin/sec/state').catch(()=>null);if(v&&!v.error){S.sec=v;if(S.view==='home'||S.view==='wifi'||S.view==='attendance')draw(1)}}
 const FLAGTXT={wifi:'Not on clinic Wi-Fi',shared:'Shared phone',phone:'Not usual phone'};
 function flagWhy(f){return f.k==='shared'?'Done on '+(f.other?f.other+"'s":"another staff member's")+' phone':f.k==='wifi'?'Sent from a network that is not the clinic Wi-Fi':f.k==='phone'?'Not the phone this staff member normally uses':f.k}
 function flagRow(p){
   const d=new Date(p.ts+8*36e5),when=d.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'})+', '+hm(p.ts);
   const wifi=p.flags.some(f=>f.k==='wifi');
   return `<div class="fl"><span class="flic">${ic('flag',18)}</span><div class="t"><b>${esc(p.name)}</b><span class="mu">Clock ${esc(p.type)}, ${esc(when)}${p.dist!=null?', '+esc(p.dist)+' m from clinic':''}</span><ul>${p.flags.map(f=>`<li>${esc(flagWhy(f))}${f.k==='wifi'&&p.net?` <span class="mu">(${esc(p.net)})</span>`:''}</li>`).join('')}</ul><div class="act">${wifi?`<button class="btn" data-act="strust" data-id="${p.id}">It's the clinic Wi-Fi</button>`:''}<button class="btn p" data-act="sreview" data-id="${p.id}">Checked, it's fine</button></div></div></div>`;
+}
+function missRow(r){return `<div class="mo"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(fdw(r.day))} · clocked in ${esc(hm(r.in_ts))}, no clock-out</span></div><button class="btn sm" data-act="mofix" data-s="${r.staff_id}" data-d="${esc(r.day)}" data-i="${r.in_ts}">Add clock-out</button></div>`}
+function missBlock(max){
+  const m=S.sec&&S.sec.missing||[];if(!m.length)return '';
+  return `<div class="sec"><h2 class="h2">Missed clock-outs (${m.length})</h2>${max?'<a class="lnk" href="#attendance">See all</a>':''}</div><div class="card"><p class="mu">These days have a clock-in but no clock-out, so their hours don't count. Add the time they left.</p>${m.slice(0,max||99).map(missRow).join('')}${max&&m.length>max?`<p class="mu">${m.length-max} more in Attendance.</p>`:''}</div>`;
 }
 function flagBlock(){
   const f=S.sec&&S.sec.flagged||[];if(!f.length)return '';
@@ -632,7 +638,7 @@ async function pushOff(){
   try{const r=await navigator.serviceWorker.ready;const sub=await r.pushManager.getSubscription();if(sub){for(const role of pushRoles())await call('/api/push/unsub',{role,endpoint:sub.endpoint});await sub.unsubscribe()}}catch(_){}
   PUSH.on=false;flash('Notifications are off for this device.');draw(1);
 }
-function pushWhat(role){return role==='admin'?'New leave requests, urgent leave, cancellation requests, new documents and flagged clock-ins.':'When your leave is approved or not, and when a new payslip is ready.'}
+function pushWhat(role){return role==='admin'?'New leave requests, urgent leave, cancellation requests, new documents, flagged clock-ins, and anyone still clocked in at 10:30pm.':'When your leave is approved or not, when a new payslip is ready, and a reminder if you are still clocked in at 10:30pm.'}
 function pushCardBody(role){
   if(PUSH.on===null)pushState();
   const ios=isIOS()&&!isStandalone();
@@ -657,29 +663,38 @@ async function loadAtt2(){
 const FLN={wifi:'Not on clinic Wi-Fi',shared:"Another staff member's phone",phone:'Not their usual phone',peranti:'Not their usual phone',manual:'Manual record'};
 function vAtt(){
   if(!S.admin)return mgrOnly('Attendance');
+  if(!S.sec)loadSec();
   if(!AT.today){loadAtt2();return `<h1 class="h1">Attendance</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
   const t=AT.today,isT=AT.day===TODAY;
   const st=r=>r.status==='in'?(r.live?'On duty':'Clocked in'):r.status==='out'?'Clocked out':'Not in';
   return `<h1 class="h1">Attendance</h1><div class="ctb mt16"><button class="ib" data-act="aday" data-d="${add(AT.day,-1)}" aria-label="Previous day">${ic('l')}</button><h2>${esc(isT?'Today, ':'')}${esc(fdw(AT.day))}</h2><button class="ib" data-act="aday" data-d="${add(AT.day,1)}" aria-label="Next day" ${AT.day>=TODAY?'disabled':''}>${ic('r')}</button></div>
 <div class="card">${(t.rows||[]).map(r=>{const fl=[...(r.flags||[])].filter((v,i,a)=>a.indexOf(v)===i&&!(v==='peranti'&&a.includes('phone')));return `<div class="ar"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(r.code)}${r.shift_start?' · shift '+esc(r.shift_start):''}</span></div><div class="av"><span class="st ${r.status==='in'?'approved':r.status==='out'?'cancelled':'pending'}">${st(r)}</span><span>In <b>${r.firstIn?esc(hm(r.firstIn)):'—'}</b></span><span>Out <b>${r.open?'—':r.lastOut?esc(hm(r.lastOut)):'—'}</b></span><span>${r.firstIn?esc(hrs(r.ms+(r.open&&r.live?Math.max(0,(t.now||Date.now())-r.openSince):0))):''}</span>${r.late>0?`<em class="lt">Late ${esc(r.late)} min</em>`:''}${r.open&&!r.live?'<em class="lt">No clock-out</em>':''}${fl.map(f=>`<em class="${f==='manual'?'mn':'lt'}">${esc(FLN[f]||f)}</em>`).join('')}</div></div>`}).join('')||'<p class="empty">No active staff.</p>'}</div>
-<div class="sec"><h2 class="h2">Clock records</h2><button class="lnk" data-act="aman">+ Manual record</button></div>
+${missBlock(0)}<div class="sec"><h2 class="h2">Clock records</h2><button class="lnk" data-act="aman">+ Manual record</button></div>
 <div class="card"><div class="two"><div><label class="lbl f" for="atF">From</label><input class="fi" type="date" id="atF" data-at="from" value="${esc(AT.from)}"></div><div><label class="lbl f" for="atT">To</label><input class="fi" type="date" id="atT" data-at="to" value="${esc(AT.to)}"></div></div>
 <label class="lbl" for="atW">Staff</label><select class="fi" id="atW" data-at="who"><option value="">Everyone</option>${S.staff.map(p=>`<option value="${p.id}" ${String(AT.who)===String(p.id)?'selected':''}>${esc(tc(p.name))}</option>`).join('')}</select>
 <div class="btns mb0"><span class="mu">${(AT.recs||[]).length} records</span><button class="btn" data-act="acsv">${ic('dl',18)}Download CSV</button></div></div>
 <div class="card recl">${(AT.recs||[]).map(p=>{const fl=String(p.flags||'').split(',').filter(Boolean).map(f=>f.split(':')[0]).filter(f=>f!=='phone');return `<div class="rcd${p.voided?' vd':''}"><time>${esc(fd(p.day))}<br>${esc(hm(p.ts))}</time><div><b>${esc(tc(p.name))}</b> <span>${p.type==='in'?'Clocked in':'Clocked out'}</span><small>${p.dist!=null?esc(Math.round(p.dist))+' m from clinic':'No location'}${p.acc!=null?', GPS ±'+esc(Math.round(p.acc))+' m':''}${p.note?', '+esc(p.note):''}${p.voided?' · Cancelled: '+esc(p.void_note||''):''}</small>${p.source==='manual'?'<em class="mn">Manual</em>':''}${p.device_ok===0?'<em class="lt">Not their usual phone</em>':''}${fl.map(f=>`<em class="lt">${esc(FLN[f]||f)}</em>`).join('')}</div>${p.voided?'':`<button class="lnk" data-act="avoid" data-id="${p.id}">Cancel</button>`}</div>`}).join('')||'<p class="empty">No records in these dates.</p>'}</div>`;
 }
-function attManual(){
+function attManual(pre){
+  pre=pre||{};MPT=pre.type||'in';MPFIX=pre.inTs?pre:null;
   openSheet(`<div class="sh"><h2>Manual record</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div><p class="mu">For a staff member who forgot to clock in or out. It's marked "Manual" and kept in the activity log.</p>
-<label class="lbl f" for="mpS">Staff</label><select class="fi" id="mpS">${S.staff.map(p=>`<option value="${p.id}">${esc(tc(p.name))}</option>`).join('')}</select>
-<div class="seg2 mt12" role="group"><button type="button" data-act="mptype" data-v="in" aria-pressed="true" id="mpIn">Clock in</button><button type="button" data-act="mptype" data-v="out" aria-pressed="false" id="mpOut">Clock out</button></div>
-<div class="two"><div><label class="lbl" for="mpD">Date</label><input class="fi" type="date" id="mpD" value="${esc(TODAY)}" max="${esc(TODAY)}"></div><div><label class="lbl" for="mpT">Time</label><input class="fi" type="time" id="mpT"></div></div>
-<p class="mu">Times before 5am count for the previous day's shift.</p>
-<label class="lbl" for="mpN">Reason</label><input class="fi" id="mpN" maxlength="200" placeholder="e.g. Forgot to clock out, confirmed by Dr Adnan">
+<label class="lbl f" for="mpS">Staff</label><select class="fi" id="mpS">${S.staff.map(p=>`<option value="${p.id}" ${String(pre.staff)===String(p.id)?'selected':''}>${esc(tc(p.name))}</option>`).join('')}</select>
+<div class="seg2 mt12" role="group"><button type="button" data-act="mptype" data-v="in" aria-pressed="${MPT==='in'}" id="mpIn">Clock in</button><button type="button" data-act="mptype" data-v="out" aria-pressed="${MPT==='out'}" id="mpOut">Clock out</button></div>
+<div class="two"><div><label class="lbl" for="mpD">Date</label><input class="fi" type="date" id="mpD" value="${esc(pre.day||TODAY)}" max="${esc(TODAY)}"></div><div><label class="lbl" for="mpT">Time</label><input class="fi" type="time" id="mpT"></div></div>
+<p class="mu">${pre.inTs?`Clocked in at ${esc(hm(pre.inTs))}. Enter the time they left. A time after midnight is fine.`:"Times before 5am count for the previous day's shift."}</p>
+<label class="lbl" for="mpN">Reason</label><input class="fi" id="mpN" maxlength="200" value="${esc(pre.note||'')}" placeholder="e.g. Forgot to clock out, confirmed by Dr Adnan">
 <p class="msg" id="mpM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="amansave">Save record</button></div>`);
 }
 let MPT='in';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act=mptype]');if(!b)return;MPT=b.dataset.v;$('mpIn').setAttribute('aria-pressed',MPT==='in');$('mpOut').setAttribute('aria-pressed',MPT==='out')});
-async function attManualSave(b){b.disabled=true;const v=await call('/api/admin/punch',{staff_id:+$('mpS').value,type:MPT,day:$('mpD').value,time:$('mpT').value,note:$('mpN').value.trim()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error){$('mpM').textContent=v.error;return}closeSheet();flash('Manual record saved.');MPT='in';AT.today=null;loadAtt2()}
+let MPFIX=null;
+async function attManualSave(b){
+  let day=$('mpD').value;const time=$('mpT').value;
+  if(MPFIX&&MPT==='out'&&+$('mpS').value===+MPFIX.staff&&day===MPFIX.day&&/^\d\d:\d\d$/.test(time)){
+    const ts=Date.parse(day+'T'+time+':00Z')-288e5;
+    if(ts<MPFIX.inTs){if(+time.slice(0,2)<5)day=add(day,1);else{$('mpM').textContent=`That's before they clocked in at ${hm(MPFIX.inTs)}.`;return}}
+  }
+  b.disabled=true;const v=await call('/api/admin/punch',{staff_id:+$('mpS').value,type:MPT,day,time,note:$('mpN').value.trim()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error){$('mpM').textContent=v.error;return}closeSheet();flash('Manual record saved.');MPT='in';AT.today=null;loadAtt2();loadSec()}
 function attVoid(id){const p=(AT.recs||[]).find(v=>v.id===id);if(!p)return;openSheet(`<div class="sh"><h2>Cancel this record?</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div><p class="mu">${esc(tc(p.name))}, ${p.type==='in'?'clock in':'clock out'} at ${esc(hm(p.ts))} on ${esc(fdw(p.day))}. It stays in the history, marked cancelled, and no longer counts toward hours.</p><label class="lbl f" for="vdN">Reason</label><input class="fi" id="vdN" maxlength="200" placeholder="e.g. Pressed twice by mistake"><p class="msg" id="vdM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="avoidsave" data-id="${id}">Cancel the record</button></div>`)}
 async function attVoidSave(id,b){b.disabled=true;const v=await call('/api/admin/punch/'+id+'/void',{note:$('vdN').value.trim()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error){$('vdM').textContent=v.error;return}closeSheet();flash('Record cancelled.');AT.today=null;loadAtt2()}
 
@@ -1083,6 +1098,7 @@ document.addEventListener('click',e=>{
     case 'aday':AT.day=d.d;AT.today=null;loadAtt2();break;
     case 'avoid':attVoid(+d.id);break;
     case 'aman':attManual();break;
+    case 'mofix':attManual({staff:d.s,type:'out',day:d.d,inTs:+d.i,note:'Forgot to clock out'});setTimeout(()=>{const t=$('mpT');if(t)t.focus()},60);break;
     case 'amansave':attManualSave(b);break;
     case 'avoidsave':attVoidSave(+d.id,b);break;
     case 'acsv':{const a=document.createElement('a');a.href='/api/admin/export.csv?from='+encodeURIComponent(AT.from)+'&to='+encodeURIComponent(AT.to);document.body.appendChild(a);a.click();a.remove();break}

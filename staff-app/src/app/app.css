@@ -461,3 +461,8 @@ em.mn{background:var(--amber2);color:var(--amber)}
 .pask{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--green)}
 .pask>svg{flex:none;color:var(--green);margin-top:2px}
 .pask b{display:block}
+
+.mo{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line)}
+.mo .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.card>.mu+.mo{border-top:0}
+.btn.sm{padding:7px 12px;font-size:14px;min-height:0;flex:none;white-space:nowrap}
