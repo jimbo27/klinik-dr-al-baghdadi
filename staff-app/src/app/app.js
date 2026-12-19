@@ -25,7 +25,7 @@ const T=Object.fromEntries(TYPES.map(t=>[t.k,t]));
 const ENT=TYPES.filter(t=>!t.from&&t.k!=='unpaid'&&!t.earned);
 const STL={pending:['Menunggu','Pending'],approved:['Diluluskan','Approved'],rejected:['Ditolak','Rejected'],cancelled:['Dibatalkan','Cancelled'],cancelreq:['Minta batal','Cancellation requested']};
 const stl=s=>x(...STL[s]);
-const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z',wifi:'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01',flag:'M5 21V4M5 4h11.5l-2 4 2 4H5'};
+const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z',wifi:'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01',flag:'M5 21V4M5 4h11.5l-2 4 2 4H5',pay:'M3 6h18v13H3zM3 10h18M7 15h4M16 15h1',prn:'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z'};
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -602,6 +602,84 @@ function balCsv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='leave-'+yr+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 
+/* ---------- payslips ---------- */
+let PAY={list:null,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null};
+const rm=n=>Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const monthName=m=>{const [y,mo]=String(m).split('-');return new Date(+y,+mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
+const cap=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+async function loadPayList(){const r=await call('/api/pay/list').catch(()=>null);PAY.list=r&&r.months||[];if(S.view==='payslips')draw(1)}
+function slipHtml(p){
+  const d=p.data||{},c=p.cfg||{},w=p.who||{},xl=cap(w.xlabel||'Extra hours');
+  const row=(l,v)=>`<div class="sr"><span>${esc(l)}</span><b>${esc(rm(v))}</b></div>`;
+  const xh=d.extra_hours!=null&&d.extra_hours!==0?` (${nf(d.extra_hours)} hrs x RM${rm(d.extra_rate)})`:'';
+  return `<article class="slip"><header class="sh1"><h2>${esc(c.clinic||'KLINIK DR. AL BAGHDADI')}</h2><p>${esc(c.address||'')}</p><p>${c.phone?'Tel '+esc(c.phone):''}${c.phone&&c.email?' | ':''}${esc(c.email||'')}</p></header>
+<h3 class="st1">PAYSLIP</h3>
+<div class="sinfo"><dl><dt>Employee name</dt><dd>${esc(w.name||'')}</dd>${w.nric?`<dt>NRIC</dt><dd>${esc(w.nric)}</dd>`:''}${w.position?`<dt>Position</dt><dd>${esc(w.position)}</dd>`:''}<dt>Staff ID</dt><dd>${esc(p.code||w.code||'')}</dd></dl>
+<dl><dt>Pay period</dt><dd>${esc(monthName(p.month))}</dd>${d.slip_no?`<dt>Payslip no.</dt><dd>${esc(d.slip_no)}</dd>`:''}${d.working_days!=null?`<dt>Working days</dt><dd>${esc(nf(d.working_days))}</dd>`:''}${d.unpaid_days!=null?`<dt>Unpaid leave (days)</dt><dd>${esc(nf(d.unpaid_days))}</dd>`:''}</dl></div>
+<div class="scols"><section><h4><span>Earnings</span><span>RM</span></h4>${row('Basic salary',d.basic)}${row(xl+xh,d.extra_pay)}${row('Allowance',d.allowance)}<div class="sr tot"><span>(A) Gross salary</span><b>${esc(rm(d.gross))}</b></div></section>
+<section><h4><span>Deductions</span><span>RM</span></h4>${row('EPF (employee)',d.epf)}${row('SOCSO (employee)',d.socso)}${row('EIS (employee)',d.eis)}${row('Unpaid leave',d.unpaid_ded)}${row('Other deductions',d.other_ded)}<div class="sr tot"><span>(B) Total deductions</span><b>${esc(rm(d.total_ded))}</b></div></section></div>
+<div class="sr claim"><span>(C) Expense claims</span><b>${esc(rm(d.claims))}</b></div>
+<div class="snet"><span>Net salary (A − B + C)</span><b>RM ${esc(rm(d.net))}</b></div>
+<section class="ser"><h4><span>Employer contributions</span><span>RM</span></h4>${row('EPF (employer)',d.epf_er)}${row('SOCSO (employer)',d.socso_er)}${row('EIS (employer)',d.eis_er)}</section>
+<div class="srem">${d.notes?`<p>Remarks: ${esc(d.notes)}</p>`:''}<p>Unpaid leave deduction = basic salary ÷ working days in the month × unpaid leave days.</p></div>
+<div class="ssig"><div><span>Prepared by</span><i></i><b>${esc(c.prepared_by||'')}</b><small>Date:</small></div><div><span>Received by</span><i></i><b>${esc(w.name||'')}</b><small>Date:</small></div></div></article>`;
+}
+function slipPage(p,back){
+  return `<div class="noprint slipbar"><button class="lnk back" data-act="${back}">${ic('back',18)}All payslips</button><button class="btn p" data-act="payprint">${ic('prn',18)}Print or save as PDF</button></div>${slipHtml(p)}`;
+}
+function vPayslips(){
+  if(!S.me)return needStaff('My payslips');
+  if(PAY.list===null){loadPayList();return `<h1 class="h1">My payslips</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  if(PAY.slip)return slipPage(PAY.slip,'payback');
+  return `<h1 class="h1">My payslips</h1><p class="sub">Tap a month and enter your PIN to open it. You can print it or save it as a PDF.</p>
+<div class="card mt16 plist">${PAY.list.map(m=>`<button class="pm" data-act="payopen" data-m="${esc(m.month)}">${ic('pay',20)}<span><b>${esc(monthName(m.month))}</b><small>Payslip</small></span>${ic('r',18)}</button>`).join('')||'<p class="empty">No payslips yet. They show here once the clinic publishes them.</p>'}</div>`;
+}
+function payOpen(m){
+  PAY.want=m;
+  if(PAY.pin&&Date.now()-PAY.pinAt<5*6e4)return payUnlock();
+  openSheet(`<div class="sh"><h2>${esc(monthName(m))}</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div>
+<form id="payPinF"><p class="mu">Payslips are private. Enter your PIN to open it.</p><label class="lbl f" for="payPin">PIN</label><input class="fi" id="payPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required><p class="msg" id="payMsg" role="status"></p><div class="btns mb0"><button class="btn p" type="submit">Open payslip</button></div></form>`);
+  setTimeout(()=>{const i=$('payPin');if(i)i.focus()},60);
+}
+async function payUnlock(){
+  const i=$('payPin'),pin=i?i.value:PAY.pin,m=$('payMsg');if(m)m.textContent='Opening…';
+  const r=await call('/api/pay/slip',{month:PAY.want,pin}).catch(()=>({error:"Couldn't connect. Try again."}));
+  if(r.error){PAY.pin='';if(m)m.textContent=r.error;else payOpen(PAY.want);return}
+  PAY.pin=pin;PAY.pinAt=Date.now();PAY.slip={...r,code:S.code};closeSheet();draw(1);window.scrollTo(0,0);
+}
+async function loadPayAdmin(){const r=await call('/api/admin/pay/state').catch(()=>null);if(r&&!r.error){PADM.state=r;if(S.view==='payroll')draw(1)}}
+const PAYCOL={'month':'month','staff id':'code','working days':'working_days','unpaid leave (days)':'unpaid_days','allowance (rm)':'allowance','expense claims (rm)':'claims','other deductions (rm)':'other_ded','notes':'notes','name':'name','payslip no.':'slip_no','basic (rm)':'basic','extra hours':'extra_hours','extra rate (rm/hour)':'extra_rate','extra pay (rm)':'extra_pay','unpaid leave deduction (rm)':'unpaid_ded','gross salary (rm)':'gross','epf employee (rm)':'epf','socso employee (rm)':'socso','eis employee (rm)':'eis','total deductions (rm)':'total_ded','net salary (rm)':'net','epf employer (rm)':'epf_er','socso employer (rm)':'socso_er','eis employer (rm)':'eis_er'};
+function csvRows(t){const out=[];let row=[],f='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=ch}if(f!==''||row.length){row.push(f);out.push(row)}return out}
+function toMonth(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0');m=v.match(/^([A-Za-z]{3})[a-z]*\s+(\d{4})$/);if(m){const i=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].toLowerCase());if(i>=0)return m[2]+'-'+String(i+1).padStart(2,'0')}return ''}
+async function payFile(f){
+  if(!f)return;const t=await f.text().catch(()=>'');const rows=csvRows(t).filter(r=>r.some(c=>c.trim()));
+  if(!rows.length){PADM.imp={err:"That file is empty."};draw(1);return}
+  const h=rows[0].map(c=>PAYCOL[c.trim().toLowerCase()]||'');
+  if(!h.includes('code')||!h.includes('net')||!h.includes('month')){PADM.imp={err:"This doesn't look like the Payroll tab. Download the Payroll tab of your PAYSLIP sheet as CSV and try again."};draw(1);return}
+  const out=[];for(const r of rows.slice(1)){const o={};h.forEach((k,i)=>{if(k)o[k]=(r[i]||'').trim()});const month=toMonth(o.month),code=String(o.code||'').trim().toUpperCase();if(!month||!code||o.net==='')continue;out.push({month,code,name:o.name,data:o})}
+  if(!out.length){PADM.imp={err:'No payslip rows were found in that file.'};draw(1);return}
+  const months=[...new Set(out.map(r=>r.month))].sort().reverse();
+  PADM.imp={rows:out,months,file:f.name};PADM.sel=months[0];draw(1);
+}
+function vPayroll(){
+  if(!S.admin)return mgrOnly('Payslips');
+  if(PADM.view)return slipPage(PADM.view,'paydback');
+  const st=PADM.state;if(!st){loadPayAdmin();return `<h1 class="h1">Payslips</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  const pub=new Set(st.slips.map(v=>v.code+'|'+v.month)),imp=PADM.imp;
+  let h=`<h1 class="h1">Payslips</h1><p class="sub">Publish each month's payslips from your PAYSLIP sheet. Staff see only their own, after entering their PIN.</p>
+<div class="card mt16"><h2 class="h18">Publish a month</h2><ol class="mu steps2"><li>In your PAYSLIP Google Sheet, open the <b>Payroll</b> tab.</li><li>Choose <b>File → Download → Comma-separated values (.csv)</b>.</li><li>Choose that file below, check the figures, then publish.</li></ol>
+<label class="up">${ic('clip',18)}Choose the Payroll CSV<input type="file" accept=".csv,text/csv" data-file="pay"></label>`;
+  if(imp&&imp.err)h+=`<p class="msg">${esc(imp.err)}</p>`;
+  if(imp&&imp.rows){const rs=imp.rows.filter(r=>r.month===PADM.sel);
+    h+=`<p class="mu mt8">${esc(imp.file)}: ${imp.rows.length} payslips across ${imp.months.length} months.</p><label class="lbl" for="paySel">Month</label><select class="fi" id="paySel" data-pay="sel">${imp.months.map(m=>`<option value="${m}" ${m===PADM.sel?'selected':''}>${esc(monthName(m))}</option>`).join('')}</select>
+<div class="ptab">${rs.map(r=>`<div class="pr"><b>${esc(r.code)} ${esc(cap(r.name||''))}</b><span>Gross RM ${esc(rm(+String(r.data.gross||0).replace(/[^0-9.\-]/g,'')))}</span><span>Net <b>RM ${esc(rm(+String(r.data.net||0).replace(/[^0-9.\-]/g,'')))}</b></span>${pub.has(r.code+'|'+r.month)?'<em>Replaces the published one</em>':''}</div>`).join('')}</div>
+<div class="btns"><button class="btn p" data-act="paypub" data-m="${PADM.sel}">Publish ${esc(monthName(PADM.sel))} (${rs.length})</button><button class="btn" data-act="paypub" data-m="all">Publish all ${imp.rows.length}</button></div>`}
+  h+=`</div>`;
+  const months=[...new Set(st.slips.map(v=>v.month))];
+  h+=`<h2 class="h2">Published</h2>${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${st.slips.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Net <b>RM ${esc(rm(v.net))}</b></span><span class="pa"><button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published yet.</p></div>'}`;
+  return h;
+}
+
 /* ---------- report ---------- */
 async function loadReport(){
   if(REP.busy)return;REP.busy=true;
@@ -639,8 +717,8 @@ function menu(){
 ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
-${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
-<p class="mg">${x('SAYA','ME')}</p>${S.me?it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
+${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
+<p class="mg">${x('SAYA','ME')}</p>${S.me?it('payslips','pay','My payslips')+it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}</div>`,true);
 }
 
@@ -703,7 +781,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,balances:vBalances};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,balances:vBalances,payslips:vPayslips,payroll:vPayroll};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -803,17 +881,27 @@ document.addEventListener('click',e=>{
     case 'byear':BY=+d.v;draw(1);break;
     case 'brec':{const id=+d.id;BOPEN.has(id)?BOPEN.delete(id):BOPEN.add(id);draw(1);break}
     case 'bcsv':balCsv();break;
+    case 'payopen':payOpen(d.m);break;
+    case 'payback':PAY.slip=null;draw(1);break;
+    case 'paydback':PADM.view=null;draw(1);break;
+    case 'payprint':window.print();break;
+    case 'paypub':{const im=PADM.imp;if(!im||!im.rows)break;const rows=(d.m==='all'?im.rows:im.rows.filter(r=>r.month===d.m)).map(r=>({code:r.code,month:r.month,data:r.data}));b.disabled=true;call('/api/admin/pay/import',{rows}).then(v=>{b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published==1?'':'s'}.`+(v.skipped&&v.skipped.length?' Not matched: '+v.skipped.join(', '):''));PADM.imp=null;loadPayAdmin()});break}
+    case 'payview':call('/api/admin/pay/slip?staff='+d.id+'&month='+d.m).then(v=>{if(v.error)return flash(v.error);PADM.view={...v,code:d.c};draw(1);window.scrollTo(0,0)});break;
+    case 'paydel':if(b.dataset.armed){call('/api/admin/pay/delete',{staff_id:+d.id,month:d.m}).then(v=>{if(v.error)return flash(v.error);flash('Removed.');loadPayAdmin()})}else{b.dataset.armed='1';b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Remove'}},4e3)}break;
   }
 });
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k){W[k]=e.target.value;if(k==='ureason'){const b=document.querySelector('[data-act=usend]');if(b)b.disabled=!(isWork(TODAY)&&W.utype)}}});
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.pay==='sel'){PADM.sel=e.target.value;draw(1);return}
   if(e.target.id==='repM'&&/^\d{4}-\d{2}$/.test(e.target.value)){REP.month=e.target.value;REP.data=null;e.target.blur();draw(1);return}
   const f=e.target.dataset&&e.target.dataset.file;if(!f||!e.target.files.length)return;
   const list=[...e.target.files];
   if(f==='w'){FILES.push(...list);draw(1)}
+  else if(f==='pay'){payFile(list[0]);e.target.value=''}
   else{const m=$('rmsg'),id=e.target.dataset.id;m.textContent=x('Memuat naik…','Uploading…');upload(id,list).then(async bad=>{await load(true);reqSheet(id);const m2=$('rmsg');if(m2)m2.textContent=bad.join('; ')})}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='payPinF'){e.preventDefault();payUnlock();return}
   if(e.target.id!=='pinForm')return;e.preventDefault();
   const m=$('pinMsg'),cur=$('pinCur').value,pin=$('pinNew').value;m.className='msg';
   if(!/^\d{4,8}$/.test(pin)){m.textContent=x('PIN baharu mesti 4–8 digit.','The new PIN must be 4–8 digits.');return}
