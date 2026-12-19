@@ -1,0 +1,122 @@
+// Smoke test for the staff app, run before every deploy. Uses a fresh local database, never the live one.
+// Covers: pages, manager set-up and log-in, staff, staff log-in, clock in/out, leave request and approval,
+// documents, roster, payroll and payslips, monthly report, backup, notifications and the scheduled jobs.
+const BASE = process.env.BASE || "http://127.0.0.1:8799";
+let failures = 0, passes = 0;
+const jars = { a: {}, s: {} };
+function ok(cond, what, extra) {
+  if (cond) { passes++; console.log("  ok   " + what); }
+  else { failures++; console.log("  FAIL " + what + (extra !== undefined ? "  →  " + JSON.stringify(extra).slice(0, 300) : "")); }
+}
+async function req(path, { who, body, method, ip = "198.51.100.7", raw } = {}) {
+  const jar = who ? jars[who] : {};
+  const headers = { "X-Req": "1", "CF-Connecting-IP": ip };
+  const ck = Object.entries(jar).map(([k, v]) => k + "=" + v).join("; ");
+  if (ck) headers.Cookie = ck;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const r = await fetch(BASE + path, { method: method || (body !== undefined ? "POST" : "GET"), headers, body: body !== undefined ? JSON.stringify(body) : undefined, redirect: "manual" });
+  for (const c of r.headers.getSetCookie ? r.headers.getSetCookie() : []) {
+    const [kv] = c.split(";"); const i = kv.indexOf("="); if (who && i > 0) jar[kv.slice(0, i)] = kv.slice(i + 1);
+  }
+  if (raw) return { status: r.status, type: r.headers.get("content-type") || "", buf: Buffer.from(await r.arrayBuffer()) };
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch { j = { _text: text.slice(0, 200) }; }
+  j._status = r.status;
+  return j;
+}
+const ymd = (d) => d.toISOString().slice(0, 10);
+const myToday = () => ymd(new Date(Date.now() + 8 * 36e5));
+function nextWeekday(fromDays) { const d = new Date(Date.now() + 8 * 36e5 + fromDays * 864e5); while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1); return ymd(d); }
+
+async function main() {
+  console.log("Pages");
+  const v = await req("/api/version"); ok(v._status === 200 && v.v, "version answers", v);
+  for (const p of ["/", "/admin", "/kiosk"]) { const r = await req(p, { raw: true }); ok(r.status === 200 && /<!doctype html>/i.test(r.buf.toString()), p + " loads", r.status); }
+  for (const p of ["/app.js", "/app.css", "/sw.js"]) { const r = await req(p, { raw: true }); ok(r.status === 200 && r.buf.length > 200, p + " loads", r.status); }
+  const js = await req("/app.js", { raw: true });
+  try { new Function(js.buf.toString()); ok(true, "app.js has no syntax errors"); } catch (e) { ok(false, "app.js has no syntax errors", String(e)); }
+  const sw = await req("/sw.js", { raw: true });
+  try { new Function(sw.buf.toString()); ok(true, "sw.js has no syntax errors"); } catch (e) { ok(false, "sw.js has no syntax errors", String(e)); }
+
+  console.log("Manager");
+  const PW = "test-password-123";
+  let r = await req("/api/admin/setup", { who: "a", body: { password: PW } });
+  if (r._status === 409) r = await req("/api/admin/login", { who: "a", body: { password: PW } });
+  ok(r.ok, "manager set-up / log-in", r);
+  ok((await req("/api/admin/leave/state", { who: "a" }))._status === 200, "manager can open leave data");
+  ok((await req("/api/admin/leave/state"))._status === 401, "leave data is closed without log-in");
+  const set = await req("/api/admin/settings", { who: "a" });
+  ok(set._status === 200 && set.clinic_lat, "clinic settings load", set);
+
+  console.log("Staff");
+  r = await req("/api/admin/staff", { who: "a", body: { name: "Test Person", role: "Tester", shift_start: "10:00", code: "T01", pin: "4826" } });
+  ok(r.ok || r._status === 409, "add a staff member", r);
+  const people = await req("/api/admin/staff", { who: "a" });
+  const me = (people.rows || []).find((p) => p.code === "T01");
+  ok(!!me, "staff member is listed", people);
+  r = await req("/api/login", { who: "s", body: { code: "T01", pin: "0000" } }); ok(r._status >= 400, "wrong PIN is refused", r);
+  r = await req("/api/login", { who: "s", body: { code: "T01", pin: "4826" } }); ok(r.ok, "staff log-in", r);
+  let m = await req("/api/me", { who: "s" }); ok(m._status === 200 && m.code === "T01", "staff home data", m);
+  ok(Array.isArray(m.shifts) && m.shifts.length === 14, "staff sees their next shifts", m.shifts);
+
+  console.log("Clock in and out");
+  const lat = +set.clinic_lat, lng = +set.clinic_lng;
+  const t1 = m.status === "in" ? "out" : "in";
+  r = await req("/api/punch", { who: "s", body: { type: t1, lat, lng, acc: 10, device: "test-device-1" } }); ok(r.ok, "clock " + t1, r);
+  r = await req("/api/punch", { who: "s", body: { type: t1 === "in" ? "out" : "in", lat, lng, acc: 10, device: "test-device-1" } }); ok(r._status === 429, "a second press within a minute is refused", r);
+  m = await req("/api/me", { who: "s" }); ok(m.status === t1 || (t1 === "out" && m.status === "out"), "staff home shows the clock-" + t1, m.status);
+  const today = await req("/api/admin/today", { who: "a" }); ok(today._status === 200 && Array.isArray(today.rows), "attendance today", today);
+  ok((await req("/api/admin/sec/state", { who: "a" }))._status === 200, "clinic Wi-Fi page data");
+  ok((await req("/api/kiosk/code"))._status === 401, "reception code is hidden from unpaired devices");
+  jars.k = {};
+  r = await req("/api/admin/sec/kiosk-pair", { who: "a", body: {} }); ok(r.ok, "set up a reception screen", r);
+  jars.k = Object.fromEntries(Object.entries(jars.a).filter(([k]) => k === "sa_k"));
+  const kc = await req("/api/kiosk/code", { who: "k" }); ok(/^\d{6}$/.test(kc.code || ""), "reception screen shows a 6-digit code", kc);
+
+  console.log("Leave");
+  const day = nextWeekday(20);
+  r = await req("/api/leave/request", { who: "s", body: { type: "annual", dates: [day], reason: "smoke test" } }); ok(r.ok && r.id, "apply for annual leave on " + day, r);
+  const lid = r.id;
+  if (lid) {
+    r = await req("/api/leave/doc", { who: "s", body: { req_id: lid, name: "slip.pdf", mime: "application/pdf", data: Buffer.from("%PDF-1.4 test").toString("base64") } }); ok(r.ok, "attach a document", r);
+    if (r.doc) { const d = await req("/api/admin/leave/doc/" + r.doc.id, { who: "a", raw: true }); ok(d.status === 200 && d.buf.toString().startsWith("%PDF"), "manager opens the document", d.status); }
+    r = await req("/api/admin/leave/decide", { who: "a", body: { id: lid, action: "approved", note: "ok" } }); ok(r.ok, "manager approves", r);
+    const st = await req("/api/leave/state", { who: "s" }); ok(JSON.stringify(st).includes(lid), "staff sees the request", st._status);
+  }
+
+  console.log("Roster");
+  const wk = await req("/api/admin/roster/week?from=" + day, { who: "a" }); ok(wk._status === 200 && wk.days && wk.days.length === 7, "roster week", wk);
+  r = await req("/api/admin/roster/set", { who: "a", body: { staff_id: me && me.id, day: nextWeekday(30), start: "14:00", end: "22:00", note: "test", mode: "day" } }); ok(r.ok, "change one shift", r);
+
+  console.log("Payroll and payslips");
+  const month = myToday().slice(0, 7);
+  r = await req("/api/admin/pay/rules", { who: "a", body: { open: "10:00", close: "22:00", break_h: 2, staff: { T01: { basic: 2000, rate: 10, week_hours: 45, epf_ee: 11, epf_er: 13, socso_ee: 0, socso_er: 0, eis_ee: 0, eis_er: 0, extra: "contract" } } } }); ok(r.ok, "save pay rules", r);
+  const prep = await req("/api/admin/pay/prepare?month=" + month, { who: "a" });
+  const row = (prep.staff || []).find((s) => s.code === "T01");
+  ok(!!row && row.suggest.working_days > 0, "prepare payroll", prep);
+  if (row) {
+    ok(row.hours && row.hours.clinic === 10 && row.hours.contract === 9, "clinic 10 h a day against 9 h contract", row.hours);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest, notes: "test" }] } }); ok(r.ok && r.published === 1, "publish payslip", r);
+    const wd = row.suggest.working_days, xh = row.suggest.extra_hours;
+    const want = Math.round((2000 + xh * 10 - Math.ceil(2000 * 0.11)) * 100) / 100;
+    const slip = await req("/api/pay/slip", { who: "s", body: { month, pin: "4826" } });
+    ok(slip.data && Math.abs(slip.data.net - want) < 0.01, `payslip net is right (${wd} days, ${xh} h)`, { got: slip.data && slip.data.net, want });
+    ok((await req("/api/pay/slip", { who: "s", body: { month, pin: "1111" } }))._status === 401, "payslip needs the right PIN");
+  }
+
+  console.log("Reports, backup, notifications");
+  r = await req("/api/admin/report/email", { who: "a", body: { month } }); ok(r.ok, "monthly report email builds", r);
+  const bk = await req("/api/admin/ops/backup", { who: "a", raw: true }); ok(bk.status === 200 && bk.buf[0] === 0x1f && bk.buf[1] === 0x8b, "backup downloads", bk.status);
+  const pk = await req("/api/push/key"); ok(pk._status === 200 && pk.key && pk.key.length > 60, "notification key", pk);
+  ok((await req("/api/admin/ops/docs", { who: "a" }))._status === 200, "document storage status");
+  r = await req("/api/admin/log", { who: "a" }); ok(r._status === 200, "activity log", r._status);
+
+  console.log("Scheduled jobs");
+  for (const c of ["17 19 * * *", "30 14 * * *", "7 1 1 * *"]) {
+    const s = await req("/__scheduled?cron=" + encodeURIComponent(c), { raw: true }); ok(s.status === 200, "job " + c + " runs", s.status);
+  }
+
+  console.log(`\n${passes} passed, ${failures} failed`);
+  process.exit(failures ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });

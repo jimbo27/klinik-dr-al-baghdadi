@@ -1,4 +1,4 @@
-name: Deploy staff app (attendance + leave)
+name: Test and deploy staff app (attendance + leave)
 on:
   push:
     branches: [staff-app-deploy]
@@ -10,7 +10,27 @@ concurrency:
   group: staff-app-deploy
   cancel-in-progress: false
 jobs:
+  test:
+    name: Test before deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check the server code parses
+        run: node --check staff-app/worker.js
+      - name: Smoke test on a fresh local copy (no live data, no real emails)
+        env:
+          CI: "true"
+          WRANGLER_SEND_METRICS: "false"
+        run: bash staff-app/test/run.sh
+      - name: Server log if the test failed
+        if: failure()
+        run: tail -n 80 staff-app/test/dev.log || true
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
