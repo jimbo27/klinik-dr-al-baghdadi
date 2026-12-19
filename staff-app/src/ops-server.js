@@ -88,7 +88,7 @@ async function handleOpsStaff({ env, settings, staff, ip }) {
   return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, fresh) });
 }
 __name(handleOpsStaff, "handleOpsStaff");
-var SECRET_SETTINGS = ["session_key", "reset_hash", "reset_exp", "mfa_hash", "mfa_exp", "mfa_tries", "admin_devices", "vapid_jwk"];
+var SECRET_SETTINGS = ["session_key", "reset_hash", "reset_exp", "mfa_hash", "mfa_exp", "mfa_tries", "admin_devices", "vapid_jwk", "kiosk_key"];
 function b64OfBytes(v) {
   const u = v instanceof ArrayBuffer ? new Uint8Array(v) : v instanceof Uint8Array ? v : Uint8Array.from(v);
   let s = "";

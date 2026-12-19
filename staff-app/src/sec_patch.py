@@ -7,7 +7,7 @@ def P(a, c, n=1):
 P('      geofence: settings.geofence === "1",\n      radius: +settings.radius_m\n    });',
   '      geofence: settings.geofence === "1",\n      radius: +settings.radius_m,\n      ...await secOnsite(env, ip)\n    });')
 P('    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk });',
-  '    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin });\n'
+  '    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin, code: body.code, settings });\n'
   '    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags });')
 P('    if (p.device_ok === 0)\n      flags.add("peranti");',
   '    if (p.device_ok === 0)\n      flags.add("peranti");\n    if (p.flags)\n      for (const f of String(p.flags).split(","))\n        if (f) flags.add(f.split(":")[0]);')
@@ -69,3 +69,8 @@ P('''      shift_start: staff.shift_start,
       shift: RS.shift(staff.id, today),
       shifts: await rosterMine(env, settings, staff),
       status: last''')
+
+P('    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags });', '    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags, via: sec.via });')
+P('  "/admin/old": ["admin.html", "text/html; charset=utf-8"],', '  "/admin/old": ["admin.html", "text/html; charset=utf-8"],\n  "/kiosk": ["index.html", "text/html; charset=utf-8"],')
+
+P('      ...await secOnsite(env, ip)\n    });', '      ...await secOnsite(env, ip),\n      kiosk: !!settings.kiosk_key\n    });')

@@ -8,7 +8,8 @@ async function secEnsure(env) {
         "ALTER TABLE punches ADD COLUMN flags TEXT",
         "ALTER TABLE punches ADD COLUMN dev TEXT",
         "ALTER TABLE punches ADD COLUMN net TEXT",
-        "ALTER TABLE punches ADD COLUMN reviewed INTEGER DEFAULT 0"
+        "ALTER TABLE punches ADD COLUMN reviewed INTEGER DEFAULT 0",
+        "ALTER TABLE punches ADD COLUMN via TEXT"
       ]) {
         try { await env.DB.prepare(q).run(); } catch (e) { }
       }
@@ -54,7 +55,11 @@ async function secAfterPunch(env, staff, punchId, o) {
   const net = netKey(o.ip);
   const flags = [];
   const nets = await secNets(env);
-  if (nets.length && !nets.some((n) => n.net === net)) flags.push("wifi");
+  let via = null;
+  if (nets.length && !nets.some((n) => n.net === net)) {
+    if (o.code && o.settings && await kioskCheck(env, o.settings, o.code)) via = "code";
+    else flags.push("wifi");
+  }
   const { results } = await env.DB.prepare(
     "SELECT p.staff_id, p.dev, p.ip, p.ua, p.ts, s.name FROM punches p JOIN staff s ON s.id = p.staff_id WHERE p.day = ? AND p.staff_id <> ? AND p.voided = 0 AND p.source = 'app'"
   ).bind(o.day, staff.id).all();
@@ -71,7 +76,8 @@ async function secAfterPunch(env, staff, punchId, o) {
     other = results.find((r) => o.device && r.dev && r.dev === o.device || String(o.ip).includes(":") && r.ip === o.ip && r.ua === ua && Math.abs(r.ts - o.now) < 3 * HOUR) || null;
   if (other) flags.push("shared:" + other.staff_id);
   if (!o.deviceOk) flags.push("phone");
-  await env.DB.prepare("UPDATE punches SET flags = ?, dev = ?, net = ?, reviewed = 0 WHERE id = ?").bind(flags.join(","), o.device || null, net, punchId).run();
+  await env.DB.prepare("UPDATE punches SET flags = ?, dev = ?, net = ?, via = ?, reviewed = 0 WHERE id = ?").bind(flags.join(","), o.device || null, net, via, punchId).run();
+  if (flags.includes("wifi")) { try { await secNetChange(env, o, net); } catch (e) { console.error("net change", e && e.stack || e); } }
   if (flags.length) {
     const why = flags.map((f) => { const k = f.split(":")[0]; return k === "shared" ? (other ? "on " + other.name + "'s phone" : "on another staff member's phone") : k === "wifi" ? "not on the clinic Wi-Fi" : "not their usual phone"; }).join(", ");
     await pushNotify(env, { admin: true }, { title: `Flagged clock-${o.type}: ${staff.name}`, body: `${new Date(o.now + TZ_OFFSET_MS).toISOString().slice(11, 16)}, ${why}.`, url: "/#home", tag: "flag-" + punchId });
@@ -81,9 +87,39 @@ async function secAfterPunch(env, staff, punchId, o) {
       console.error("flag mail", e && e.stack || e);
     }
   }
-  return { flags: flags.map((f) => f.split(":")[0]) };
+  return { flags: flags.map((f) => f.split(":")[0]), via };
 }
 __name(secAfterPunch, "secAfterPunch");
+// Unifi can give the clinic a new internet address. When 2 or more staff clock in from the same unknown
+// network on one day, all within the clinic's GPS area, tell the manager once so it can be trusted in one tap.
+async function secSuggest(env, days) {
+  const radius = +((await env.DB.prepare("SELECT v FROM settings WHERE k = 'radius_m'").first()) || {}).v || 80;
+  const since = workDay(Date.now() - (days || 7) * DAY);
+  const trusted = new Set((await secNets(env, true)).map((n) => n.net));
+  const { results } = await env.DB.prepare("SELECT net, COUNT(DISTINCT staff_id) AS staff, COUNT(*) AS punches, MAX(ts) AS last, MAX(day) AS day FROM punches WHERE day >= ? AND voided = 0 AND net IS NOT NULL AND net <> '' AND flags LIKE '%wifi%' AND dist IS NOT NULL AND dist <= ? GROUP BY net HAVING COUNT(DISTINCT staff_id) >= 2 ORDER BY last DESC").bind(since, radius).all();
+  return results.filter((r) => !trusted.has(r.net));
+}
+__name(secSuggest, "secSuggest");
+async function secNetChange(env, o, net) {
+  if (!net || o.dist == null) return;
+  const sug = (await secSuggest(env, 1)).find((r) => r.net === net && r.day === o.day);
+  if (!sug) return;
+  const key = "netsug:" + net + ":" + o.day;
+  const done = await env.DB.prepare("SELECT v FROM settings WHERE k = ?").bind(key).first();
+  if (done) return;
+  await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES (?, '1')").bind(key).run();
+  await pushNotify(env, { admin: true }, { title: "The clinic's internet address may have changed", body: `${sug.staff} staff clocked in today from a new network, all at the clinic by GPS. Open Clinic Wi-Fi to trust it in one tap.`, url: "/#wifi", tag: "netsug" });
+  try {
+    await sendClinicMail(env, "The clinic's internet address may have changed", [
+      `${sug.staff} staff clocked in today (${o.day}) from a network the app doesn't know, and their phones' GPS put all of them at the clinic.`,
+      "This usually means Unifi gave the clinic a new internet address, so their clock-ins were flagged \"not on the clinic Wi-Fi\".",
+      "",
+      "If you're sure they were at the clinic: open the staff app, Menu > Clinic Wi-Fi, and tap Trust next to the suggested network. Today's flags from it are cleared.",
+      "https://staff.klinikalbaghdadi.com/#wifi"
+    ]);
+  } catch (e) { console.error("netsug mail", e && e.stack || e); }
+}
+__name(secNetChange, "secNetChange");
 async function secMail(env, staff, o, flags, net, other) {
   if (!env.MAIL || !env.RESET_TO) return;
   const rules = [["secmail", 40, DAY]];
@@ -120,7 +156,7 @@ async function secMail(env, staff, o, flags, net, other) {
   await env.MAIL.send(new EmailMessage(from, env.RESET_TO, raw));
 }
 __name(secMail, "secMail");
-async function handleSecAdmin({ env, path, method, body, ip }) {
+async function handleSecAdmin({ request, env, settings, path, method, body, ip }) {
   await secEnsure(env);
   if (path === "state" && method === "GET") {
     const since = workDay(Date.now() - 30 * DAY);
@@ -133,6 +169,8 @@ async function handleSecAdmin({ env, path, method, body, ip }) {
     return json({
       here: netKey(ip),
       nets: await secNets(env, true),
+      suggest: await secSuggest(env, 7),
+      kiosk: { here: await kioskScreen(request, settings) },
       flagged: results.map((r) => ({
         id: r.id, staff_id: r.staff_id, name: r.name, code: r.code, type: r.type, ts: r.ts, day: r.day, net: r.net, dist: r.dist,
         flags: String(r.flags).split(",").filter(Boolean).map((f) => {
@@ -161,6 +199,19 @@ async function handleSecAdmin({ env, path, method, body, ip }) {
     SEC_NETS = null;
     await audit(env, "admin", "tambah Wi-Fi klinik", `${label} ${net}`);
     return json({ ok: true, net, cleared: results.length });
+  }
+  if (path === "kiosk-pair") {
+    await kioskKey(env, settings);
+    await audit(env, "admin", "skrin kaunter disediakan", "IP " + ip);
+    const res = json({ ok: true });
+    res.headers.append("Set-Cookie", await kioskPair(settings));
+    return res;
+  }
+  if (path === "kiosk-reset") {
+    const ver = String((parseInt(settings.kiosk_ver || "1", 10) || 1) + 1);
+    await saveSetting(env, "kiosk_ver", ver);
+    await audit(env, "admin", "skrin kaunter dibuang", "");
+    return json({ ok: true });
   }
   if (path === "untrust") {
     const row = await env.DB.prepare("SELECT net, label FROM trusted_net WHERE id = ?").bind(parseInt(body.id, 10) || 0).first();

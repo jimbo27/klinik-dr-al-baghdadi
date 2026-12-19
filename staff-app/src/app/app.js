@@ -145,7 +145,7 @@ function clockCard(){
 ${dayStrip(a)}
 <p class="worked"><b>${esc(hrs(dayMs))}</b> worked today${a.shift?(a.shift.leave&&!a.shift.leave.half?', on leave today':a.shift.off?(a.shift.src==='holiday'?', public holiday':', day off'):`, shift ${esc(a.shift.start)}–${esc(a.shift.end)}`):a.shift_start?`, shift starts ${esc(a.shift_start)}`:''}</p>
 ${slider(on)}
-${a.net_check?(a.onsite?`<p class="nw nwok">${ic('wifi',16)}On the clinic Wi-Fi</p>`:`<p class="nw nwno">${ic('wifi',16)}<span><b>You're not on the clinic Wi-Fi.</b> Connect to it before you clock ${on?'out':'in'}, or this clock-${on?'out':'in'} will be flagged for your manager to check.</span></p>`):''}
+${a.net_check?(a.onsite?`<p class="nw nwok">${ic('wifi',16)}On the clinic Wi-Fi</p>`:`<p class="nw nwno">${ic('wifi',16)}<span><b>You're not on the clinic Wi-Fi.</b> Connect to it before you clock ${on?'out':'in'}, or this clock-${on?'out':'in'} will be flagged for your manager to check.</span></p>${a.kiosk?`<div class="kcb"><label class="lbl" for="kcode">Or type the code on the reception screen</label><input class="fi kci" id="kcode" data-kc="1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits" value="${esc(KCODE)}"><p class="hint2">It changes every 30 seconds.</p></div>`:''}`):''}
 ${a.geofence?`<p class="hint">Location must be on. You need to be within ${esc(a.radius)} m of the clinic.</p>`:''}
 <p class="${PUNCH.ok?'okmsg':'msg'}" role="status">${esc(PUNCH.msg)}</p>
 </div>`;
@@ -269,7 +269,11 @@ function vWifi(){
   return `<h1 class="h1">Clinic Wi-Fi</h1><p class="sub">Clock-ins are checked against these networks. A fake-GPS app can't change which network a phone is on, so a clock-in from anywhere else is flagged red and emailed to you.</p>
 <div class="card mt16 nethere"><p class="lbl f">The network you're on now</p><p class="addr">${esc(v.here||'Unknown')}</p>${here?`<p class="nw nwok">${ic('wifi',16)}Saved as ${esc(here.label||'clinic Wi-Fi')}</p>`:`<p class="mu">Not saved. Only add it if this phone or computer is on the clinic Wi-Fi right now.</p><label class="lbl f" for="w_label">Name</label><input class="fi" id="w_label" value="Clinic Wi-Fi" maxlength="40"><div class="btns mb0"><button class="btn p" data-act="shere">Add this network</button></div>`}</div>
 <h2 class="h2">Saved networks</h2><div class="card">${v.nets.map(n=>`<div class="hol"><b>${esc(n.label||'Clinic Wi-Fi')}<span class="mu addr">${esc(n.net)}</span></b><span><button class="lnk" data-act="suntrust" data-id="${n.id}">Remove</button></span></div>`).join('')||'<p class="empty">None yet, so the Wi-Fi check is off.</p>'}</div>
-<p class="mu">Your internet provider may change the clinic's address now and then. When it does, the next clock-ins show up under "Clock-ins to check" on Home. Tap "It's the clinic Wi-Fi" there to save the new address.</p>`;
+${(v.suggest||[]).length?`<h2 class="h2">Maybe the clinic's new address</h2><div class="card">${v.suggest.map(g=>`<div class="mo"><div class="t"><b class="addr">${esc(g.net)}</b><span class="mu">${g.staff} staff, ${g.punches} clock-ins, all at the clinic by GPS. Last ${esc(fts(g.last))}.</span></div><button class="btn sm" data-act="strustn" data-net="${esc(g.net)}">Trust</button></div>`).join('')}<p class="hint2">Trust it if you're sure they were at the clinic. Their "not on the clinic Wi-Fi" flags from it are cleared.</p></div>`:''}
+<p class="mu">Your internet provider may change the clinic's address now and then. When 2 or more staff clock in from a new network at the clinic on the same day, you get a notification and it shows above, ready to trust.</p>
+<h2 class="h2">Reception screen</h2><div class="card"><p class="mu">A tablet or computer at reception shows a code that changes every 30 seconds. Staff who aren't on the clinic Wi-Fi type it when they clock in, so their clock-in isn't flagged. A photo of the code sent to someone at home stops working within a minute.</p>
+${v.kiosk&&v.kiosk.here?`<p class="nw nwok">${ic('chk',16)}This device is a reception screen.</p><div class="btns mb0"><a class="btn p" href="/kiosk">Open the reception screen</a></div>`:`<ol class="mu steps2"><li>On the reception tablet or computer, open staff.klinikalbaghdadi.com/admin and log in as manager.</li><li>Open Menu, then Clinic Wi-Fi, and tap the button below.</li><li>You're logged out of manager on that device, and it shows the code. Leave it open.</li></ol><div class="btns mb0"><button class="btn p" data-act="kpair">Use this device as the reception screen</button></div>`}
+<div class="btns mb0"><button class="lnk" data-act="kreset">Turn off all reception screens</button></div></div>`;
 }
 
 /* ---------- requests ---------- */
@@ -888,6 +892,17 @@ ${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh
   return h;
 }
 
+/* ---------- reception screen ---------- */
+function kioskBoot(){
+  document.body.className='kiosk';document.body.innerHTML='<main class="kio"><p class="kc">Klinik Dr. Al Baghdadi</p><h1>Clock-in code</h1><p class="kd" id="kd">······</p><div class="kbar"><i id="kb"></i></div><p class="kh">Not on the clinic Wi-Fi? Type this code in the staff app when you clock in or out.</p><p class="kt" id="kt"></p></main>';
+  let left=0,step=3e4,base=0,lock=null;
+  const tick=()=>{const l=Math.max(0,left-(Date.now()-base));const b=document.getElementById('kb');if(b)b.style.width=(l/step*100)+'%';const t=document.getElementById('kt');if(t)t.textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kuala_Lumpur'})};
+  const get=async()=>{try{const r=await fetch('/api/kiosk/code',{credentials:'same-origin',headers:{'X-Req':'1'},cache:'no-store'});const v=await r.json();if(v.error){document.getElementById('kd').textContent='Not set up';document.querySelector('.kh').textContent=v.error;setTimeout(get,6e4);return}document.getElementById('kd').textContent=v.code.slice(0,3)+' '+v.code.slice(3);left=v.left;step=v.step;base=Date.now();setTimeout(get,Math.max(500,v.left+300))}catch(e){document.getElementById('kd').textContent='No internet';setTimeout(get,5e3)}};
+  get();setInterval(tick,250);
+  const wl=async()=>{try{if('wakeLock' in navigator&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch(e){}};wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden){wl();get()}});
+}
+async function kioskPairHere(b){b.disabled=true;const v=await call('/api/admin/sec/kiosk-pair',{}).catch(()=>({error:'No connection.'}));if(v.error){b.disabled=false;return flash(v.error)}await call('/api/admin/logout',{}).catch(()=>{});location.href='/kiosk'}
+
 /* ---------- roster (manager) ---------- */
 let RO={from:'',d:null,busy:false,ed:null};
 async function loadRoster(){if(RO.busy)return;RO.busy=true;const want=RO.from;const r=await call('/api/admin/roster/week?from='+(want||TODAY)).catch(()=>({error:'No connection. Try again.'}));RO.busy=false;if(want!==RO.from)return loadRoster();RO.d=r;if(!r.error)RO.from=r.from;if(S.view==='roster')draw(1)}
@@ -1063,6 +1078,8 @@ function deviceId(){let n=null;try{n=localStorage.getItem('sa_device')}catch(e){
 function geo(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no({code:0});navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:2e4,maximumAge:0})})}
 const geoErr=e=>e&&e.code===1?x('Akses lokasi ditolak. Buka tetapan pelayar → Lokasi → Benarkan untuk staff.klinikalbaghdadi.com, kemudian cuba lagi.','Location access was denied. Open browser settings → Location → Allow for staff.klinikalbaghdadi.com, then try again.'):e&&e.code===3?x('Lokasi ambil masa terlalu lama. Pastikan GPS hidup dan cuba lagi.','Getting your location took too long. Make sure GPS is on and try again.'):x('Tidak dapat lokasi. Pastikan GPS/Location hidup.',"Couldn't get your location. Make sure GPS/Location is on.");
 async function loadAtt(){const a=await call('/api/me').catch(()=>null);if(a&&!a.error){S.att=a;SKEW=a.now-Date.now();if(S.view==='home')draw()}}
+let KCODE='';
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.kc){KCODE=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value!==KCODE)e.target.value=KCODE}});
 async function punch(confirmed){
   const a=S.att;if(!a||PUNCH.busy)return;
   const type=a.status==='in'?'out':'in';
@@ -1070,9 +1087,9 @@ async function punch(confirmed){
   PUNCH={busy:true,arm:0,msg:'',ok:false};draw(1);
   try{
     let c=null;if(a.geofence){try{c=(await geo()).coords}catch(e){throw{geo:geoErr(e)}}}
-    const r=await call('/api/punch',{type,lat:c?c.latitude:null,lng:c?c.longitude:null,acc:c?c.accuracy:null,device:deviceId()});
+    const usedCode=!a.onsite&&KCODE.length===6?KCODE:'';const r=await call('/api/punch',{type,lat:c?c.latitude:null,lng:c?c.longitude:null,acc:c?c.accuracy:null,device:deviceId(),code:usedCode});KCODE='';
     if(r.error){PUNCH={busy:false,arm:0,msg:r.error,ok:false}}
-    else{if(navigator.vibrate)navigator.vibrate(60);PUNCH={busy:false,arm:0,ok:!(r.flags||[]).length,msg:(type==='in'?x('Clock in berjaya pada ','Clocked in at '):x('Clock out berjaya pada ','Clocked out at '))+hm(r.ts)+'.'+((r.flags||[]).length?' It was flagged for your manager to check: '+r.flags.map(f=>({wifi:'not on the clinic Wi-Fi',shared:'this phone was used by another staff member today',phone:'this is not your usual phone'})[f]||f).join('; ')+'.':'')}}
+    else{if(navigator.vibrate)navigator.vibrate(60);PUNCH={busy:false,arm:0,ok:!(r.flags||[]).length,msg:(type==='in'?x('Clock in berjaya pada ','Clocked in at '):x('Clock out berjaya pada ','Clocked out at '))+hm(r.ts)+'.'+((r.flags||[]).length?' It was flagged for your manager to check: '+r.flags.map(f=>({wifi:'not on the clinic Wi-Fi',shared:'this phone was used by another staff member today',phone:'this is not your usual phone'})[f]||f).join('; ')+'.':'')};if(r.via==='code')PUNCH.msg+=' Checked with the reception code.';else if(usedCode&&(r.flags||[]).includes('wifi'))PUNCH.msg+=" The reception code didn't match. It changes every 30 seconds, so use the one on screen now."}
   }catch(e){PUNCH={busy:false,arm:0,ok:false,msg:e&&e.geo?e.geo:x('Gagal menghantar. Semak internet dan cuba lagi.',"Couldn't send. Check your connection and try again.")}}
   await loadAtt();draw(1);
 }
@@ -1246,6 +1263,9 @@ document.addEventListener('click',e=>{
     case 'repmail':b.disabled=true;call('/api/admin/report/email',{month:REP.month}).then(v=>{b.disabled=false;flash(v.error||'Report for '+monthName(REP.month)+' emailed to '+v.to+'.')}).catch(()=>{b.disabled=false;flash('No connection. Try again.')});break;
     case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
     case 'ppback':location.hash='#payroll';break;
+    case 'kpair':kioskPairHere(b);break;
+    case 'kreset':armed(b,'Tap again to turn them off',()=>call('/api/admin/sec/kiosk-reset',{}).then(v=>{flash(v.error||'Reception screens turned off. Set one up again to use codes.');loadSec()}));break;
+    case 'strustn':b.disabled=true;call('/api/admin/sec/trust',{net:d.net,label:'Clinic Wi-Fi'}).then(v=>{b.disabled=false;flash(v.error||`Trusted. ${v.cleared} flag${v.cleared===1?'':'s'} cleared.`);loadSec()});break;
     case 'roweek':RO.from=add(RO.from||TODAY,+d.n);RO.d=null;draw(1);loadRoster();break;
     case 'roed':roEdit(+d.s,d.d);break;
     case 'roset':roSet(d.m,b);break;
@@ -1303,7 +1323,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.loaded)
 setInterval(()=>{if(!document.hidden&&S.loaded)load()},90000);
 let LASTMIN='';setInterval(()=>{const t=clockText(),c=$('clk'),k=$('clks');if(c)c.textContent=t.slice(0,5);if(k)k.textContent=t.slice(5);const m=t.slice(0,5);if(m!==LASTMIN){const first=!LASTMIN;LASTMIN=m;if(!first&&S.view==='home'&&!DRAG.on)draw()}},1000);
 (function ver(){const t=document.querySelector('meta[name=app-version]'),v=t&&t.content;if(!v)return;let c=0;const o=()=>{if(document.hidden||Date.now()-c<6e4)return;c=Date.now();fetch('/api/version',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v&&j.v!==v&&!$('sheet').classList.contains('on')&&S.view!=='apply')location.reload()}).catch(()=>{})};document.addEventListener('visibilitychange',o);setInterval(o,3e5)})();
+if(location.pathname==='/kiosk')kioskBoot();
+else{
 chrome();
 S.view=(location.hash.slice(1)||'home');
 load(true).then(route);
+}
 })();
