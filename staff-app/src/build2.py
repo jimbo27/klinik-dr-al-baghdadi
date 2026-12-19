@@ -38,7 +38,7 @@ assert s.count(a)==1
 s=s.replace(a,add+a)
 a='// src/worker.js'
 assert s.count(a)==1
-s=s.replace(a,open('leave-server.js').read()+'\n'+open('reset-server.js').read()+'\n'+open('sec-server.js').read()+'\n'+open('pay-server.js').read()+'\n'+open('otp-server.js').read()+'\n'+open('log-server.js').read()+'\n'+open('ops-server.js').read()+'\n'+open('push-server.js').read()+'\n'+open('remind-server.js').read()+'\n'+open('mfa-server.js').read()+'\n'+a)
+s=s.replace(a,open('leave-server.js').read()+'\n'+open('reset-server.js').read()+'\n'+open('sec-server.js').read()+'\n'+open('pay-server.js').read()+'\n'+open('otp-server.js').read()+'\n'+open('log-server.js').read()+'\n'+open('ops-server.js').read()+'\n'+open('push-server.js').read()+'\n'+open('remind-server.js').read()+'\n'+open('payroll-server.js').read()+'\n'+open('mfa-server.js').read()+'\n'+a)
 a='  "/icon.svg": ["icon.svg", "image/svg+xml", "max-age=86400"]\n'
 assert a in s
 s=s.replace(a,'''  "/icon.svg": ["icon.svg", "image/svg+xml", "max-age=86400"],

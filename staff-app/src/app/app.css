@@ -466,3 +466,17 @@ em.mn{background:var(--amber2);color:var(--amber)}
 .mo .t{display:flex;flex-direction:column;gap:2px;min-width:0}
 .card>.mu+.mo{border-top:0}
 .btn.sm{padding:7px 12px;font-size:14px;min-height:0;flex:none;white-space:nowrap}
+
+/* prepare payroll */
+.prc .two{margin-top:2px}
+.hint2{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+.hint2 .lnk{font-size:12.5px}
+.prres{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg,#eef2f1)}
+.prl{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px}
+.prl small{color:var(--ink2);font-size:12px}
+.prl b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.prl.net{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-size:16px}
+.prl.net b{font-size:19px}
+.note.warnn{color:var(--berry)}
+.prrules summary{cursor:pointer;list-style:revert}
+.prcta{border:1.5px solid var(--green)}

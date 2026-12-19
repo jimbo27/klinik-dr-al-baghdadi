@@ -861,7 +861,8 @@ function vPayroll(){
   const st=PADM.state;if(!st){loadPayAdmin();return `<h1 class="h1">Payslips</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
   const pub=new Set(st.slips.map(v=>v.code+'|'+v.month)),imp=PADM.imp;
   let h=`<h1 class="h1">Payslips</h1><p class="sub">Publish each month's payslips from your PAYSLIP sheet. Staff see only their own, after entering their PIN.</p>
-<div class="card mt16"><h2 class="h18">Publish a month</h2><ol class="mu steps2"><li>In your PAYSLIP Google Sheet, open the <b>Payroll</b> tab.</li><li>Choose <b>File → Download → Comma-separated values (.csv)</b>.</li><li>Choose that file below, check the figures, then publish.</li></ol>
+<div class="card mt16 prcta"><h2 class="h18">Prepare from attendance</h2><p class="mu">Working days, unpaid leave and extra hours are filled in from the calendar, approved leave and clock records. You check them, then publish.</p><div class="btns mb0"><a class="btn p" href="#payprep">Prepare payroll</a></div></div>
+<div class="card"><h2 class="h18">Or publish from your PAYSLIP sheet</h2><ol class="mu steps2"><li>In your PAYSLIP Google Sheet, open the <b>Payroll</b> tab.</li><li>Choose <b>File → Download → Comma-separated values (.csv)</b>.</li><li>Choose that file below, check the figures, then publish.</li></ol>
 <label class="up">${ic('clip',18)}Choose the Payroll CSV<input type="file" accept=".csv,text/csv" data-file="pay"></label>`;
   if(imp&&imp.err)h+=`<p class="msg">${esc(imp.err)}</p>`;
   if(imp&&imp.rows){const rs=imp.rows.filter(r=>r.month===PADM.sel);
@@ -877,6 +878,78 @@ ${sh.length?`<div class="psum"><div><span>Payslips</span><b>${sh.length}</b></di
 ${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Gross RM ${esc(rm(v.gross))}</span><span>Net <b>RM ${esc(rm(v.net))}</b></span><span class="pa"><button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published for this choice.</p></div>'}`;
   return h;
 }
+
+/* ---------- prepare payroll (manager) ---------- */
+let PP2={month:'',d:null,busy:false,inp:{},rules:{},rg:{}};
+function prDefMonth(){if(+TODAY.slice(8,10)>=20)return TODAY.slice(0,7);const m=pd(TODAY.slice(0,7)+'-01');m.setMonth(m.getMonth()-1);return ymd(m).slice(0,7)}
+async function loadPrep(){
+  if(PP2.busy)return;PP2.busy=true;const want=PP2.month;
+  const r=await call('/api/admin/pay/prepare?month='+want).catch(()=>({error:'No connection. Try again.'}));
+  PP2.busy=false;if(want!==PP2.month)return loadPrep();
+  PP2.d={...r,month:want};PP2.inp={};PP2.rules={};
+  if(!r.error){PP2.rg={extra_per_day:r.extra_per_day,day_hours:r.day_hours};for(const v of r.staff){PP2.inp[v.staff_id]={...v.suggest,...(v.draft||{})};PP2.rules[v.code]={...v.rules}}}
+  if(S.view==='payprep')draw(1);
+}
+function payCalc(r,i){
+  const r2=v=>Math.round(v*100)/100,up=v=>Math.ceil(r2(v)-1e-9),n=v=>Number(v)||0;
+  const wd=n(i.working_days),ud=n(i.unpaid_days),basic=n(r.basic),rate=n(r.rate),xh=n(i.extra_hours);
+  const extra_pay=r2(xh*rate),unpaid_ded=wd?r2(basic/wd*ud):0,allowance=n(i.allowance),claims=n(i.claims),other_ded=n(i.other_ded);
+  const gross=r2(basic+extra_pay+allowance),base=basic-unpaid_ded,epf=up(base*n(r.epf_ee)/100),epf_er=up(base*n(r.epf_er)/100),socso=n(r.socso_ee),eis=n(r.eis_ee);
+  const total_ded=r2(epf+socso+eis+unpaid_ded+other_ded);
+  return {extra_pay,unpaid_ded,gross,epf,socso,eis,other_ded,total_ded,claims,net:r2(gross-total_ded+claims),epf_er,socso_er:n(r.socso_er),eis_er:n(r.eis_er)};
+}
+function prRes(v){
+  const c=payCalc(PP2.rules[v.code]||{},PP2.inp[v.staff_id]||{}),ded=[c.epf&&'EPF '+rm(c.epf),c.socso&&'SOCSO '+rm(c.socso),c.eis&&'EIS '+rm(c.eis),c.unpaid_ded&&'unpaid leave '+rm(c.unpaid_ded),c.other_ded&&'other '+rm(c.other_ded)].filter(Boolean).join(', ');
+  return `<div class="prl"><span>Gross</span><b>RM ${esc(rm(c.gross))}</b></div><div class="prl"><span>Deductions${ded?' <small>('+esc(ded)+')</small>':''}</span><b>− RM ${esc(rm(c.total_ded))}</b></div>${c.claims?`<div class="prl"><span>Expense claims</span><b>+ RM ${esc(rm(c.claims))}</b></div>`:''}<div class="prl net"><span>Net pay</span><b>RM ${esc(rm(c.net))}</b></div>`;
+}
+function prK(v){const i=PP2.inp[v.staff_id]||{},n=Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0)),x=+PP2.d.extra_per_day||0;return `Contract: ${esc(x)} h × ${esc(n)} days = ${esc(Math.round(x*n*100)/100)} h.`}
+function prTot(){
+  const d=PP2.d;let net=0,gross=0,er=0;for(const v of d.staff){const c=payCalc(PP2.rules[v.code]||{},PP2.inp[v.staff_id]||{});net+=c.net;gross+=c.gross;er+=c.epf_er+c.socso_er+c.eis_er}
+  return `<div class="psum"><div><span>Net pay, all staff</span><b>RM ${esc(rm(net))}</b></div><div><span>Gross</span><b>RM ${esc(rm(gross))}</b></div><div><span>Clinic's EPF, SOCSO and EIS</span><b>RM ${esc(rm(er))}</b></div></div>`;
+}
+const LVS={annual:'AL',emergency:'EL',sick:'MC',hosp:'Hospital',maternity:'Maternity',paternity:'Paternity',unpaid:'Unpaid',festive:'Festive',replace:'Replacement'};
+function prField(v,k,label,hint,step){const val=(PP2.inp[v.staff_id]||{})[k];return `<div><label class="lbl" for="pi${v.staff_id}${k}">${esc(label)}</label><input class="fi" id="pi${v.staff_id}${k}" type="number" inputmode="decimal" step="${step||'0.01'}" min="0" data-pi="${v.staff_id}|${k}" value="${esc(val??'')}">${hint?`<p class="hint2">${hint}</p>`:''}</div>`}
+function vPayPrep(){
+  if(!S.admin)return mgrOnly('Prepare payroll');
+  if(!PP2.month)PP2.month=prDefMonth();
+  const top=`<button class="lnk back" data-act="ppback">${ic('back',18)}Payslips</button><h1 class="h1">Prepare payroll</h1><p class="sub">Filled in from the calendar, approved leave and clock records. Check each figure, change anything that's wrong, then publish.</p><label class="lbl f" for="ppM">Month</label><input class="fi" type="month" id="ppM" data-pp="month" value="${esc(PP2.month)}" max="${esc(TODAY.slice(0,7))}">`;
+  const d=PP2.d;if(!d||d.month!==PP2.month){loadPrep();return top+`<div class="card mt16"><p class="empty">Loading…</p></div>`}
+  if(d.error)return top+`<div class="card mt16"><p class="msg">${esc(d.error)}</p></div>`;
+  const mn=monthName(d.month),notDone=d.month>=d.today.slice(0,7);
+  let h=top+`<div class="card mt16"><p><b>${d.work_days} working days</b> in ${esc(mn)} (Mon–Fri${d.holidays.length?', less '+d.holidays.map(x=>esc(x.name)+' on '+esc(fd(x.date))).join(', '):''}).</p>${d.holidays.length?'':`<p class="mu">No public holidays are set for this month. If the clinic was closed on a weekday, lower the working days below, or add the day in <a class="lnk" href="#settings">Leave settings</a>.</p>`}${notDone?`<p class="note">${ic('info',18)}<span>${esc(mn)} isn't over yet, so attendance figures are only up to today.</span></p>`:''}${d.records_from&&d.records_from>d.month+'-01'?`<p class="note">${ic('info',18)}<span>Clock records start on ${esc(fd(d.records_from))}, so attendance figures before then are missing. The contract figures still work.</span></p>`:''}</div>`;
+  for(const v of d.staff){
+    const i=PP2.inp[v.staff_id],r=PP2.rules[v.code]||{},a=v.att,wd=+i.working_days||0,ud=+i.unpaid_days||0;
+    const lv=Object.entries(v.leave).map(([k,n])=>`${LVS[k]||k} ${n}`).join(', ');
+    const lab=String(v.label||'Extra').toLowerCase();
+    h+=`<div class="card prc"><div class="sh m0"><h2 class="h18">${esc(tc(v.name))} <span class="mu">${esc(v.code)}</span></h2>${v.published?`<span class="st approved">Published</span>`:v.draft?`<span class="st pending">Draft saved</span>`:''}</div>
+${!(+r.basic>0)?`<p class="note warnn">${ic('info',18)}<span>No basic salary set, so ${esc(tc(v.name).split(' ')[0])} is left out when you publish. Add it under Pay rules below.</span></p>`:v.guessed?`<p class="note">${ic('info',18)}<span>Pay rules were worked out from the latest payslip. Check them under Pay rules below, then save them.</span></p>`:''}
+${a.missed.length?`<p class="note warnn">${ic('info',18)}<span>${a.missed.length} missed clock-out${a.missed.length>1?'s':''} (${a.missed.map(fd).map(esc).join(', ')}). Those days count 0 hours until fixed in <a class="lnk" href="#attendance">Attendance</a>.</span></p>`:''}
+<div class="two">${prField(v,'working_days','Working days','Mon–Fri less public holidays','0.5')}${prField(v,'unpaid_days','Unpaid leave (days)',lv?'Approved leave: '+esc(lv):'No approved leave this month.','0.5')}</div>
+${prField(v,'extra_hours',tc(lab)+' hours',`<span id="pk${v.staff_id}">${prK(v)}</span><br>${a.present?`Clock records: ${a.present} day${a.present>1?'s':''}, ${esc(a.hours)} h, of which <b>${esc(a.over)} h</b> beyond ${esc(d.day_hours)} h a day${a.off_days?` (${a.off_days} day${a.off_days>1?'s':''} on rest days or holidays)`:''}. <button class="lnk" data-act="ppuse" data-id="${v.staff_id}" data-h="${esc(a.over)}">Use ${esc(a.over)} h</button>`:'No clock records this month.'}<br>Rate RM ${esc(rm(r.rate))} an hour.`,'0.25')}
+<div class="two">${prField(v,'allowance','Allowance (RM)',v.prev?'Last month: RM '+esc(rm(v.prev.allowance)):'')}${prField(v,'claims','Expense claims (RM)','Paid back on top of net pay.')}</div>
+<div class="two">${prField(v,'other_ded','Other deductions (RM)','')}<div></div></div>
+<label class="lbl" for="pn${v.staff_id}">Notes on the payslip</label><input class="fi" id="pn${v.staff_id}" maxlength="600" data-pi="${v.staff_id}|notes" value="${esc(i.notes||'')}" placeholder="e.g. Clinic closed Mon 9 Nov">
+<div class="prres" id="prr${v.staff_id}">${prRes(v)}</div>${v.published?`<p class="mu">Already published, net RM ${esc(rm(v.published.net))}. Publishing again replaces it.</p>`:''}</div>`;
+  }
+  h+=`<div class="card" id="prtot">${prTot()}</div><div class="btns"><button class="btn" data-act="ppsave">Save draft</button><button class="btn p" data-act="pppub">Publish ${esc(mn)} payslips</button></div>`;
+  h+=`<details class="card prrules"><summary class="h18">Pay rules</summary><p class="mu">Used every month. Change them when a salary, rate or contribution changes. SOCSO and EIS amounts follow the PERKESO table for each wage.</p>
+<div class="two"><div><label class="lbl" for="rgX">Extra hours per working day (contract)</label><input class="fi" type="number" step="0.25" id="rgX" data-rg="extra_per_day" value="${esc(PP2.rg.extra_per_day)}"></div><div><label class="lbl" for="rgH">Normal hours per day (for clock records)</label><input class="fi" type="number" step="0.25" id="rgH" data-rg="day_hours" value="${esc(PP2.rg.day_hours)}"></div></div>
+${d.staff.map(v=>{const r=PP2.rules[v.code]||{},f=(k,l,st)=>`<div><label class="lbl" for="rr${v.code}${k}">${l}</label><input class="fi" type="number" step="${st||'0.01'}" id="rr${v.code}${k}" data-pr="${esc(v.code)}|${k}" value="${esc(r[k]??0)}"></div>`;return `<h3 class="h18 mt16">${esc(tc(v.name))}</h3><div class="two">${f('basic','Basic salary (RM)')}${f('rate',esc(tc(String(v.label||'Extra').toLowerCase()))+' rate (RM/hour)')}</div><div class="two">${f('epf_ee','EPF staff (%)','1')}${f('epf_er','EPF clinic (%)','1')}</div><div class="two">${f('socso_ee','SOCSO staff (RM)')}${f('socso_er','SOCSO clinic (RM)')}</div><div class="two">${f('eis_ee','EIS staff (RM)')}${f('eis_er','EIS clinic (RM)')}</div><label class="lbl" for="rx${v.code}">Extra hours filled in from</label><select class="fi" id="rx${v.code}" data-pr="${esc(v.code)}|extra"><option value="contract" ${r.extra!=='clock'?'selected':''}>Contract (extra hours per working day)</option><option value="clock" ${r.extra==='clock'?'selected':''}>Clock records (hours beyond a normal day)</option></select>`}).join('')}
+<p class="msg" id="rrM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="pprules">Save pay rules</button></div></details>`;
+  return h;
+}
+function prRefresh(id){const d=PP2.d;if(!d||!d.staff)return;for(const v of d.staff){if(id&&v.staff_id!==id)continue;const el=$('prr'+v.staff_id);if(el)el.innerHTML=prRes(v);const k=$('pk'+v.staff_id);if(k)k.innerHTML=prK(v)}const t=$('prtot');if(t)t.innerHTML=prTot()}
+document.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};
+  if(ds.pi){const [id,k]=ds.pi.split('|');(PP2.inp[id]||(PP2.inp[id]={}))[k]=k==='notes'?t.value:t.value;prRefresh(+id);return}
+  if(ds.pr){const [c,k]=ds.pr.split('|');(PP2.rules[c]||(PP2.rules[c]={}))[k]=t.value;prRefresh();return}
+  if(ds.rg){PP2.rg[ds.rg]=t.value;return}
+  if(ds.pp==='month'&&/^\d{4}-\d\d$/.test(t.value)){PP2.month=t.value;PP2.d=null;draw(1)}
+});
+document.addEventListener('change',e=>{const t=e.target,ds=t.dataset||{};if(ds.pr&&t.tagName==='SELECT'){const [c,k]=ds.pr.split('|');(PP2.rules[c]||(PP2.rules[c]={}))[k]=t.value}});
+const prRows=()=>PP2.d.staff.map(v=>({staff_id:v.staff_id,...PP2.inp[v.staff_id],rules:PP2.rules[v.code]}));
+async function ppSave(b){b.disabled=true;const v=await call('/api/admin/pay/draft',{month:PP2.month,rows:prRows()}).catch(()=>({error:'No connection.'}));b.disabled=false;flash(v.error||'Draft saved. Nothing has been sent to staff.')}
+async function ppPub(b){b.disabled=true;const v=await call('/api/admin/pay/publish',{month:PP2.month,rows:prRows()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published>1?'s':''}. Net total RM ${rm(v.total_net)}.`+(v.skipped&&v.skipped.length?` Left out (no basic salary): ${v.skipped.map(tc).join(', ')}.`:''));PADM.state=null;PP2.d=null;location.hash='#payroll'}
+async function ppRules(b){const st={};for(const v of PP2.d.staff)st[v.code]=PP2.rules[v.code];b.disabled=true;const v=await call('/api/admin/pay/rules',{...PP2.rg,staff:st}).catch(()=>({error:'No connection.'}));b.disabled=false;$('rrM').className=v.error?'msg':'okmsg';$('rrM').textContent=v.error||'Pay rules saved.';if(!v.error){for(const s of PP2.d.staff)s.guessed=false}}
 
 /* ---------- report ---------- */
 async function loadReport(){
@@ -979,7 +1052,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -1117,6 +1190,11 @@ document.addEventListener('click',e=>{
     case 'payopen':payOpen(d.m);break;
     case 'payback':PAY.slip=null;draw(1);break;
     case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
+    case 'ppback':location.hash='#payroll';break;
+    case 'ppuse':{const id=+d.id;PP2.inp[id].extra_hours=+d.h;const f=$('pi'+id+'extra_hours');if(f)f.value=d.h;prRefresh(id);break}
+    case 'ppsave':ppSave(b);break;
+    case 'pppub':armed(b,'Tap again to publish to staff',()=>ppPub(b));break;
+    case 'pprules':ppRules(b);break;
     case 'payall':{const st=PADM.state,cfg=st.cfg||{};PADM.all=payShown().slice().sort((a,b)=>a.code.localeCompare(b.code)||a.month.localeCompare(b.month)).map(v=>({month:v.month,data:v.data,cfg,code:v.code,who:(cfg.staff||{})[v.code]||{name:v.name}}));draw(1);window.scrollTo(0,0);break}
     case 'payprint':window.print();break;
     case 'paypub':{const im=PADM.imp;if(!im||!im.rows)break;const rows=(d.m==='all'?im.rows:im.rows.filter(r=>r.month===d.m)).map(r=>({code:r.code,month:r.month,data:r.data}));b.disabled=true;call('/api/admin/pay/import',{rows}).then(v=>{b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published==1?'':'s'}.`+(v.skipped&&v.skipped.length?' Not matched: '+v.skipped.join(', '):''));PADM.imp=null;loadPayAdmin()});break}
