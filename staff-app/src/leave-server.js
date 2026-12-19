@@ -192,18 +192,22 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     } catch {
       return fail("The file couldn't be read.");
     }
-    if (!bytes.length || bytes.length > DOC_MAX) return fail("The file must be under 1.5 MB.");
+    const max = env.DOCS ? DOC_MAX_R2 : DOC_MAX;
+    if (!bytes.length || bytes.length > max) return fail(`The file must be under ${env.DOCS ? "8" : "1.5"} MB.`);
     const id = randomHex(12);
     const name = clean(body.name, 80) || "document." + DOC_TYPES[mime];
-    await env.DB.prepare("INSERT INTO leave_doc (id, req_id, staff_id, name, mime, size, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, r.id, staff.id, name, mime, bytes.length, bytes.buffer, now).run();
+    await docsEnsure(env);
+    const key = await docPut(env, id, bytes, mime);
+    await env.DB.prepare("INSERT INTO leave_doc (id, req_id, staff_id, name, mime, size, data, created_at, r2) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, r.id, staff.id, name, mime, bytes.length, key ? null : bytes.buffer, now, key).run();
     await pushNotify(env, { admin: true }, { title: `New document from ${staff.name}`, body: `${name} was attached to their leave.`, url: "/#sdocs", tag: "doc-" + r.id });
     return json({ ok: true, doc: { id, req_id: r.id, name, mime, size: bytes.length, created_at: now } });
   }
   const m = path.match(/^doc\/([a-f0-9]{24})$/);
   if (m && method === "GET") {
+    await docsEnsure(env);
     const row = await env.DB.prepare("SELECT * FROM leave_doc WHERE id = ? AND staff_id = ?").bind(m[1], staff.id).first();
-    return row ? docResponse(row) : fail("Not found", 404);
+    return row ? docResponse({ ...row, data: await docBytes(env, row) }) : fail("Not found", 404);
   }
   return fail("Not found", 404);
 }
@@ -303,8 +307,9 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
   }
   const m = path.match(/^doc\/([a-f0-9]{24})$/);
   if (m && method === "GET") {
+    await docsEnsure(env);
     const row = await env.DB.prepare("SELECT * FROM leave_doc WHERE id = ?").bind(m[1]).first();
-    return row ? docResponse(row) : fail("Not found", 404);
+    return row ? docResponse({ ...row, data: await docBytes(env, row) }) : fail("Not found", 404);
   }
   return fail("Not found", 404);
 }

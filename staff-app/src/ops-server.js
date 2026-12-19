@@ -61,6 +61,16 @@ async function handleOpsAdmin({ request, env, settings, path, method, body, ip }
     await audit(env, "admin", "log keluar semua peranti staff", `${s.code} ${s.name}`);
     return json({ ok: true });
   }
+  if (path === "docs" && method === "GET") {
+    await docsEnsure(env);
+    const r = await env.DB.prepare("SELECT SUM(CASE WHEN r2 IS NULL THEN 1 ELSE 0 END) AS db, SUM(CASE WHEN r2 IS NULL THEN 0 ELSE 1 END) AS r2, COALESCE(SUM(size), 0) AS bytes FROM leave_doc").first();
+    return json({ connected: !!env.DOCS, in_db: r.db || 0, in_r2: r.r2 || 0, bytes: r.bytes || 0 });
+  }
+  if (path === "docs-move" && method === "POST") {
+    if (!env.DOCS) return fail("File storage isn't connected yet.");
+    const n = await docMigrate(env, 200);
+    return json({ ok: true, moved: n });
+  }
   if (path === "backup" && method === "GET") {
     const data = await backupData(env, { docs: "all" });
     const gz = await gzipText(JSON.stringify(data));
@@ -93,6 +103,10 @@ async function backupData(env, opt) {
     let sql = `SELECT * FROM "${name}"`;
     if (name === "leave_doc" && opt.docs === "recent") sql += ` WHERE created_at > ${Date.now() - 26 * HOUR}`;
     const { results } = await env.DB.prepare(sql).all();
+    if (name === "leave_doc") {
+      await docsEnsure(env);
+      for (const r of results) if (r.r2 && !r.data) r.data = await docBytes(env, r);
+    }
     const rows = results.map((r) => {
       const o = {};
       for (const k in r) {
@@ -153,5 +167,6 @@ async function nightlyBackup(env) {
   ].join("\r\n");
   await env.MAIL.send(new EmailMessage(from, env.RESET_TO, raw));
   await audit(env, "admin", "backup malam dihantar", `${c.total} rows, ${Math.round(gz.byteLength / 1024)} KB`);
+  try { await docMigrate(env, 50); } catch (e) { console.error("doc migrate", e && e.stack || e); }
 }
 __name(nightlyBackup, "nightlyBackup");

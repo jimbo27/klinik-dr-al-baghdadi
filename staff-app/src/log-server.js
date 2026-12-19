@@ -1,7 +1,7 @@
 // src/activity-log.js — one timeline of what staff and the manager did, for the manager
 var LOG_EN = {
   "log masuk": "Logged in", "log masuk (kod e-mel)": "Logged in with the code from their email", "log masuk (2 langkah)": "Logged in (2-step)",
-  "log keluar": "Logged out", "laporan bulanan dihantar": "Monthly report emailed", "simpan draf gaji": "Saved a payroll draft", "tetapan gaji": "Changed pay rules", "peringatan clock out": "Clock-out reminder sent (still clocked in at 10:30pm)", "kod log masuk dihantar": "Sign-in code emailed", "tukar PIN": "Changed their PIN",
+  "log keluar": "Logged out", "dokumen dipindah ke R2": "Documents moved to file storage", "laporan bulanan dihantar": "Monthly report emailed", "simpan draf gaji": "Saved a payroll draft", "tetapan gaji": "Changed pay rules", "peringatan clock out": "Clock-out reminder sent (still clocked in at 10:30pm)", "kod log masuk dihantar": "Sign-in code emailed", "tukar PIN": "Changed their PIN",
   "buka slip gaji": "Opened a payslip", "minta batal cuti": "Asked to cancel approved leave", "batal permohonan cuti": "Cancelled a leave request",
   "kata laluan betul, kod dihantar": "Admin password correct, code emailed", "tukar tetapan": "Changed attendance settings",
   "tukar kata laluan admin": "Changed the admin password", "tolak batal cuti": "Kept leave (refused the cancellation)",

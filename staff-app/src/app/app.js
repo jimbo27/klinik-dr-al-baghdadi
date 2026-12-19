@@ -386,7 +386,7 @@ async function prepFile(f){
     return {name:f.name.replace(/\.[^.]+$/,'')+'.jpg',mime:'image/jpeg',data:d.split(',')[1]};
   }
   if(f.type!=='application/pdf')throw new Error(x('Lampirkan gambar atau PDF.','Attach a photo or a PDF.'));
-  if(f.size>1572864)throw new Error(x('PDF mesti bawah 1.5 MB. Gambar slip pun boleh.','The PDF must be under 1.5 MB. A photo of the slip works too.'));
+  if(f.size>8388608)throw new Error(x('PDF mesti bawah 8 MB. Gambar slip pun boleh.','The PDF must be under 8 MB. A photo of the slip works too.'));
   const d=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
   return {name:f.name,mime:'application/pdf',data:String(d).split(',')[1]};
 }
@@ -729,7 +729,7 @@ async function pinSave(id,b){b.disabled=true;const v=await call('/api/admin/staf
 
 /* ---------- clinic settings (manager) ---------- */
 let CS={set:null,dev:null,msg:''};
-async function loadCs(){const [a,b]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null)]);CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];if(S.view==='csettings')draw(1)}
+async function loadCs(){const [a,b,c]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null),call('/api/admin/ops/docs').catch(()=>null)]);CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];CS.docs=c&&!c.error?c:null;if(S.view==='csettings')draw(1)}
 function vClinicSet(){
   if(!S.admin)return mgrOnly('Clinic settings');
   if(!CS.set){loadCs();return `<h1 class="h1">Clinic settings</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
@@ -744,6 +744,7 @@ function vClinicSet(){
 <div class="card"><h2 class="h18">Notifications on this device</h2>${pushCardBody('admin')}</div>
 <div class="card"><h2 class="h18">Manager password</h2><input type="text" name="username" autocomplete="username" value="admin" hidden><label class="lbl f" for="cpC">Current password</label><input class="fi" type="password" id="cpC" autocomplete="current-password"><label class="lbl" for="cpN">New password (at least 10 characters)</label><input class="fi" type="password" id="cpN" autocomplete="new-password" minlength="10"><p class="mu">Changing it logs out the manager on every other device.</p><p class="msg" id="cpM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="cpw">Change password</button></div></div>
 <div class="card"><h2 class="h18">Devices signed in as manager</h2><p class="mu">You get an email whenever a new device signs in.</p>${(CS.dev||[]).slice().reverse().map(d=>`<div class="hol"><b>${esc(ua(d.ua))}${d.me?' <span class="st approved">This device</span>':''}</b><span>Last used ${esc(fts(d.last))}</span></div>`).join('')||'<p class="empty">No devices recorded yet.</p>'}<div class="btns mb0"><button class="btn" data-act="call">Log out all other devices</button></div></div>
+${CS.docs?`<div class="card"><h2 class="h18">Document storage</h2><p class="mu">${CS.docs.in_db+CS.docs.in_r2} staff documents, ${esc((CS.docs.bytes/1048576).toFixed(1))} MB. ${CS.docs.connected?`File storage (R2) is connected: new uploads go there and can be up to 8 MB. ${CS.docs.in_db?`${CS.docs.in_db} older document${CS.docs.in_db>1?'s are':' is'} still in the database and will move tonight.`:'All documents are in file storage.'}`:'Documents are kept in the database, up to 1.5 MB each. Connect Cloudflare file storage (R2) to store them separately and allow larger files.'}</p>${CS.docs.connected&&CS.docs.in_db?`<div class="btns mb0"><button class="btn" data-act="cdocs">Move them now</button></div>`:''}</div>`:''}
 <div class="card"><h2 class="h18">Backups</h2><p class="mu">Every night at about 3am, a backup of all staff, attendance, leave, payslips and the activity log is emailed to dr.albaghdadigroup@gmail.com, with that day's new documents. Keep those emails. They contain salaries and IC numbers, so don't forward them.</p><div class="btns mb0"><button class="btn" data-act="cbak">${ic('dl',18)}Download a full backup now</button></div></div>`;
 }
 async function csetSave(b){b.disabled=true;const v=await call('/api/admin/settings',{geofence:$('csG').checked,clinic_lat:$('csLa').value,clinic_lng:$('csLo').value,radius_m:$('csR').value,max_acc:$('csA').value,grace_min:$('csL').value}).catch(()=>({error:'No connection.'}));b.disabled=false;$('csM').className=v.error?'msg':'okmsg';$('csM').textContent=v.error||'Saved.';if(!v.error)CS.set=null}
@@ -1199,6 +1200,7 @@ document.addEventListener('click',e=>{
     case 'chere':csHere();break;
     case 'cpw':cpwSave(b);break;
     case 'call':armed(b,'Tap again to log out everywhere',()=>call('/api/admin/ops/logout-all',{}).then(v=>{if(v.error)return flash(v.error);flash('Logged out on all other devices.');CS.dev=null;loadCs()}));break;
+    case 'cdocs':b.disabled=true;call('/api/admin/ops/docs-move',{}).then(v=>{b.disabled=false;flash(v.error||`Moved ${v.moved} document${v.moved===1?'':'s'} to file storage.`);CS.set=null;loadCs()});break;
     case 'cbak':location.href='/api/admin/ops/backup';break;
     case 'payopen':payOpen(d.m);break;
     case 'payback':PAY.slip=null;draw(1);break;
