@@ -22,6 +22,7 @@ var leaveReady = false;
 async function ensureLeave(env) {
   if (leaveReady) return;
   await env.DB.batch(LEAVE_SCHEMA.map((sql) => env.DB.prepare(sql)));
+  try { await env.DB.prepare("ALTER TABLE leave_staff ADD COLUMN gender TEXT DEFAULT ''").run(); } catch (e) { }
   leaveReady = true;
 }
 __name(ensureLeave, "ensureLeave");
@@ -104,7 +105,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
       staff: all.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, role: s.role })),
       cfg: { approver: cfg.approver, workdays: cfg.workdays, holidays: cfg.holidays, defaults: cfg.defaults, notice: cfg.notice || 0, peaks: cfg.peaks || [] },
       phw: (await phWorked(env, cfg, staff.id))[staff.id] || [],
-      profile: { join: prof ? prof.join_date : "", ent: parseJson(prof && prof.ent, {}), adj: parseJson(prof && prof.adj, {}) },
+      profile: { join: prof ? prof.join_date : "", gender: prof && prof.gender || "", ent: parseJson(prof && prof.ent, {}), adj: parseJson(prof && prof.adj, {}) },
       mine: mine.map((r) => leaveOut(r, true)),
       docs,
       team: team.map((t) => ({ staff_id: t.staff_id, dates: parseJson(t.dates, []), half: t.half || "" }))
@@ -128,6 +129,9 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     }
     if (dates[0] < dayAdd(today, -60) || dates[dates.length - 1] > dayAdd(today, 400)) return fail("Those dates are too far away.");
     const urgent = !!body.urgent;
+    const gp = await env.DB.prepare("SELECT gender FROM leave_staff WHERE staff_id = ?").bind(staff.id).first();
+    const gender = gp && gp.gender || "";
+    if (type === "maternity" && gender === "M" || type === "paternity" && gender === "F") return fail("That leave type doesn't apply to you.");
     if (urgent && (dates.length !== 1 || dates[0] !== today)) return fail("Urgent leave is for today only.");
     const notice = Math.max(0, parseInt(cfg.notice, 10) || 0);
     if (type === "annual" && !urgent && notice && dates[0] < dayAdd(today, notice))
@@ -215,7 +219,7 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
       now, today, staff, cfg, docs,
       phw: await phWorked(env, cfg, 0),
       reqs: reqs.map((r) => leaveOut(r, true)),
-      profiles: Object.fromEntries(profs.map((p) => [p.staff_id, { join: p.join_date || "", ent: parseJson(p.ent, {}), adj: parseJson(p.adj, {}) }]))
+      profiles: Object.fromEntries(profs.map((p) => [p.staff_id, { join: p.join_date || "", gender: p.gender || "", ent: parseJson(p.ent, {}), adj: parseJson(p.adj, {}) }]))
     });
   }
   if (path === "decide" && method === "POST") {
@@ -252,6 +256,7 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     const s = await env.DB.prepare("SELECT id, code FROM staff WHERE id = ?").bind(id).first();
     if (!s) return fail("Staff not found.", 404);
     const join = isDay(body.join) ? body.join : "";
+    const gender = body.gender === "M" || body.gender === "F" ? body.gender : "";
     const num = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x * 2) / 2)) : null; };
     const ent = {};
     for (const k of Object.keys(LEAVE_TYPES)) {
@@ -261,8 +266,8 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     const adj = {};
     if (body.adj && body.adj.annual !== undefined && body.adj.annual !== "") { const x = num(body.adj.annual, -60, 60); if (x !== null) adj.annual = x; }
     await env.DB.prepare(
-      "INSERT INTO leave_staff (staff_id, join_date, ent, adj) VALUES (?, ?, ?, ?) ON CONFLICT(staff_id) DO UPDATE SET join_date = excluded.join_date, ent = excluded.ent, adj = excluded.adj"
-    ).bind(id, join, JSON.stringify(ent), JSON.stringify(adj)).run();
+      "INSERT INTO leave_staff (staff_id, join_date, ent, adj, gender) VALUES (?, ?, ?, ?, ?) ON CONFLICT(staff_id) DO UPDATE SET join_date = excluded.join_date, ent = excluded.ent, adj = excluded.adj, gender = excluded.gender"
+    ).bind(id, join, JSON.stringify(ent), JSON.stringify(adj), gender).run();
     await audit(env, "admin", "kemas kini cuti staff", `${s.code} mula ${join || "-"} ${JSON.stringify(ent)} adj ${JSON.stringify(adj)}`);
     return json({ ok: true });
   }

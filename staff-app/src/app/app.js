@@ -123,7 +123,8 @@ const rRange=r=>{const d=datesOf(r);return T[r.type]&&T[r.type].cnt==='cal'&&d.l
 const nm=id=>{const s=S.staff.find(v=>v.id===id);return s?tc(s.name):(id===S.me?x('Anda','You'):x('Staff','Staff member'))};
 const first=s=>{const w=String(s).split(' ');return /^dr\.?$/i.test(w[0])&&w[1]?w[0]+' '+w[1]:w[0]};
 const approver=()=>S.cfg.approver||x('Pengurus klinik','The clinic manager');
-const hasType=(id,k)=>!(k==='festive'||k==='replace')||ent(id,k)>0||usage(reqsOf(id))[k].used>0;
+const sexOf=id=>profOf(id).gender||'';
+const hasType=(id,k)=>{const g=sexOf(id);if(k==='maternity'&&g==='M'||k==='paternity'&&g==='F')return usage(reqsOf(id))[k].used>0;return !(k==='festive'||k==='replace')||ent(id,k)>0||usage(reqsOf(id))[k].used>0};
 const NOTICE=()=>Math.max(0,+(S.cfg.notice||0));
 const tooSoon=(type,d)=>type==='annual'&&NOTICE()>0&&d<add(TODAY,NOTICE());
 const peakOf=d=>(S.cfg.peaks||[]).find(p=>d>=p.start&&d<=p.end);
@@ -463,7 +464,7 @@ function vMe(){
   const p=profOf(S.me),me=S.staff.find(s=>s.id===S.me)||{};
   return `<h1 class="h1">${esc(nm(S.me))}</h1><p class="sub">${esc(me.role||'Staff')} · ${esc(S.code||'')}</p>
 <div class="card mt16"><div class="kv">${x('Tarikh mula kerja','Start date')}<b>${esc(fdy(p.join)||x('Belum ditetapkan','Not set yet'))}</b></div><div class="kv">${x('Tempoh berkhidmat','Years of service')}<b>${okd(p.join)?esc(svc(p.join).toFixed(1))+x(' tahun',' years'):'–'}</b></div><div class="kv">${x('Pelulus','Approver')}<b>${esc(approver())}</b></div></div>
-<h2 class="h2">${x('Kelayakan ','Entitlements ')}${YEAR}</h2><div class="card">${ENT.map(t=>`<div class="kv"><span class="ttl n">${chip(t.k)}${esc(tn(t.k))}</span><b>${esc(dl(ent(S.me,t.k)))}</b></div>`).join('')}${adj(S.me,'annual')?`<div class="kv">${x('Pelarasan AL','AL adjustment')}<b>${esc(nf(adj(S.me,'annual')))}</b></div>`:''}</div>
+<h2 class="h2">${x('Kelayakan ','Entitlements ')}${YEAR}</h2><div class="card">${ENT.filter(t=>hasType(S.me,t.k)).map(t=>`<div class="kv"><span class="ttl n">${chip(t.k)}${esc(tn(t.k))}</span><b>${esc(dl(ent(S.me,t.k)))}</b></div>`).join('')}${adj(S.me,'annual')?`<div class="kv">${x('Pelarasan AL','AL adjustment')}<b>${esc(nf(adj(S.me,'annual')))}</b></div>`:''}</div>
 <h2 class="h2">${x('Tukar PIN','Change PIN')}</h2><form class="card pinf" id="pinForm"><div class="two"><div><label class="lbl f" for="pinCur">${x('PIN semasa','Current PIN')}</label><input class="fi" id="pinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div><div><label class="lbl f" for="pinNew">${x('PIN baharu (4–8 digit)','New PIN (4–8 digits)')}</label><input class="fi" id="pinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div><div class="btns mb0"><button class="btn p" type="submit">${x('Tukar PIN','Change PIN')}</button></div><p class="msg" id="pinMsg" role="status"></p></form>
 <div class="btns"><button class="btn" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button></div>`;
 }
@@ -523,14 +524,14 @@ function vStaff(){
 <p class="mu">${x('Semua staff dari sistem kehadiran ada di sini (kod dan PIN yang sama). Tambah atau buang staff di ','Everyone from attendance is here, with the same code and PIN. Add or remove staff in ')}<a class="lnk" href="/admin">Admin</a>. ${x('Biarkan kosong untuk guna nilai asal (Akta Kerja 1955 ikut tempoh khidmat; cuti tahunan diprorata pada tahun mula kerja).','Leave a box empty to use the default (Employment Act 1955 by years of service; annual leave is prorated in the year someone joins).')}</p>
 ${ids.map(id=>{const p=S.profiles[id]||{join:'',ent:{},adj:{}},u=usage(reqsOf(id)),s=S.staff.find(v=>v.id===id);
   return `<div class="card"><h2 class="h18">${esc(nm(id))} <span class="mu">${esc(s.code)} · ${esc(s.role||'')}</span></h2><p class="mu">AL ${esc(nf(avail(id,u,'annual')))} ${x('baki','left')} · MC ${esc(nf(avail(id,u,'sick')))} ${x('baki','left')} · UL ${esc(nf(u.unpaid.used))}${phw(id).length?' · RL '+esc(nf(avail(id,u,'replace')))+' left (worked '+esc(phw(id).map(fd).join(', '))+')':''}${okd(p.join)?'':' · <span class="warn">'+x('tarikh mula belum ditetapkan','start date not set')+'</span>'}</p>
-<label class="lbl" for="sj${id}">${x('Tarikh mula kerja','Start date')}</label><input class="fi" type="date" id="sj${id}" value="${esc(okd(p.join)?p.join:'')}">
-<div class="ents">${ENT.map(t=>`<div><label class="lbl" for="se${id}_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="se${id}_${t.k}" value="${esc((p.ent||{})[t.k]??'')}" placeholder="${esc(nf(ent(id,t.k)??0))}"></div>`).join('')}<div><label class="lbl" for="sa${id}">${x('Pelarasan AL','AL adjustment')}</label><input class="fi" type="number" step="0.5" inputmode="decimal" id="sa${id}" value="${esc((p.adj||{}).annual??'')}" placeholder="0"></div></div>
+<div class="two"><div><label class="lbl" for="sj${id}">${x('Tarikh mula kerja','Start date')}</label><input class="fi" type="date" id="sj${id}" value="${esc(okd(p.join)?p.join:'')}"></div><div><label class="lbl" for="sg${id}">Gender</label><select class="fi" id="sg${id}"><option value="">Not set</option><option value="M" ${p.gender==='M'?'selected':''}>Male</option><option value="F" ${p.gender==='F'?'selected':''}>Female</option></select></div></div>
+<div class="ents">${ENT.filter(t=>hasType(id,t.k)||t.k==='festive').map(t=>`<div><label class="lbl" for="se${id}_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="se${id}_${t.k}" value="${esc((p.ent||{})[t.k]??'')}" placeholder="${esc(nf(ent(id,t.k)??0))}"></div>`).join('')}<div><label class="lbl" for="sa${id}">${x('Pelarasan AL','AL adjustment')}</label><input class="fi" type="number" step="0.5" inputmode="decimal" id="sa${id}" value="${esc((p.adj||{}).annual??'')}" placeholder="0"></div></div>
 <div class="btns mb0"><button class="btn p" data-act="ssave" data-id="${id}">${x('Simpan','Save')}</button><span class="mu" id="sm${id}" role="status"></span></div></div>`}).join('')||'<div class="card"><p class="empty">'+x('Tiada staff aktif.','No active staff.')+'</p></div>'}`;
 }
 async function sSave(id,btn){
-  const e={};ENT.forEach(t=>{const v=$(`se${id}_${t.k}`).value;if(v!=='')e[t.k]=Math.max(0,+v)});
+  const e={};ENT.forEach(t=>{const el=$(`se${id}_${t.k}`),v=el?el.value:String((profOf(id).ent||{})[t.k]??'');if(v!=='')e[t.k]=Math.max(0,+v)});
   const av=$('sa'+id).value;btn.disabled=true;
-  const v=await adm('staff',{staff_id:id,join:$('sj'+id).value,ent:e,adj:av!==''?{annual:+av}:{}}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
+  const v=await adm('staff',{staff_id:id,join:$('sj'+id).value,gender:$('sg'+id).value,ent:e,adj:av!==''?{annual:+av}:{}}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
   btn.disabled=false;
   if(v.error){$('sm'+id).textContent=v.error;return}
   await load(true);const m=$('sm'+id);if(m)m.textContent=x('Disimpan','Saved');
