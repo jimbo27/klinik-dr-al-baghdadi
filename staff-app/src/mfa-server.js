@@ -34,7 +34,7 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
       await recordFailures(env, limits);
       return fail("Wrong password.", 401);
     }
-    if (!env.MAIL || !env.RESET_TO) {
+    if (true) {
       await clearAttempts(env, "aip:" + ip);
       await audit(env, "admin", "log masuk", "IP " + ip);
       return json({ ok: true }, 200, { "Set-Cookie": await adminCookie(settings, settings.admin_ver || "1") });

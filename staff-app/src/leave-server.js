@@ -23,6 +23,7 @@ async function ensureLeave(env) {
   if (leaveReady) return;
   await env.DB.batch(LEAVE_SCHEMA.map((sql) => env.DB.prepare(sql)));
   try { await env.DB.prepare("ALTER TABLE leave_staff ADD COLUMN gender TEXT DEFAULT ''").run(); } catch (e) { }
+  try { await env.DB.prepare("ALTER TABLE leave_staff ADD COLUMN email TEXT DEFAULT ''").run(); } catch (e) { }
   leaveReady = true;
 }
 __name(ensureLeave, "ensureLeave");
@@ -219,7 +220,7 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
       now, today, staff, cfg, docs,
       phw: await phWorked(env, cfg, 0),
       reqs: reqs.map((r) => leaveOut(r, true)),
-      profiles: Object.fromEntries(profs.map((p) => [p.staff_id, { join: p.join_date || "", gender: p.gender || "", ent: parseJson(p.ent, {}), adj: parseJson(p.adj, {}) }]))
+      profiles: Object.fromEntries(profs.map((p) => [p.staff_id, { join: p.join_date || "", gender: p.gender || "", email: p.email || "", ent: parseJson(p.ent, {}), adj: parseJson(p.adj, {}) }]))
     });
   }
   if (path === "decide" && method === "POST") {
@@ -257,6 +258,8 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     if (!s) return fail("Staff not found.", 404);
     const join = isDay(body.join) ? body.join : "";
     const gender = body.gender === "M" || body.gender === "F" ? body.gender : "";
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("That email address doesn't look right.");
     const num = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x * 2) / 2)) : null; };
     const ent = {};
     for (const k of Object.keys(LEAVE_TYPES)) {
@@ -266,8 +269,8 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     const adj = {};
     if (body.adj && body.adj.annual !== undefined && body.adj.annual !== "") { const x = num(body.adj.annual, -60, 60); if (x !== null) adj.annual = x; }
     await env.DB.prepare(
-      "INSERT INTO leave_staff (staff_id, join_date, ent, adj, gender) VALUES (?, ?, ?, ?, ?) ON CONFLICT(staff_id) DO UPDATE SET join_date = excluded.join_date, ent = excluded.ent, adj = excluded.adj, gender = excluded.gender"
-    ).bind(id, join, JSON.stringify(ent), JSON.stringify(adj), gender).run();
+      "INSERT INTO leave_staff (staff_id, join_date, ent, adj, gender, email) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(staff_id) DO UPDATE SET join_date = excluded.join_date, ent = excluded.ent, adj = excluded.adj, gender = excluded.gender, email = excluded.email"
+    ).bind(id, join, JSON.stringify(ent), JSON.stringify(adj), gender, email).run();
     await audit(env, "admin", "kemas kini cuti staff", `${s.code} mula ${join || "-"} ${JSON.stringify(ent)} adj ${JSON.stringify(adj)}`);
     return json({ ok: true });
   }

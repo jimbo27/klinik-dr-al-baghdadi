@@ -525,13 +525,14 @@ function vStaff(){
 ${ids.map(id=>{const p=S.profiles[id]||{join:'',ent:{},adj:{}},u=usage(reqsOf(id)),s=S.staff.find(v=>v.id===id);
   return `<div class="card"><h2 class="h18">${esc(nm(id))} <span class="mu">${esc(s.code)} · ${esc(s.role||'')}</span></h2><p class="mu">AL ${esc(nf(avail(id,u,'annual')))} ${x('baki','left')} · MC ${esc(nf(avail(id,u,'sick')))} ${x('baki','left')} · UL ${esc(nf(u.unpaid.used))}${phw(id).length?' · RL '+esc(nf(avail(id,u,'replace')))+' left (worked '+esc(phw(id).map(fd).join(', '))+')':''}${okd(p.join)?'':' · <span class="warn">'+x('tarikh mula belum ditetapkan','start date not set')+'</span>'}</p>
 <div class="two"><div><label class="lbl" for="sj${id}">${x('Tarikh mula kerja','Start date')}</label><input class="fi" type="date" id="sj${id}" value="${esc(okd(p.join)?p.join:'')}"></div><div><label class="lbl" for="sg${id}">Gender</label><select class="fi" id="sg${id}"><option value="">Not set</option><option value="M" ${p.gender==='M'?'selected':''}>Male</option><option value="F" ${p.gender==='F'?'selected':''}>Female</option></select></div></div>
+<label class="lbl" for="sm_${id}">Email for sign-in codes</label><input class="fi" type="email" id="sm_${id}" value="${esc(p.email||'')}" placeholder="Leave empty to log in with code and PIN only" autocomplete="off">
 <div class="ents">${ENT.filter(t=>hasType(id,t.k)||t.k==='festive').map(t=>`<div><label class="lbl" for="se${id}_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="se${id}_${t.k}" value="${esc((p.ent||{})[t.k]??'')}" placeholder="${esc(nf(ent(id,t.k)??0))}"></div>`).join('')}<div><label class="lbl" for="sa${id}">${x('Pelarasan AL','AL adjustment')}</label><input class="fi" type="number" step="0.5" inputmode="decimal" id="sa${id}" value="${esc((p.adj||{}).annual??'')}" placeholder="0"></div></div>
 <div class="btns mb0"><button class="btn p" data-act="ssave" data-id="${id}">${x('Simpan','Save')}</button><span class="mu" id="sm${id}" role="status"></span></div></div>`}).join('')||'<div class="card"><p class="empty">'+x('Tiada staff aktif.','No active staff.')+'</p></div>'}`;
 }
 async function sSave(id,btn){
   const e={};ENT.forEach(t=>{const el=$(`se${id}_${t.k}`),v=el?el.value:String((profOf(id).ent||{})[t.k]??'');if(v!=='')e[t.k]=Math.max(0,+v)});
   const av=$('sa'+id).value;btn.disabled=true;
-  const v=await adm('staff',{staff_id:id,join:$('sj'+id).value,gender:$('sg'+id).value,ent:e,adj:av!==''?{annual:+av}:{}}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
+  const v=await adm('staff',{staff_id:id,join:$('sj'+id).value,gender:$('sg'+id).value,email:$('sm_'+id).value.trim(),ent:e,adj:av!==''?{annual:+av}:{}}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
   btn.disabled=false;
   if(v.error){$('sm'+id).textContent=v.error;return}
   await load(true);const m=$('sm'+id);if(m)m.textContent=x('Disimpan','Saved');
@@ -916,9 +917,21 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('bell').addEventListener('click',()=>{location.hash=S.admin?'#approvals':'#requests'});
+function otpMode(on,mail){
+  let w=$('otpW');
+  if(!w){w=document.createElement('div');w.id='otpW';w.hidden=true;w.innerHTML='<p class="note mt12" id="otpT"></p><label class="lbl" for="otp">Code from your email</label><input class="fi" id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"><button class="lnk mt8" type="button" id="otpBack">Use a different staff code</button>';$('lgB').before(w);$('otpBack').addEventListener('click',()=>otpMode(false))}
+  w.hidden=!on;$('code').closest('form').querySelectorAll('#code,#pin,[for=code],[for=pin],#lgC').forEach(el=>el.hidden=on);
+  $('code').required=!on;$('pin').required=!on;$('otp').required=on;
+  if(on){$('otpT').textContent='We emailed a 6-digit code to '+(mail||'your email')+'. It works for 10 minutes. You stay logged in on this phone until you log out.';$('otp').value='';$('lgB').textContent='Verify and log in';setTimeout(()=>$('otp').focus(),50)}
+  else{$('lgB').textContent=x('Log masuk','Log in')}
+}
 $('loginForm').addEventListener('submit',e=>{
   e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;$('loginMsg').textContent='';
-  call('/api/login',{code:$('code').value,pin:$('pin').value}).then(v=>{if(v.error){$('loginMsg').textContent=v.error;return}$('pin').value='';load(true)}).catch(()=>{$('loginMsg').textContent=x('Tiada sambungan. Cuba lagi.','No connection. Try again.')}).then(()=>{b.disabled=false});
+  const otp=$('otp');
+  const req=otp&&!$('otpW').hidden?call('/api/login-code',{code:otp.value}):call('/api/login',{code:$('code').value,pin:$('pin').value});
+  req.then(v=>{if(v.error){$('loginMsg').textContent=v.error;if(otp&&!$('otpW').hidden&&/expired|again for a new/.test(v.error))otpMode(false);return}
+    if(v.step==='code'){otpMode(true,v.mail);return}
+    $('pin').value='';otpMode(false);load(true)}).catch(()=>{$('loginMsg').textContent=x('Tiada sambungan. Cuba lagi.','No connection. Try again.')}).then(()=>{b.disabled=false});
 });
 addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.loaded)load()});

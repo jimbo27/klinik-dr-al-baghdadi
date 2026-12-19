@@ -19,3 +19,8 @@ P('o.device_ok===0&&d("Peranti lain","warn")',
 P('i.flags.includes("peranti")&&d("Peranti lain","warn")',
   'i.flags.includes("peranti")&&d("Peranti lain","warn"),i.flags.includes("wifi")&&d("Bukan Wi-Fi klinik","bad"),i.flags.includes("shared")&&d("Telefon staff lain","bad")')
 P('.pill.warn{background:var(--orange-50);color:#a6501c}', '.pill.warn{background:var(--orange-50);color:#a6501c}.pill.bad{background:#fbe4e8;color:#a8324a}')
+
+# sessions: admin 30 days (no emailed code); staff 1 year until they log out
+P('var SESSION_HOURS = 12;', 'var SESSION_HOURS = 720;')
+P('var SESSION_DAYS = 60;', 'var SESSION_DAYS = 365;')
+P('    return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, staff2) });', '    return await staffLoginDone(env, settings, staff2, ip, request);')

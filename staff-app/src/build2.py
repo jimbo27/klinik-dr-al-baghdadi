@@ -38,7 +38,7 @@ assert s.count(a)==1
 s=s.replace(a,add+a)
 a='// src/worker.js'
 assert s.count(a)==1
-s=s.replace(a,open('leave-server.js').read()+'\n'+open('reset-server.js').read()+'\n'+open('sec-server.js').read()+'\n'+open('pay-server.js').read()+'\n'+open('mfa-server.js').read()+'\n'+a)
+s=s.replace(a,open('leave-server.js').read()+'\n'+open('reset-server.js').read()+'\n'+open('sec-server.js').read()+'\n'+open('pay-server.js').read()+'\n'+open('otp-server.js').read()+'\n'+open('mfa-server.js').read()+'\n'+a)
 a='  "/icon.svg": ["icon.svg", "image/svg+xml", "max-age=86400"]\n'
 assert a in s
 s=s.replace(a,'''  "/icon.svg": ["icon.svg", "image/svg+xml", "max-age=86400"],
@@ -59,6 +59,8 @@ s=s.replace(a,a+'''  if (path === "/api/admin/login" || path === "/api/admin/log
   if (path === "/api/admin/reset-request" || path === "/api/admin/reset")
     return handleAdminReset({ ...ctx, path: path.slice("/api/admin/".length) });
   await secEnsure(env);
+  if (path === "/api/login-code" && method === "POST")
+    return handleStaffCode(ctx);
   if (path.startsWith("/api/admin/pay/")) {
     if (!await isAdmin(request, settings))
       return fail("Sila log masuk sebagai admin.", 401);

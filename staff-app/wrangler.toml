@@ -15,5 +15,8 @@ database_id = "2786f00e-7531-4ce2-9aff-6130d3689289"
 name = "MAIL"
 destination_address = "dr.albaghdadigroup@gmail.com"
 
+[[send_email]]
+name = "STAFF_MAIL"
+
 [vars]
 RESET_TO = "dr.albaghdadigroup@gmail.com"
