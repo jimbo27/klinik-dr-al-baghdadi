@@ -339,3 +339,22 @@ button.mi{border:0;background:none;width:100%;text-align:start;font:inherit;curs
 
 @media(max-width:360px){.tm{font-size:54px}.hello{font-size:30px}.cells{gap:3px}.nav .fab{font-size:13px}}
 @media(min-width:700px){main{padding-top:20px}.hello{font-size:40px}}
+
+/* attendance checks */
+.nw{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:14px;line-height:1.4}
+.nw svg{flex:none;margin-top:2px}
+.nwok{color:var(--green)}
+.nwno{color:var(--berry);background:var(--berry2);border-radius:var(--r1);padding:10px 12px}
+.nwno b{font-weight:700}
+.flags{padding:4px 16px}
+.fl{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.fl:first-child{border-top:0}
+.flic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--berry2);color:var(--berry)}
+.fl .t{flex:1;min-width:0}
+.fl .t>b{display:block}
+.fl ul{margin:6px 0 0;padding:0 0 0 18px;color:var(--berry);font-size:14px;font-weight:600}
+.fl ul .mu{font-weight:400}
+.fl .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.addr{font-variant-numeric:tabular-nums;word-break:break-all;font-size:14px}
+.nethere .addr{font-size:17px;font-weight:650;margin:2px 0 4px}
+.hol b .addr{display:block;font-weight:400;color:var(--ink2)}

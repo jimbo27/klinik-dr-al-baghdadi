@@ -1,0 +1,21 @@
+# attendance security patches (clinic Wi-Fi, shared phone, flags); exec'd by build2.py with s in scope
+def P(a, c, n=1):
+    global s
+    assert s.count(a) == n, (a[:70], s.count(a))
+    s = s.replace(a, c)
+
+P('      geofence: settings.geofence === "1",\n      radius: +settings.radius_m\n    });',
+  '      geofence: settings.geofence === "1",\n      radius: +settings.radius_m,\n      ...await secOnsite(env, ip)\n    });')
+P('    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk });',
+  '    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin });\n'
+  '    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags });')
+P('    if (p.device_ok === 0)\n      flags.add("peranti");',
+  '    if (p.device_ok === 0)\n      flags.add("peranti");\n    if (p.flags)\n      for (const f of String(p.flags).split(","))\n        if (f) flags.add(f.split(":")[0]);')
+P('"SELECT staff_id, type, ts, day, voided, device_ok, source FROM punches WHERE day LIKE ? ORDER BY ts"',
+  '"SELECT staff_id, type, ts, day, voided, device_ok, source, flags FROM punches WHERE day LIKE ? ORDER BY ts"')
+P('        ip: p.ip\n      }))', '        ip: p.ip,\n        flags: p.flags || "",\n        reviewed: p.reviewed || 0\n      }))')
+P('o.device_ok===0&&d("Peranti lain","warn")',
+  'o.device_ok===0&&d("Peranti lain","warn"),...String(o.flags||"").split(",").filter(f=>f&&f!=="phone").map(f=>d({wifi:"Bukan Wi-Fi klinik",shared:"Telefon staff lain"}[f.split(":")[0]]||f,"bad"))')
+P('i.flags.includes("peranti")&&d("Peranti lain","warn")',
+  'i.flags.includes("peranti")&&d("Peranti lain","warn"),i.flags.includes("wifi")&&d("Bukan Wi-Fi klinik","bad"),i.flags.includes("shared")&&d("Telefon staff lain","bad")')
+P('.pill.warn{background:var(--orange-50);color:#a6501c}', '.pill.warn{background:var(--orange-50);color:#a6501c}.pill.bad{background:#fbe4e8;color:#a8324a}')

@@ -23,7 +23,7 @@ const T=Object.fromEntries(TYPES.map(t=>[t.k,t]));
 const ENT=TYPES.filter(t=>!t.from&&t.k!=='unpaid');
 const STL={pending:['Menunggu','Pending'],approved:['Diluluskan','Approved'],rejected:['Ditolak','Rejected'],cancelled:['Dibatalkan','Cancelled'],cancelreq:['Minta batal','Cancellation requested']};
 const stl=s=>x(...STL[s]);
-const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z'};
+const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z',wifi:'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01',flag:'M5 21V4M5 4h11.5l-2 4 2 4H5'};
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -51,7 +51,7 @@ const tn=k=>x(...(T[k]||T.annual).n);
 const tc=s=>String(s||'').trim().split(/\s+/).map(w=>w&&w===w.toLowerCase()?w[0].toUpperCase()+w.slice(1):w).join(' ');
 
 /* ---------- state ---------- */
-const S={me:null,admin:false,cfg:{approver:'',workdays:[1,2,3,4,5],holidays:[],defaults:{}},staff:[],profile:{join:'',ent:{},adj:{}},myReq:[],docs:[],team:[],all:[],profiles:{},adocs:[],att:null,today:null,view:'home',loaded:false};
+const S={me:null,admin:false,cfg:{approver:'',workdays:[1,2,3,4,5],holidays:[],defaults:{}},staff:[],profile:{join:'',ent:{},adj:{}},myReq:[],docs:[],team:[],all:[],profiles:{},adocs:[],att:null,today:null,sec:null,view:'home',loaded:false};
 const blankW=()=>({step:1,type:'',dates:[],half:'',reason:'',standin:'',contact:'',m:''});
 let W=blankW(),FILES=[];
 let C={view:'month',cur:TODAY.slice(0,8)+'01',sel:TODAY,who:'all'};
@@ -136,6 +136,7 @@ function clockCard(){
 ${dayStrip(a)}
 <p class="worked"><b>${esc(hrs(dayMs))}</b> worked today${a.shift_start?`, shift starts ${esc(a.shift_start)}`:''}</p>
 ${slider(on)}
+${a.net_check?(a.onsite?`<p class="nw nwok">${ic('wifi',16)}On the clinic Wi-Fi</p>`:`<p class="nw nwno">${ic('wifi',16)}<span><b>You're not on the clinic Wi-Fi.</b> Connect to it before you clock ${on?'out':'in'}, or this clock-${on?'out':'in'} will be flagged for your manager to check.</span></p>`):''}
 ${a.geofence?`<p class="hint">Location must be on. You need to be within ${esc(a.radius)} m of the clinic.</p>`:''}
 <p class="${PUNCH.ok?'okmsg':'msg'}" role="status">${esc(PUNCH.msg)}</p>
 </div>`;
@@ -216,10 +217,34 @@ function mgrBlock(){
   const t=S.today;
   let h=`<div class="sec"><h2 class="h2">${x('Kehadiran hari ini','Attendance today')}</h2><a class="lnk" href="/admin">${x('Buka admin','Open admin')}</a></div>`;
   h+=t?`<div class="card"><div class="kpis"><div><b>${t.in}</b><span>${x('Bertugas','On duty')}</span></div><div><b>${t.out}</b><span>${x('Sudah keluar','Clocked out')}</span></div><div><b>${t.absent}</b><span>${x('Belum hadir','Not in')}</span></div><div><b>${t.late}</b><span>${x('Lewat','Late')}</span></div></div></div>`:`<div class="card"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`;
+  h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
   h+=p.length?p.slice(0,5).map((r,i)=>{const s=status(r),n=countDays(r);return `<div class="qa">${chip(r.type)}<div class="t"><b>${esc(nm(r.staff_id))}${r.urgent?' · <span class="warn">'+x('Segera','Urgent')+'</span>':''}</b><span class="mu">${s==='cancelreq'?x('Minta batal: ','Wants to cancel: '):''}${esc(tn(r.type))} · ${esc(rRange(r))} · ${esc(dl(n))}</span>${r.reason?`<div class="mu">“${esc(r.reason)}”</div>`:''}<div class="act">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div></div>`}).join(''):`<p class="empty">${x('Tiada permohonan menunggu.','Nothing waiting.')}</p>`;
   h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
   return h;
+}
+
+/* ---------- attendance checks (manager) ---------- */
+async function loadSec(){const v=await call('/api/admin/sec/state').catch(()=>null);if(v&&!v.error){S.sec=v;if(S.view==='home'||S.view==='wifi')draw()}}
+const FLAGTXT={wifi:'Not on clinic Wi-Fi',shared:'Shared phone',phone:'Not usual phone'};
+function flagWhy(f){return f.k==='shared'?'Done on '+(f.other?f.other+"'s":"another staff member's")+' phone':f.k==='wifi'?'Sent from a network that is not the clinic Wi-Fi':f.k==='phone'?'Not the phone this staff member normally uses':f.k}
+function flagRow(p){
+  const d=new Date(p.ts+8*36e5),when=d.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'})+', '+hm(p.ts);
+  const wifi=p.flags.some(f=>f.k==='wifi');
+  return `<div class="fl"><span class="flic">${ic('flag',18)}</span><div class="t"><b>${esc(p.name)}</b><span class="mu">Clock ${esc(p.type)}, ${esc(when)}${p.dist!=null?', '+esc(p.dist)+' m from clinic':''}</span><ul>${p.flags.map(f=>`<li>${esc(flagWhy(f))}${f.k==='wifi'&&p.net?` <span class="mu">(${esc(p.net)})</span>`:''}</li>`).join('')}</ul><div class="act">${wifi?`<button class="btn" data-act="strust" data-id="${p.id}">It's the clinic Wi-Fi</button>`:''}<button class="btn p" data-act="sreview" data-id="${p.id}">Checked, it's fine</button></div></div></div>`;
+}
+function flagBlock(){
+  const f=S.sec&&S.sec.flagged||[];if(!f.length)return '';
+  return `<div class="sec"><h2 class="h2">Clock-ins to check (${f.length})</h2><a class="lnk" href="/admin">All records</a></div><div class="card flags">${f.slice(0,6).map(flagRow).join('')}${f.length>6?`<p class="mu">${f.length-6} more in the attendance admin.</p>`:''}</div>`;
+}
+function vWifi(){
+  if(!S.admin)return needStaff('Clinic Wi-Fi');
+  const v=S.sec;if(!v)return `<h1 class="h1">Clinic Wi-Fi</h1><div class="card mt16"><p class="empty">Loading…</p></div>`;
+  const here=v.nets.find(n=>n.net===v.here);
+  return `<h1 class="h1">Clinic Wi-Fi</h1><p class="sub">Clock-ins are checked against these networks. A fake-GPS app can't change which network a phone is on, so a clock-in from anywhere else is flagged red and emailed to you.</p>
+<div class="card mt16 nethere"><p class="lbl f">The network you're on now</p><p class="addr">${esc(v.here||'Unknown')}</p>${here?`<p class="nw nwok">${ic('wifi',16)}Saved as ${esc(here.label||'clinic Wi-Fi')}</p>`:`<p class="mu">Not saved. Only add it if this phone or computer is on the clinic Wi-Fi right now.</p><label class="lbl f" for="w_label">Name</label><input class="fi" id="w_label" value="Clinic Wi-Fi" maxlength="40"><div class="btns mb0"><button class="btn p" data-act="shere">Add this network</button></div>`}</div>
+<h2 class="h2">Saved networks</h2><div class="card">${v.nets.map(n=>`<div class="hol"><b>${esc(n.label||'Clinic Wi-Fi')}<span class="mu addr">${esc(n.net)}</span></b><span><button class="lnk" data-act="suntrust" data-id="${n.id}">Remove</button></span></div>`).join('')||'<p class="empty">None yet, so the Wi-Fi check is off.</p>'}</div>
+<p class="mu">Your internet provider may change the clinic's address now and then. When it does, the next clock-ins show up under "Clock-ins to check" on Home. Tap "It's the clinic Wi-Fi" there to save the new address.</p>`;
 }
 
 /* ---------- requests ---------- */
@@ -429,7 +454,7 @@ function vMe(){
 }
 function vHelp(){
   const q=LANG==='en'?[
-    ['Clock in and out','Open Home and tap CLOCK IN when you arrive. Tap CLOCK OUT twice when you leave. Location must be turned on.'],
+    ['Clock in and out','Connect to the clinic Wi-Fi and turn on location. On Home, slide the button to the right to clock in when you arrive, and again to clock out when you leave. Clock-ins from another network, or on a phone another staff member used that day, are flagged for your manager.'],
     ['Apply for leave','Tap the green + button. Pick the leave type, tap the dates, add a reason, then send it for approval.'],
     ['Sick today?','Use Urgent leave on Home. It sends a full day for today straight away. Add your MC slip later from My requests.'],
     ['Change your mind','Open the request in My requests. Cancel a pending request, or ask to cancel approved leave.'],
@@ -554,7 +579,7 @@ function menu(){
 ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
-${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
+${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
 <p class="mg">${x('SAYA','ME')}</p>${S.me?it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}</div>`,true);
 }
@@ -585,7 +610,7 @@ async function punch(confirmed){
     let c=null;if(a.geofence){try{c=(await geo()).coords}catch(e){throw{geo:geoErr(e)}}}
     const r=await call('/api/punch',{type,lat:c?c.latitude:null,lng:c?c.longitude:null,acc:c?c.accuracy:null,device:deviceId()});
     if(r.error){PUNCH={busy:false,arm:0,msg:r.error,ok:false}}
-    else{if(navigator.vibrate)navigator.vibrate(60);PUNCH={busy:false,arm:0,ok:true,msg:(type==='in'?x('Clock in berjaya pada ','Clocked in at '):x('Clock out berjaya pada ','Clocked out at '))+hm(r.ts)+'.'+(r.device_ok?'':x(' (Telefon lain dikesan — admin akan dimaklumkan.)',' (A different phone was detected — the admin will be told.)'))}}
+    else{if(navigator.vibrate)navigator.vibrate(60);PUNCH={busy:false,arm:0,ok:!(r.flags||[]).length,msg:(type==='in'?x('Clock in berjaya pada ','Clocked in at '):x('Clock out berjaya pada ','Clocked out at '))+hm(r.ts)+'.'+((r.flags||[]).length?' It was flagged for your manager to check: '+r.flags.map(f=>({wifi:'not on the clinic Wi-Fi',shared:'this phone was used by another staff member today',phone:'this is not your usual phone'})[f]||f).join('; ')+'.':'')}}
   }catch(e){PUNCH={busy:false,arm:0,ok:false,msg:e&&e.geo?e.geo:x('Gagal menghantar. Semak internet dan cuba lagi.',"Couldn't send. Check your connection and try again.")}}
   await loadAtt();draw(1);
 }
@@ -618,7 +643,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -657,7 +682,7 @@ async function load(force){
   if(st._status===200&&!st.error){S.me=st.me.id;S.code=st.me.code;S.cfg=st.cfg;S.profile=st.profile;S.myReq=st.mine;S.docs=st.docs;S.team=st.team;S.staff=st.staff}
   else{S.me=null;S.myReq=[];S.docs=[];S.team=[];S.att=null}
   if(S.admin){S.staff=ad.staff;S.cfg=ad.cfg;S.all=ad.reqs;S.profiles=ad.profiles;S.adocs=ad.docs;if(S.me)S.profile=S.profiles[S.me]||S.profile;
-    call('/api/admin/today?day='+TODAY).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
+    loadSec();call('/api/admin/today?day='+TODAY).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
   else{S.all=[];S.profiles={};S.adocs=[]}
   if(!S.me&&!S.admin){S.loaded=false;showLogin();return}
   $('login').hidden=true;$('view').hidden=false;$('nav').hidden=false;
@@ -705,6 +730,10 @@ document.addEventListener('click',e=>{
     case 'dec':{const r=PEND[+d.i];const n=$('note'+d.i);if(r)decide(r,d.v,n?n.value:'',b);break}
     case 'undo':{const r=HIST[+d.i];if(r)decide(r,'undo','',b);break}
     case 'ssave':sSave(+d.id,b);break;
+    case 'sreview':b.disabled=true;call('/api/admin/sec/review',{id:+d.id}).then(v=>{if(v.error){flash(v.error);b.disabled=false;return}flash('Marked as checked.');loadSec()});break;
+    case 'strust':b.disabled=true;call('/api/admin/sec/trust',{punch_id:+d.id,label:'Clinic Wi-Fi'}).then(v=>{if(v.error){flash(v.error);b.disabled=false;return}flash('Saved as clinic Wi-Fi.');loadSec();if(S.me)loadAtt()});break;
+    case 'shere':{const l=$('w_label');b.disabled=true;call('/api/admin/sec/trust',{here:1,label:l?l.value:''}).then(v=>{if(v.error){flash(v.error);b.disabled=false;return}flash('This network is now clinic Wi-Fi.');loadSec();if(S.me)loadAtt()});break}
+    case 'suntrust':if(b.dataset.armed){call('/api/admin/sec/untrust',{id:+d.id}).then(v=>{if(v.error)return flash(v.error);flash('Removed.');loadSec();if(S.me)loadAtt()})}else{b.dataset.armed='1';b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Remove'}},4e3)}break;
     case 'setsave':setSave();break;
     case 'repcsv':repCsv();break;
     case 'hadd':{const dt=$('h_d').value;if(!okd(dt))return;HOL=HOL.filter(h=>h.date!==dt);HOL.push({date:dt,name:$('h_n').value.trim().slice(0,60)||x('Cuti umum','Public holiday')});HOL.sort((p,q)=>p.date.localeCompare(q.date));draw(1);break}
