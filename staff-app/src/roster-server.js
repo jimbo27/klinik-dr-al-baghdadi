@@ -82,12 +82,38 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
     const { results: staff } = await env.DB.prepare("SELECT id, code, name, active FROM staff WHERE active = 1 ORDER BY code").all();
     const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(from, i));
     const rules = payRules(settings);
+    const hol = new Map((leaveCfg(settings).holidays || []).map((h) => [h.date, h.name]));
     return json({
-      from, to, days, today: workDay(Date.now()), clinic: { open: rules.open, close: rules.close, break_h: rules.break_h },
+      from, to, days, today: workDay(Date.now()), holidays: days.filter((d) => hol.has(d)).map((d) => ({ day: d, name: hol.get(d), closed: /^Clinic closed/i.test(hol.get(d)) })), clinic: { open: rules.open, close: rules.close, break_h: rules.break_h },
       staff: staff.map((s) => ({ id: s.id, code: s.code, name: s.name, week: R.weeks[s.id], days: days.map((d) => ({ day: d, ...R.shift(s.id, d) })) }))
     });
   }
   if (method !== "POST") return fail("Not found", 404);
+  if (path === "close" || path === "reopen") {
+    const day = String(body.day || ""), today = workDay(Date.now());
+    if (!isDay(day) || day < addDays(today, -60) || day > addDays(today, 365)) return fail("Choose a date from the last 2 months to a year ahead.");
+    const lc = leaveCfg(settings);
+    const hols = (lc.holidays || []).slice();
+    const at = hols.findIndex((h) => h.date === day);
+    const nice = new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+    const { results: staff } = await env.DB.prepare("SELECT id FROM staff WHERE active = 1").all();
+    if (path === "close") {
+      const reason = clean(body.reason, 50);
+      if (at >= 0) return fail(/^Clinic closed/i.test(hols[at].name) ? "The clinic is already closed that day." : `That day is already a public holiday (${hols[at].name}).`);
+      hols.push({ date: day, name: "Clinic closed" + (reason ? ": " + reason : "") });
+      hols.sort((a, b) => a.date.localeCompare(b.date));
+      await saveSetting(env, "leave_cfg", JSON.stringify({ ...lc, holidays: hols }));
+      await audit(env, "admin", "klinik ditutup", `${day}${reason ? " (" + reason + ")" : ""}`);
+      if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: day === today ? "The clinic is closed today" : `The clinic is closed on ${nice}`, body: `${reason ? reason + ". " : ""}You don't need to come in, and it doesn't use your leave.`, url: "/#calendar", tag: "closed-" + day });
+      return json({ ok: true });
+    }
+    if (at < 0 || !/^Clinic closed/i.test(hols[at].name)) return fail("The clinic isn't marked closed that day.");
+    hols.splice(at, 1);
+    await saveSetting(env, "leave_cfg", JSON.stringify({ ...lc, holidays: hols }));
+    await audit(env, "admin", "klinik dibuka semula", day);
+    if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: `The clinic is open on ${nice} after all`, body: "Your usual shift applies. Check your shifts in the app.", url: "/#home", tag: "closed-" + day });
+    return json({ ok: true });
+  }
   if (path === "set") {
     const sid = parseInt(body.staff_id, 10) || 0, day = String(body.day || "");
     const s = await env.DB.prepare("SELECT id, code, name, shift_start FROM staff WHERE id = ?").bind(sid).first();

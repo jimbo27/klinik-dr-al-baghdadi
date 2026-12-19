@@ -87,6 +87,11 @@ async function main() {
   console.log("Roster");
   const wk = await req("/api/admin/roster/week?from=" + day, { who: "a" }); ok(wk._status === 200 && wk.days && wk.days.length === 7, "roster week", wk);
   r = await req("/api/admin/roster/set", { who: "a", body: { staff_id: me && me.id, day: nextWeekday(30), start: "14:00", end: "22:00", note: "test", mode: "day" } }); ok(r.ok, "change one shift", r);
+  const cd = nextWeekday(40);
+  r = await req("/api/admin/roster/close", { who: "a", body: { day: cd, reason: "test" } }); ok(r.ok, "close the clinic for a day", r);
+  const cw = await req("/api/admin/roster/week?from=" + cd, { who: "a" });
+  ok((cw.holidays || []).some((h) => h.day === cd && h.closed) && cw.staff.every((s) => s.days.find((x) => x.day === cd).off), "everyone is off that day", cw.holidays);
+  r = await req("/api/admin/roster/reopen", { who: "a", body: { day: cd } }); ok(r.ok, "open it again", r);
 
   console.log("Payroll and payslips");
   const month = myToday().slice(0, 7);
