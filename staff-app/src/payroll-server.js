@@ -7,7 +7,8 @@ var prNum = /* @__PURE__ */ __name((v) => { const n = Number(String(v ?? "").rep
 function payRules(settings) {
   let r = {};
   try { r = JSON.parse(settings.pay_rules || "{}") || {}; } catch { r = {}; }
-  return { extra_per_day: r.extra_per_day ?? 1, day_hours: r.day_hours ?? 9, staff: r.staff && typeof r.staff === "object" ? r.staff : {}, seeded: !!settings.pay_rules };
+  const t = /* @__PURE__ */ __name((v, d) => isTime(v) ? v : d, "t");
+  return { open: t(r.open, "10:00"), close: t(r.close, "22:00"), break_h: r.break_h ?? 2, staff: r.staff && typeof r.staff === "object" ? r.staff : {}, seeded: !!settings.pay_rules };
 }
 __name(payRules, "payRules");
 // Same sums as the Payroll tab of the PAYSLIP sheet.
@@ -27,6 +28,15 @@ function payCalc(r, i) {
   return { working_days: wd, unpaid_days: ud, basic, extra_hours: xh, extra_rate: rate, extra_pay, allowance, unpaid_ded, gross, epf, socso, eis, other_ded, total_ded, claims, net: r2(gross - total_ded + claims), epf_er, socso_er: n(r.socso_er), eis_er: n(r.eis_er) };
 }
 __name(payCalc, "payCalc");
+// Clinic hours a day (open to close, less the break), contract hours a day, and the extra hours a day between them.
+function payHours(rules, staffRule, nWorkdays) {
+  const mins = /* @__PURE__ */ __name((v) => +v.slice(0, 2) * 60 + +v.slice(3, 5), "mins");
+  const clinic = Math.max(0, (mins(rules.close) - mins(rules.open)) / 60 - (Number(rules.break_h) || 0));
+  const week = Number(staffRule && staffRule.week_hours) || 45;
+  const contract = Math.round(week / (nWorkdays || 5) * 100) / 100;
+  return { clinic, week, contract, extra: Math.max(0, Math.round((clinic - contract) * 100) / 100) };
+}
+__name(payHours, "payHours");
 var monthDays = /* @__PURE__ */ __name((m) => { const [y, mo] = m.split("-").map(Number); const n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, "0")}`); }, "monthDays");
 async function handlePayroll({ env, settings, path, method, body, url }) {
   if (!payrollReady) { await env.DB.prepare(PAYROLL_SCHEMA).run(); payrollReady = true; }
@@ -59,7 +69,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       if (!r) {
         const d = parseJson((all[0] || {}).data, {});
         const base = (d.basic || 0) - (d.unpaid_ded || 0);
-        r = { basic: d.basic || 0, rate: d.extra_rate || 0, epf_ee: base ? Math.round(d.epf / base * 100) : 0, epf_er: base ? Math.round(d.epf_er / base * 100) : 0, socso_ee: d.socso || 0, socso_er: d.socso_er || 0, eis_ee: d.eis || 0, eis_er: d.eis_er || 0, extra: "contract" };
+        r = { basic: d.basic || 0, rate: d.extra_rate || 0, epf_ee: base ? Math.round(d.epf / base * 100) : 0, epf_er: base ? Math.round(d.epf_er / base * 100) : 0, socso_ee: d.socso || 0, socso_er: d.socso_er || 0, eis_ee: d.eis || 0, eis_er: d.eis_er || 0, week_hours: 45, extra: "contract" };
         guessed = true;
       }
       // leave in this month
@@ -73,6 +83,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
         if (q.type === "unpaid") unpaid += n;
       }
       // attendance in this month
+      const hrs = payHours(rules, r, wdays.length);
       const byD = byDay(punches.filter((p) => p.staff_id === s.id));
       let present = 0, ms = 0, over = 0, offDays = 0;
       const missed = [];
@@ -80,19 +91,22 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
         const sm = summariseDay(byD[d], d, s.shift_start, 0);
         if (sm.firstIn === null) continue;
         present++;
-        ms += sm.ms;
+        // one clock-in and one clock-out across a long day: take the unpaid break off
+        const worked = sm.count <= 2 && sm.ms > 6 * 36e5 ? Math.max(0, sm.ms - (Number(rules.break_h) || 0) * 36e5) : sm.ms;
+        ms += worked;
         if (sm.open && d < today) missed.push(d);
-        if (!sm.open) over += Math.max(0, sm.ms - rules.day_hours * 36e5);
+        if (!sm.open) over += Math.max(0, worked - hrs.contract * 36e5);
         if (!workDays.includes(d)) offDays++;
       }
       const draft = drafts.find((v) => v.staff_id === s.id);
       const wd = workDays.length;
       const pd = parseJson((prev || {}).data, {});
-      const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: Math.max(0, (wd - unpaid) * rules.extra_per_day), allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
+      const xh = Math.max(0, Math.round((wd - unpaid) * hrs.extra * 100) / 100);
+      const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: xh, allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
       if (r.extra === "clock") suggest.extra_hours = Math.round(over / 36e5 * 4) / 4;
       out.push({
         staff_id: s.id, code: s.code, name: s.name, label: ((cfg.staff || {})[s.code] || {}).xlabel || "Extra hours",
-        rules: r, guessed, leave: lv,
+        rules: r, guessed, leave: lv, hours: hrs,
         att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays },
         suggest, draft: draft ? { ...parseJson(draft.input, {}), updated_at: draft.updated_at } : null,
         published: thisSlip ? { at: thisSlip.published_at, net: parseJson(thisSlip.data, {}).net } : null,
@@ -100,7 +114,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       });
     }
     const md = monthDays(month);
-    return json({ month, today, work_days: workDays.length, holidays: holOnWork, records_from: first && first.d || null, partial: !first || !first.d || first.d > md[0] || md[md.length - 1] >= today, extra_per_day: rules.extra_per_day, day_hours: rules.day_hours, staff: out });
+    return json({ month, today, work_days: workDays.length, holidays: holOnWork, records_from: first && first.d || null, partial: !first || !first.d || first.d > md[0] || md[md.length - 1] >= today, open: rules.open, close: rules.close, break_h: rules.break_h, staff: out });
   }
   if (method !== "POST") return fail("Not found", 404);
   if (path === "draft") {
@@ -129,7 +143,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       let rule = rules.staff[s.code];
       if (!rule) {
         const g = r.rules || {};
-        rule = { extra: g.extra === "clock" ? "clock" : "contract" };
+        rule = { extra: g.extra === "clock" ? "clock" : "contract", week_hours: prNum(g.week_hours) || 45 };
         for (const k of PR_RULE_NUM) rule[k] = prNum(g[k]);
         newRules[s.code] = rule;
       }
@@ -142,7 +156,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       done.push({ s, data });
     }
     if (!done.length) return fail("Nothing to publish. Set each staff member's basic salary under Pay rules first.");
-    if (JSON.stringify(newRules) !== JSON.stringify(rules.staff)) await saveSetting(env, "pay_rules", JSON.stringify({ extra_per_day: rules.extra_per_day, day_hours: rules.day_hours, staff: newRules }));
+    if (JSON.stringify(newRules) !== JSON.stringify(rules.staff)) await saveSetting(env, "pay_rules", JSON.stringify({ open: rules.open, close: rules.close, break_h: rules.break_h, staff: newRules }));
     await audit(env, "admin", "terbit slip gaji", `${body.month}: ${done.map((d) => d.s.code + " RM" + d.data.net.toFixed(2)).join(", ")} (dari kehadiran)`);
     const [y, mo] = body.month.split("-");
     const mname = new Date(Date.UTC(+y, +mo - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
@@ -154,14 +168,16 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
     const inS = body.staff && typeof body.staff === "object" ? body.staff : {};
     for (const code of Object.keys(inS).slice(0, 50)) {
       const v = inS[code] || {};
-      const o = { extra: v.extra === "clock" ? "clock" : "contract" };
+      const o = { extra: v.extra === "clock" ? "clock" : "contract", week_hours: prNum(v.week_hours) || 45 };
       for (const k of PR_RULE_NUM) o[k] = prNum(v[k]);
+      if (o.week_hours < 1 || o.week_hours > 72) return fail("Contract hours a week must be 1–72.");
       if (o.epf_ee > 30 || o.epf_er > 30) return fail("EPF rates are percentages, for example 11 and 12.");
       st[clean(code, 12).toUpperCase()] = o;
     }
-    const xpd = prNum(body.extra_per_day), dh = prNum(body.day_hours);
-    if (xpd < 0 || xpd > 8 || dh < 1 || dh > 16) return fail("Check the hours: extra hours per day 0–8, normal hours per day 1–16.");
-    await saveSetting(env, "pay_rules", JSON.stringify({ extra_per_day: xpd, day_hours: dh, staff: { ...rules.staff, ...st } }));
+    const open = String(body.open || ""), close = String(body.close || ""), br = prNum(body.break_h);
+    if (!isTime(open) || !isTime(close) || close <= open) return fail("Set the clinic's opening and closing times.");
+    if (br < 0 || br > 6) return fail("The break must be 0–6 hours.");
+    await saveSetting(env, "pay_rules", JSON.stringify({ open, close, break_h: br, staff: { ...rules.staff, ...st } }));
     await audit(env, "admin", "tetapan gaji", Object.keys(st).join(","));
     return json({ ok: true });
   }
