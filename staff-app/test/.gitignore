@@ -4,3 +4,4 @@ dev.log
 .wrangler/
 .restore/
 restore.log
+.unit-worker.mjs

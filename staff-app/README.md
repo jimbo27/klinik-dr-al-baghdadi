@@ -1,15 +1,29 @@
-# Staff app: attendance + leave (Klinik Dr. Al Baghdadi)
+# Staff app (Klinik Dr. Al Baghdadi)
 
-Live at https://staff.klinikalbaghdadi.com (Cloudflare Worker `klinik-kehadiran`, D1 database `kehadiran`).
+Live at https://staff.klinikalbaghdadi.com. Cloudflare Worker `klinik-kehadiran`, D1 database `kehadiran`, R2 bucket `klinik-staff-docs`.
 
-- `/` one staff app (Bahasa Melayu / English): clock in/out on Home, leave balances, apply, urgent leave, requests, documents, team calendar, PIN change, install on phone. `/leave` opens the same app.
-- Manager pages inside the app (admin login): approvals with quick approve on Home, monthly attendance + leave report with CSV, staff leave entitlements, leave settings and public holidays.
-- `/admin` attendance admin. Login is 2-step: password, then a 6-digit code emailed to the clinic Gmail (`RESET_TO`). "Lupa kata laluan?" emails a single-use reset link.
-- `worker.js` is the deployed bundle, built by `src/build2.py` from `src/worker.original.js` (the attendance-only bundle of 24 Nov 2026) plus the sources in `src/`.
-- Bindings: D1 `DB`, send_email `MAIL`, plain_text `RESET_TO`. Compatibility date 2024-11-01.
+Attendance (clock in/out with clinic Wi-Fi, GPS and reception-code checks), leave, roster, payroll and payslips, staff documents, notifications, monthly report, backups and privacy, for the clinic's staff and its manager.
 
-## Tests
+## Layout
 
-Every push to `staff-app-deploy` first runs `staff-app/test/run.sh`: it starts a local copy of the app on a fresh, empty database (emails stubbed out) and checks pages, log-ins, clock in, leave, documents, roster, payroll and payslips, the monthly report, backup, notifications, the reception code and the scheduled jobs. The deploy only runs if every check passes.
+| Path | What it is |
+|---|---|
+| `server/NN-*.js` | Server code, one file per part, joined in file-name order. `00-prelude.js` comes first, `28-worker.js` (routing and the scheduled jobs) last. |
+| `web/` | Files the app serves. `web/app/NN-*.js` are joined into `app.js` (the staff and manager app). `web/assets.json` lists what is served. `__VERSION__` is replaced by the build stamp. |
+| `build.mjs` | Builds `worker.js` from `server/` and `web/`. |
+| `worker.js` | The one file Cloudflare runs. Never edit it by hand. |
+| `wrangler.toml` | Bindings (D1 `DB`, R2 `DOCS`, email `MAIL` and `STAFF_MAIL`), the 3 scheduled jobs and Workers Logs. The secret `ADMIN_PEPPER` is created once by the deploy workflow. |
+| `test/` | `unit.mjs` (pay, leave, hours, dates), `smoke.mjs` + `run.sh` (the whole app on a fresh local copy), `restore.mjs` (proves a backup can be loaded back). |
 
-Run it yourself with `bash staff-app/test/run.sh` (needs Node 20).
+## Making a change
+
+1. Edit files in `server/` or `web/`.
+2. `node staff-app/build.mjs` to rebuild `worker.js`.
+3. `node --test staff-app/test/unit.mjs` and `bash staff-app/test/run.sh` (needs Node 20; uses Wrangler 3.114.17).
+4. Push to the `staff-app-deploy` branch. GitHub Actions checks that `worker.js` matches the sources, runs the unit tests, the smoke test and the restore test, and only then deploys.
+
+## Scheduled jobs (Malaysia time)
+
+- 3:17am: move documents to R2, nightly backup to R2 (last 30 kept) and email, delete records past the retention period, check published payslips are still right, error digest.
+- 10:30pm: remind anyone still clocked in.
+- 9:07am on the 1st: monthly staff report email.

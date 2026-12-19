@@ -19,8 +19,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: worker.js is built from server/ and web/ (not edited by hand)
+        run: node staff-app/build.mjs --check
       - name: Check the server code parses
         run: node --check staff-app/worker.js
+      - name: Unit tests (pay, leave, hours, dates)
+        run: node --test staff-app/test/unit.mjs
       - name: Smoke test on a fresh local copy (no live data, no real emails)
         env:
           CI: "true"
