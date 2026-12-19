@@ -73,6 +73,8 @@ async function secAfterPunch(env, staff, punchId, o) {
   if (!o.deviceOk) flags.push("phone");
   await env.DB.prepare("UPDATE punches SET flags = ?, dev = ?, net = ?, reviewed = 0 WHERE id = ?").bind(flags.join(","), o.device || null, net, punchId).run();
   if (flags.length) {
+    const why = flags.map((f) => { const k = f.split(":")[0]; return k === "shared" ? (other ? "on " + other.name + "'s phone" : "on another staff member's phone") : k === "wifi" ? "not on the clinic Wi-Fi" : "not their usual phone"; }).join(", ");
+    await pushNotify(env, { admin: true }, { title: `Flagged clock-${o.type}: ${staff.name}`, body: `${new Date(o.now + TZ_OFFSET_MS).toISOString().slice(11, 16)}, ${why}.`, url: "/#home", tag: "flag-" + punchId });
     try {
       await secMail(env, staff, o, flags, net, other);
     } catch (e) {

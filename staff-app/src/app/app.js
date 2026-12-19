@@ -25,7 +25,7 @@ const T=Object.fromEntries(TYPES.map(t=>[t.k,t]));
 const ENT=TYPES.filter(t=>!t.from&&t.k!=='unpaid'&&!t.earned);
 const STL={pending:['Menunggu','Pending'],approved:['Diluluskan','Approved'],rejected:['Ditolak','Rejected'],cancelled:['Dibatalkan','Cancelled'],cancelreq:['Minta batal','Cancellation requested']};
 const stl=s=>x(...STL[s]);
-const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z',wifi:'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01',flag:'M5 21V4M5 4h11.5l-2 4 2 4H5',pay:'M3 6h18v13H3zM3 10h18M7 15h4M16 15h1',prn:'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z'};
+const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z',wifi:'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01',flag:'M5 21V4M5 4h11.5l-2 4 2 4H5',bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',pay:'M3 6h18v13H3zM3 10h18M7 15h4M16 15h1',prn:'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z'};
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -188,6 +188,7 @@ ${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.d
     h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}</h1><p class="mu">Clinic manager</p></section>`;
   }
   h+=installCard();
+  h+=pushAsk();
   if(S.admin)h+=mgrBlock();
   if(S.me)h+=`<div class="sec"><h2 class="h2">Leave left in ${YEAR}</h2><a class="lnk" href="#me">Details</a></div><div class="ledger">${balCards()}</div>`;
   return h+holCard();
@@ -466,6 +467,7 @@ function vMe(){
 <div class="card mt16"><div class="kv">${x('Tarikh mula kerja','Start date')}<b>${esc(fdy(p.join)||x('Belum ditetapkan','Not set yet'))}</b></div><div class="kv">${x('Tempoh berkhidmat','Years of service')}<b>${okd(p.join)?esc(svc(p.join).toFixed(1))+x(' tahun',' years'):'–'}</b></div><div class="kv">${x('Pelulus','Approver')}<b>${esc(approver())}</b></div></div>
 <h2 class="h2">${x('Kelayakan ','Entitlements ')}${YEAR}</h2><div class="card">${ENT.filter(t=>hasType(S.me,t.k)).map(t=>`<div class="kv"><span class="ttl n">${chip(t.k)}${esc(tn(t.k))}</span><b>${esc(dl(ent(S.me,t.k)))}</b></div>`).join('')}${adj(S.me,'annual')?`<div class="kv">${x('Pelarasan AL','AL adjustment')}<b>${esc(nf(adj(S.me,'annual')))}</b></div>`:''}</div>
 <h2 class="h2">${x('Tukar PIN','Change PIN')}</h2><form class="card pinf" id="pinForm"><div class="two"><div><label class="lbl f" for="pinCur">${x('PIN semasa','Current PIN')}</label><input class="fi" id="pinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div><div><label class="lbl f" for="pinNew">${x('PIN baharu (4–8 digit)','New PIN (4–8 digits)')}</label><input class="fi" id="pinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div><div class="btns mb0"><button class="btn p" type="submit">${x('Tukar PIN','Change PIN')}</button></div><p class="msg" id="pinMsg" role="status"></p></form>
+<h2 class="h2">Notifications</h2>${pushCard('staff')}
 <h2 class="h2">Your devices</h2><div class="card"><p class="mu">Lost your phone, or logged in on someone else's? This logs you out everywhere except this phone.</p><div class="btns mb0"><button class="btn" data-act="meall">Log out all my other devices</button></div></div>
 <div class="btns"><button class="btn" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button></div>`;
 }
@@ -604,6 +606,46 @@ function balCsv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='leave-'+yr+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 
+/* ---------- notifications ---------- */
+const PUSH={sup:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,on:null};
+function lsGet(k){try{return localStorage.getItem(k)}catch(_){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(_){}}
+async function pushState(){
+  if(!PUSH.sup){PUSH.on=false;return}
+  try{const r=await navigator.serviceWorker.ready;const sub=await r.pushManager.getSubscription();PUSH.on=!!sub&&Notification.permission==='granted'}catch(_){PUSH.on=false}
+  if(S.view==='home'||S.view==='me'||S.view==='csettings')draw(1);
+}
+const u8=k=>{k=k.replace(/-/g,'+').replace(/_/g,'/');while(k.length%4)k+='=';const b=atob(k);return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const pushRoles=()=>[S.me?'staff':null,S.admin?'admin':null].filter(Boolean);
+async function pushOn(){
+  if(!PUSH.sup){flash(isIOS()&&!isStandalone()?'On iPhone: tap Share, then Add to Home Screen. Open the app from there and turn notifications on.':"This browser can't show notifications.");return}
+  let perm=Notification.permission;if(perm==='default')perm=await Notification.requestPermission();
+  if(perm!=='granted'){flash('Notifications are blocked for this site. Allow them in your phone or browser settings, then try again.');return}
+  try{
+    const k=await call('/api/push/key');const r=await navigator.serviceWorker.ready;
+    let sub=await r.pushManager.getSubscription();if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)});
+    for(const role of pushRoles()){const v=await call('/api/push/sub',{role,sub:sub.toJSON()});if(v.error){flash(v.error);return}}
+    PUSH.on=true;lsSet('pushAsk','done');flash('Notifications are on for this device.');draw(1);
+  }catch(e){flash("Couldn't turn on notifications. Try again.")}
+}
+async function pushOff(){
+  try{const r=await navigator.serviceWorker.ready;const sub=await r.pushManager.getSubscription();if(sub){for(const role of pushRoles())await call('/api/push/unsub',{role,endpoint:sub.endpoint});await sub.unsubscribe()}}catch(_){}
+  PUSH.on=false;flash('Notifications are off for this device.');draw(1);
+}
+function pushWhat(role){return role==='admin'?'New leave requests, urgent leave, cancellation requests, new documents and flagged clock-ins.':'When your leave is approved or not, and when a new payslip is ready.'}
+function pushCardBody(role){
+  if(PUSH.on===null)pushState();
+  const ios=isIOS()&&!isStandalone();
+  return `<p class="mu">${esc(pushWhat(role))}</p>${!PUSH.sup?`<p class="note">${ic('info',18)}<span>${ios?'On iPhone, notifications only work from the installed app. Tap Share, then Add to Home Screen, open the app from your Home Screen and come back here.':"This browser can't show notifications. Try Chrome on Android or the installed app on iPhone."}</span></p>`:PUSH.on?`<p class="nw nwok">${ic('chk',16)}On for this device</p><div class="btns mb0"><button class="btn" data-act="pushtest" data-r="${role}">Send a test</button><button class="lnk" data-act="pushoff">Turn off</button></div>`:`<div class="btns mb0"><button class="btn p" data-act="pushon">Turn on notifications</button></div>`}`;
+}
+const pushCard=role=>`<div class="card">${pushCardBody(role)}</div>`;
+function pushAsk(){
+  if(PUSH.on===null){pushState();return ''}
+  if(PUSH.on||lsGet('pushAsk')||(!PUSH.sup&&!(isIOS()&&!isStandalone()))||(PUSH.sup&&Notification.permission==='denied'))return '';
+  const msg=S.admin&&!S.me?'Get notified straight away about new leave, urgent leave and flagged clock-ins.':S.admin?'Get notified about your own leave and payslips, and about new leave and flagged clock-ins for the team.':'Get notified when your leave is approved and when a new payslip is ready.';
+  return `<div class="card pask">${ic('bell',22)}<div><b>Turn on notifications</b><p class="mu">${esc(msg)}</p><div class="btns mb0"><button class="btn p" data-act="pushon">Turn on</button><button class="lnk" data-act="pushno">Not now</button></div></div></div>`;
+}
+
 /* ---------- attendance (manager) ---------- */
 function armed(b,label,fn){if(b.dataset.armed){delete b.dataset.armed;fn();return}const t=b.textContent;b.dataset.armed='1';b.textContent=label;setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=t}},4e3)}
 let AT={day:'',today:null,from:'',to:'',who:'',recs:null,busy:false};
@@ -684,6 +726,7 @@ function vClinicSet(){
 <div class="two"><div><label class="lbl" for="csR">Allowed distance (m)</label><input class="fi" type="number" id="csR" min="30" max="2000" value="${esc(s.radius_m||'')}"></div><div><label class="lbl" for="csA">GPS accuracy limit (m)</label><input class="fi" type="number" id="csA" min="20" max="2000" value="${esc(s.max_acc||'')}"></div></div>
 <label class="lbl" for="csL">Minutes late before it counts as late</label><input class="fi" type="number" id="csL" min="0" max="120" value="${esc(s.grace_min||'')}">
 <p class="msg" id="csM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="cset">Save</button><a class="lnk" href="#wifi">Clinic Wi-Fi networks</a></div></div>
+<div class="card"><h2 class="h18">Notifications on this device</h2>${pushCardBody('admin')}</div>
 <div class="card"><h2 class="h18">Manager password</h2><input type="text" name="username" autocomplete="username" value="admin" hidden><label class="lbl f" for="cpC">Current password</label><input class="fi" type="password" id="cpC" autocomplete="current-password"><label class="lbl" for="cpN">New password (at least 10 characters)</label><input class="fi" type="password" id="cpN" autocomplete="new-password" minlength="10"><p class="mu">Changing it logs out the manager on every other device.</p><p class="msg" id="cpM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="cpw">Change password</button></div></div>
 <div class="card"><h2 class="h18">Devices signed in as manager</h2><p class="mu">You get an email whenever a new device signs in.</p>${(CS.dev||[]).slice().reverse().map(d=>`<div class="hol"><b>${esc(ua(d.ua))}${d.me?' <span class="st approved">This device</span>':''}</b><span>Last used ${esc(fts(d.last))}</span></div>`).join('')||'<p class="empty">No devices recorded yet.</p>'}<div class="btns mb0"><button class="btn" data-act="call">Log out all other devices</button></div></div>
 <div class="card"><h2 class="h18">Backups</h2><p class="mu">Every night at about 3am, a backup of all staff, attendance, leave, payslips and the activity log is emailed to dr.albaghdadigroup@gmail.com, with that day's new documents. Keep those emails. They contain salaries and IC numbers, so don't forward them.</p><div class="btns mb0"><button class="btn" data-act="cbak">${ic('dl',18)}Download a full backup now</button></div></div>`;
@@ -1031,6 +1074,10 @@ document.addEventListener('click',e=>{
     case 'brec':{const id=+d.id;BOPEN.has(id)?BOPEN.delete(id):BOPEN.add(id);draw(1);break}
     case 'bcsv':balCsv();break;
     case 'logcsv':logCsv();break;
+    case 'pushon':pushOn();break;
+    case 'pushoff':pushOff();break;
+    case 'pushno':lsSet('pushAsk','later');draw(1);break;
+    case 'pushtest':b.disabled=true;call('/api/push/test',{role:d.r}).then(v=>{b.disabled=false;flash(v.error||'Test sent. It should appear in a few seconds.')});break;
     case 'mlogout':call('/api/admin/logout',{}).then(()=>{closeSheet();S.admin=false;location.hash='#home';load(true)});break;
     case 'meall':if(b.dataset.armed){call('/api/logout-all',{}).then(v=>{if(v.error)return flash(v.error);flash('Logged out of all your other devices.');delete b.dataset.armed;b.textContent='Log out all my other devices'})}else{b.dataset.armed='1';b.textContent='Tap again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Log out all my other devices'}},4e3)}break;
     case 'aday':AT.day=d.d;AT.today=null;loadAtt2();break;

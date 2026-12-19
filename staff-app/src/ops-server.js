@@ -78,7 +78,7 @@ async function handleOpsStaff({ env, settings, staff, ip }) {
   return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, fresh) });
 }
 __name(handleOpsStaff, "handleOpsStaff");
-var SECRET_SETTINGS = ["session_key", "reset_hash", "reset_exp", "mfa_hash", "mfa_exp", "mfa_tries", "admin_devices"];
+var SECRET_SETTINGS = ["session_key", "reset_hash", "reset_exp", "mfa_hash", "mfa_exp", "mfa_tries", "admin_devices", "vapid_jwk"];
 function b64OfBytes(v) {
   const u = v instanceof ArrayBuffer ? new Uint8Array(v) : v instanceof Uint8Array ? v : Uint8Array.from(v);
   let s = "";
@@ -87,7 +87,7 @@ function b64OfBytes(v) {
 }
 __name(b64OfBytes, "b64OfBytes");
 async function backupData(env, opt) {
-  const { results: tabs } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'attempts' ORDER BY name").all();
+  const { results: tabs } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT IN ('attempts', 'push_sub', 'staff_otp') ORDER BY name").all();
   const out = { app: "staff.klinikalbaghdadi.com", made_at: new Date().toISOString(), note: "Staff PIN hashes and sign-in secrets are left out. After a restore, reset each staff PIN.", tables: {}, counts: { total: 0 } };
   for (const { name } of tabs) {
     let sql = `SELECT * FROM "${name}"`;

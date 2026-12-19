@@ -32,6 +32,7 @@ async function handleLogAdmin({ env, url }) {
   const ev = [];
   const { results: au } = await env.DB.prepare("SELECT ts, actor, action, detail FROM audit WHERE ts BETWEEN ? AND ? ORDER BY ts DESC LIMIT 3000").bind(t0, t1).all();
   for (const a of au) {
+    if (a.action === "mohon cuti" || a.action === "mohon cuti segera") continue;
     let who = String(a.actor || "");
     if (who.startsWith("staff:")) who = who.slice(6);
     const st = byCode[who.toUpperCase()];

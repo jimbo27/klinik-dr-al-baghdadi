@@ -158,6 +158,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     ).bind(id, staff.id, type, JSON.stringify(dates), dates[0], dates[dates.length - 1], half, days,
       clean(body.reason, 500), standin, clean(body.contact, 30), urgent ? 1 : 0, now).run();
     await audit(env, staff.code, urgent ? "mohon cuti segera" : "mohon cuti", `${LEAVE_TYPE_NAMES[type]} ${dates[0]}${dates.length > 1 ? " - " + dates[dates.length - 1] : ""} (${days} hari)`);
+    await pushNotify(env, { admin: true }, { title: urgent ? `Urgent leave: ${staff.name}` : `Leave request: ${staff.name}`, body: `${LEAVE_TYPE_NAMES[type]}, ${pushDates(dates)} (${days} day${days == 1 ? "" : "s"})${urgent ? " \u2014 today" : ""}. Tap to approve or reject.`, url: "/#approvals", tag: "lv-" + id });
     return json({ ok: true, id });
   }
   if (path === "cancel" && method === "POST") {
@@ -171,6 +172,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     if (r.status === "approved" && r.end_day >= today && !r.cancel_req) {
       await env.DB.prepare("UPDATE leave_req SET cancel_req = 1 WHERE id = ?").bind(r.id).run();
       await audit(env, staff.code, "minta batal cuti", r.id);
+      await pushNotify(env, { admin: true }, { title: `Cancellation request: ${staff.name}`, body: `Wants to cancel approved ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} from ${pushDates(parseJson(r.dates, []))}.`, url: "/#approvals", tag: "lv-" + r.id });
       return json({ ok: true });
     }
     return fail("This request can't be cancelled.", 409);
@@ -195,6 +197,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     const name = clean(body.name, 80) || "document." + DOC_TYPES[mime];
     await env.DB.prepare("INSERT INTO leave_doc (id, req_id, staff_id, name, mime, size, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(id, r.id, staff.id, name, mime, bytes.length, bytes.buffer, now).run();
+    await pushNotify(env, { admin: true }, { title: `New document from ${staff.name}`, body: `${name} was attached to their leave.`, url: "/#sdocs", tag: "doc-" + r.id });
     return json({ ok: true, doc: { id, req_id: r.id, name, mime, size: bytes.length, created_at: now } });
   }
   const m = path.match(/^doc\/([a-f0-9]{24})$/);
@@ -233,16 +236,19 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     if ((act === "approved" || act === "rejected") && r.status === "pending") {
       await env.DB.prepare("UPDATE leave_req SET status = ?, note = ?, decided_at = ? WHERE id = ?").bind(act, note, now, r.id).run();
       await audit(env, "admin", act === "approved" ? "lulus cuti" : "tolak cuti", tag);
+      await pushNotify(env, { staff: r.staff_id }, { title: act === "approved" ? "Leave approved \u2714" : "Leave not approved", body: `${LEAVE_TYPE_NAMES[r.type] || "Leave"}, ${pushDates(parseJson(r.dates, []))}${note ? ". Note: " + note : ""}`, url: "/#requests", tag: "lv-" + r.id });
       return json({ ok: true });
     }
     if (act === "cancel_ok" && r.status === "approved" && r.cancel_req) {
       await env.DB.prepare("UPDATE leave_req SET status = 'cancelled', cancel_req = 0, note = ?, decided_at = ? WHERE id = ?").bind(note || r.note || "", now, r.id).run();
       await audit(env, "admin", "lulus batal cuti", tag);
+      await pushNotify(env, { staff: r.staff_id }, { title: "Leave cancelled", body: `Your ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} on ${pushDates(parseJson(r.dates, []))} is cancelled, as you asked.`, url: "/#requests", tag: "lv-" + r.id });
       return json({ ok: true });
     }
     if (act === "cancel_no" && r.status === "approved" && r.cancel_req) {
       await env.DB.prepare("UPDATE leave_req SET cancel_req = 0, note = ?, decided_at = ? WHERE id = ?").bind(note || r.note || "", now, r.id).run();
       await audit(env, "admin", "tolak batal cuti", tag);
+      await pushNotify(env, { staff: r.staff_id }, { title: "Leave stays booked", body: `Your request to cancel ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} on ${pushDates(parseJson(r.dates, []))} wasn't accepted${note ? ": " + note : "."}`, url: "/#requests", tag: "lv-" + r.id });
       return json({ ok: true });
     }
     if (act === "undo" && (r.status === "approved" || r.status === "rejected")) {

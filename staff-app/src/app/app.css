@@ -457,3 +457,7 @@ em.mn{background:var(--amber2);color:var(--amber)}
 .pa2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .cb{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
 .mt8{margin-top:8px}
+
+.pask{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--green)}
+.pask>svg{flex:none;color:var(--green);margin-top:2px}
+.pask b{display:block}
