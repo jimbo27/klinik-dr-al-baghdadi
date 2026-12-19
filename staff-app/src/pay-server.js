@@ -56,7 +56,7 @@ async function handlePayStaff({ env, settings, staff, path, method, body, ip }) 
 __name(handlePayStaff, "handlePayStaff");
 async function handlePayAdmin({ env, settings, path, method, body, url }) {
   await ensurePay(env);
-  if (path === "prepare" || path === "draft" || path === "rules" || path === "publish") return handlePayroll({ env, settings, path, method, body, url });
+  if (path === "prepare" || path === "draft" || path === "rules" || path === "publish" || path === "stale") return handlePayroll({ env, settings, path, method, body, url });
   const cfg = payCfg(settings);
   if (path === "state" && method === "GET") {
     const { results } = await env.DB.prepare("SELECT p.staff_id, s.code, s.name, p.month, p.data, p.published_at FROM payslip p JOIN staff s ON s.id = p.staff_id ORDER BY p.month DESC, s.code").all();

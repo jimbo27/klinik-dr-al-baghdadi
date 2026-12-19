@@ -38,8 +38,19 @@ function payHours(rules, staffRule, nWorkdays) {
 }
 __name(payHours, "payHours");
 var monthDays = /* @__PURE__ */ __name((m) => { const [y, mo] = m.split("-").map(Number); const n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, "0")}`); }, "monthDays");
+async function payrollEnsure(env) {
+  if (payrollReady) return;
+  await ensurePay(env);
+  await env.DB.prepare(PAYROLL_SCHEMA).run();
+  try { await env.DB.prepare("ALTER TABLE payslip ADD COLUMN basis TEXT").run(); } catch (e) { }
+  payrollReady = true;
+}
+__name(payrollEnsure, "payrollEnsure");
+var PR_AUTO = ["working_days", "unpaid_days", "extra_hours"];
+var PR_AUTO_NAME = { working_days: "working days", unpaid_days: "unpaid leave days", extra_hours: "extra hours" };
+var prSame = /* @__PURE__ */ __name((a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.005, "prSame");
 async function payrollMonth(env, settings, month) {
-  if (!payrollReady) { await env.DB.prepare(PAYROLL_SCHEMA).run(); payrollReady = true; }
+  await payrollEnsure(env);
   const rules = payRules(settings);
   const lc = leaveCfg(settings);
   const days = monthDays(month), today = workDay(Date.now());
@@ -51,7 +62,7 @@ async function payrollMonth(env, settings, month) {
   const { results: punches } = await env.DB.prepare("SELECT staff_id, type, ts, day, voided, source, device_ok FROM punches WHERE day >= ? AND day <= ?").bind(days[0], days[days.length - 1]).all();
   const first = await env.DB.prepare("SELECT MIN(day) AS d FROM punches WHERE voided = 0").first();
   const { results: leave } = await env.DB.prepare("SELECT staff_id, type, dates, half FROM leave_req WHERE status = 'approved' AND start <= ? AND end_day >= ?").bind(days[days.length - 1], days[0]).all();
-  const { results: pub } = await env.DB.prepare("SELECT staff_id, month, data, published_at FROM payslip ORDER BY month DESC").all();
+  const { results: pub } = await env.DB.prepare("SELECT staff_id, month, data, published_at, basis FROM payslip ORDER BY month DESC").all();
   const { results: drafts } = await env.DB.prepare("SELECT staff_id, input, updated_at FROM pay_draft WHERE month = ?").bind(month).all();
   const cfg = payCfg(settings);
   const RS = await rosterLoad(env, settings, days[0], days[days.length - 1]);
@@ -84,10 +95,11 @@ async function payrollMonth(env, settings, month) {
     const hrs = payHours(rules, r, wdays.length);
     const byD = byDay(punches.filter((p) => p.staff_id === s.id));
     let present = 0, ms = 0, over = 0, offDays = 0;
-    const missed = [];
+    const missed = [], seen = new Set();
     for (const d of Object.keys(byD).sort()) {
       const sm = summariseDay(byD[d], d, s.shift_start, 0);
       if (sm.firstIn === null) continue;
+      seen.add(d);
       present++;
       // one clock-in and one clock-out across a long day: take the unpaid break off
       const worked = sm.count <= 2 && sm.ms > 6 * 36e5 ? Math.max(0, sm.ms - (Number(rules.break_h) || 0) * 36e5) : sm.ms;
@@ -96,6 +108,8 @@ async function payrollMonth(env, settings, month) {
       if (!sm.open) over += workDays.includes(d) ? Math.max(0, worked - hrs.contract * 36e5) : worked;
       if (!workDays.includes(d)) offDays++;
     }
+    // rostered working days with no clock-in and no approved leave (only where clock records exist)
+    const absent = days.filter((d) => { const sh = RS.shift(s.id, d); return d < today && first && first.d && d >= first.d && !sh.off && !(sh.leave && !sh.leave.half) && !seen.has(d); });
     const draft = drafts.find((v) => v.staff_id === s.id);
     const wd = workDays.length;
     const pd = parseJson((prev || {}).data, {});
@@ -105,12 +119,32 @@ async function payrollMonth(env, settings, month) {
     const xh = Math.max(0, Math.round(((wd - unpaid) * hrs.extra + restH) * 100) / 100);
     const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: xh, allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
     if (r.extra === "clock") suggest.extra_hours = Math.round(over / 36e5 * 4) / 4;
+    // a saved draft follows the calendar for figures the manager didn't change; changed ones are kept and flagged
+    let dOut = null;
+    const changes = [];
+    if (draft) {
+      const din = parseJson(draft.input, {});
+      dOut = { ...din, updated_at: draft.updated_at };
+      delete dOut.basis;
+      const b = din.basis;
+      if (b) for (const k of PR_AUTO) {
+        if (prSame(din[k], b[k])) { if (!prSame(din[k], suggest[k])) { changes.push({ k, name: PR_AUTO_NAME[k], from: din[k], to: suggest[k], auto: true }); dOut[k] = suggest[k]; } }
+        else if (!prSame(b[k], suggest[k])) changes.push({ k, name: PR_AUTO_NAME[k], yours: din[k], now: suggest[k], auto: false });
+      }
+    }
+    // a published payslip whose calendar figures have changed since it was published
+    let pubOut = null;
+    if (thisSlip) {
+      const pdx = parseJson(thisSlip.data, {}), bs = parseJson(thisSlip.basis, null);
+      const stale = bs ? PR_AUTO.filter((k) => !prSame(bs[k], suggest[k])).map((k) => ({ k, name: PR_AUTO_NAME[k], then: bs[k], now: suggest[k], slip: pdx[k] })) : [];
+      pubOut = { at: thisSlip.published_at, net: pdx.net, stale, tracked: !!bs };
+    }
     out.push({
       staff_id: s.id, code: s.code, name: s.name, label: ((cfg.staff || {})[s.code] || {}).xlabel || "Extra hours",
       rules: r, guessed, leave: lv, hours: hrs, rest: { shifts: restShifts, hours: restH },
-      att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays },
-      suggest, draft: draft ? { ...parseJson(draft.input, {}), updated_at: draft.updated_at } : null,
-      published: thisSlip ? { at: thisSlip.published_at, net: parseJson(thisSlip.data, {}).net } : null,
+      att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays, absent },
+      suggest, draft: dOut, changes,
+      published: pubOut,
       prev: prev ? { month: prev.month, net: pd.net, allowance: pd.allowance || 0 } : null
     });
   }
@@ -118,9 +152,43 @@ async function payrollMonth(env, settings, month) {
   return { month, today, work_days: workDays.length, holidays: holOnWork, records_from: first && first.d || null, partial: !first || !first.d || first.d > md[0] || md[md.length - 1] >= today, open: rules.open, close: rules.close, break_h: rules.break_h, staff: out };
 }
 __name(payrollMonth, "payrollMonth");
+// Published payslips whose working days, unpaid leave or extra hours no longer match the calendar, roster and leave.
+async function payStale(env, settings, months) {
+  const out = [];
+  for (const m of months) {
+    const pm = await payrollMonth(env, settings, m);
+    for (const v of pm.staff) if (v.published && v.published.stale.length) out.push({ month: m, staff_id: v.staff_id, code: v.code, name: v.name, stale: v.published.stale });
+  }
+  return out;
+}
+__name(payStale, "payStale");
+var payMonthsAround = /* @__PURE__ */ __name((n) => { const t = workDay(Date.now()); const out = []; for (let i = 0; i < n; i++) { const d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 - i, 1)); out.push(d.toISOString().slice(0, 7)); } return out; }, "payMonthsAround");
+// Tell the manager (once per change) when something makes a published payslip out of date.
+async function payStaleAlert(env, settings, months, email) {
+  try {
+    settings = settings || await loadSettings(env, randomHex);
+    const list = await payStale(env, settings, [...new Set(months)].filter(isMonth));
+    for (const m of [...new Set(list.map((x) => x.month))]) {
+      const items = list.filter((x) => x.month === m);
+      const sig = JSON.stringify(items.map((x) => [x.code, x.stale.map((s) => [s.k, s.now])]));
+      const key = "paystale:" + m;
+      const prev = await env.DB.prepare("SELECT v FROM settings WHERE k = ?").bind(key).first();
+      if (prev && prev.v === sig) continue;
+      await saveSetting(env, key, sig);
+      const mn = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
+      const what = items.map((x) => `${x.name}: ${x.stale.map((s) => `${s.name} ${s.then} → ${s.now}`).join(", ")}`).join("; ");
+      await pushNotify(env, { admin: true }, { title: `${mn} payslips need updating`, body: `${what}. Open Prepare payroll and publish again.`, url: "/#payprep", tag: "paystale-" + m });
+      if (email) { try { await sendClinicMail(env, `${mn} payslips need updating`, [`Something changed after the ${mn} payslips were published (leave, roster, a clinic closure or attendance), so these figures no longer match:`, "", ...items.map((x) => `${x.name}: ${x.stale.map((s) => `${s.name} was ${s.then}, now ${s.now}`).join("; ")}`), "", "Open the staff app, Payslips > Prepare payroll, check the figures and publish again:", "https://staff.klinikalbaghdadi.com/#payprep"]); } catch (e) { } }
+      await audit(env, "admin", "slip gaji perlu dikemas kini", `${m}: ${what}`);
+    }
+    return list;
+  } catch (e) { console.error("pay stale", e && e.stack || e); return []; }
+}
+__name(payStaleAlert, "payStaleAlert");
 async function handlePayroll({ env, settings, path, method, body, url }) {
-  if (!payrollReady) { await env.DB.prepare(PAYROLL_SCHEMA).run(); payrollReady = true; }
+  await payrollEnsure(env);
   const rules = payRules(settings);
+  if (path === "stale" && method === "GET") return json({ stale: await payStale(env, settings, payMonthsAround(3)) });
   if (path === "prepare" && method === "GET") {
     const month = url.searchParams.get("month") || "";
     if (!isMonth(month)) return fail("Choose a month.");
@@ -136,6 +204,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       if (!id) continue;
       const input = { notes: clean(r.notes, 600) };
       for (const k of PR_IN_NUM) input[k] = prNum(r[k]);
+      if (r.basis && typeof r.basis === "object") { input.basis = {}; for (const k of PR_AUTO) input.basis[k] = prNum(r.basis[k]); }
       await env.DB.prepare("INSERT INTO pay_draft (month, staff_id, input, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(month, staff_id) DO UPDATE SET input = excluded.input, updated_at = excluded.updated_at").bind(body.month, id, JSON.stringify(input), now).run();
     }
     await audit(env, "admin", "simpan draf gaji", `${body.month}, ${rows.length} staff`);
@@ -146,6 +215,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
     const rows = Array.isArray(body.rows) ? body.rows.slice(0, 50) : [];
     const { results: staff } = await env.DB.prepare("SELECT id, code, name FROM staff").all();
     const now = Date.now(), done = [], skipped = [];
+    const fresh = await payrollMonth(env, settings, body.month);
     const newRules = { ...rules.staff };
     for (const r of rows) {
       const s = staff.find((v) => v.id === (parseInt(r.staff_id, 10) || 0));
@@ -162,6 +232,8 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       const data = payClean({ ...payCalc(rule, input), slip_no: body.month.replace("-", "") + "-" + s.code, notes: clean(r.notes, 600) });
       if (!(data.basic > 0)) { skipped.push(s.name); continue; }
       await env.DB.prepare("INSERT INTO payslip (staff_id, month, data, published_at) VALUES (?, ?, ?, ?) ON CONFLICT(staff_id, month) DO UPDATE SET data = excluded.data, published_at = excluded.published_at").bind(s.id, body.month, JSON.stringify(data), now).run();
+      const fs = fresh.staff.find((x) => x.staff_id === s.id);
+      if (fs) { const bs = {}; for (const k of PR_AUTO) bs[k] = fs.suggest[k]; await env.DB.prepare("UPDATE payslip SET basis = ? WHERE staff_id = ? AND month = ?").bind(JSON.stringify(bs), s.id, body.month).run(); }
       await env.DB.prepare("DELETE FROM pay_draft WHERE month = ? AND staff_id = ?").bind(body.month, s.id).run();
       done.push({ s, data });
     }

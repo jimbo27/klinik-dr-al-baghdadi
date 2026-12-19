@@ -169,5 +169,6 @@ async function nightlyBackup(env) {
   await audit(env, "admin", "backup malam dihantar", `${c.total} rows, ${Math.round(gz.byteLength / 1024)} KB`);
   try { await docMigrate(env, 50); } catch (e) { console.error("doc migrate", e && e.stack || e); }
   try { await privacyPurge(env, await loadSettings(env, randomHex), true); } catch (e) { console.error("privacy purge", e && e.stack || e); }
+  await payStaleAlert(env, null, payMonthsAround(3), true);
 }
 __name(nightlyBackup, "nightlyBackup");

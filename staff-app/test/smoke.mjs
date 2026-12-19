@@ -107,6 +107,16 @@ async function main() {
     const slip = await req("/api/pay/slip", { who: "s", body: { month, pin: "4826" } });
     ok(slip.data && Math.abs(slip.data.net - want) < 0.01, `payslip net is right (${wd} days, ${xh} h)`, { got: slip.data && slip.data.net, want });
     ok((await req("/api/pay/slip", { who: "s", body: { month, pin: "1111" } }))._status === 401, "payslip needs the right PIN");
+    // keeping payslips in step: a closure after publishing marks the payslip out of date until it's fixed
+    let wd0 = null; for (let i = 1; i <= 28; i++) { const d = month + "-" + String(i).padStart(2, "0"); if (![0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay())) { wd0 = d; break; } }
+    r = await req("/api/admin/roster/close", { who: "a", body: { day: wd0, reason: "sync test" } }); ok(r.ok, "close the clinic on " + wd0 + " after publishing", r);
+    let stl = await req("/api/admin/pay/stale", { who: "a" });
+    ok((stl.stale || []).some((x) => x.code === "T01" && x.month === month && x.stale.some((k) => k.k === "working_days" && k.now === wd - 1)), "payslip is flagged out of date (working days " + wd + " → " + (wd - 1) + ")", stl);
+    const p2 = await req("/api/admin/pay/prepare?month=" + month, { who: "a" }); const r2 = (p2.staff || []).find((s) => s.code === "T01");
+    ok(r2 && r2.suggest.working_days === wd - 1 && r2.published.stale.length, "prepare payroll shows the new figures and the warning", r2 && r2.published);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: r2.staff_id, ...r2.suggest }] } }); ok(r.ok, "publish again", r);
+    stl = await req("/api/admin/pay/stale", { who: "a" }); ok(!(stl.stale || []).some((x) => x.code === "T01"), "no longer out of date", stl);
+    await req("/api/admin/roster/reopen", { who: "a", body: { day: wd0 } });
   }
 
   console.log("Reports, backup, notifications");

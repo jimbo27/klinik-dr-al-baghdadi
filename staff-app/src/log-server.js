@@ -1,7 +1,7 @@
 // src/activity-log.js — one timeline of what staff and the manager did, for the manager
 var LOG_EN = {
   "log masuk": "Logged in", "log masuk (kod e-mel)": "Logged in with the code from their email", "log masuk (2 langkah)": "Logged in (2-step)",
-  "log keluar": "Logged out", "klinik ditutup": "Closed the clinic for a day", "klinik dibuka semula": "Reopened the clinic on a closed day", "baca notis privasi": "Read the privacy notice", "tetapan privasi": "Changed how long records are kept", "pembersihan data": "Old records deleted (retention rules)", "skrin kaunter disediakan": "Set up a reception screen", "skrin kaunter dibuang": "Turned off reception screens", "tukar jadual": "Changed a shift", "tukar jadual mingguan": "Changed a usual weekly shift", "dokumen dipindah ke R2": "Documents moved to file storage", "laporan bulanan dihantar": "Monthly report emailed", "simpan draf gaji": "Saved a payroll draft", "tetapan gaji": "Changed pay rules", "peringatan clock out": "Clock-out reminder sent (still clocked in at 10:30pm)", "kod log masuk dihantar": "Sign-in code emailed", "tukar PIN": "Changed their PIN",
+  "log keluar": "Logged out", "slip gaji perlu dikemas kini": "Payslips need updating (calendar changed after publishing)", "klinik ditutup": "Closed the clinic for a day", "klinik dibuka semula": "Reopened the clinic on a closed day", "baca notis privasi": "Read the privacy notice", "tetapan privasi": "Changed how long records are kept", "pembersihan data": "Old records deleted (retention rules)", "skrin kaunter disediakan": "Set up a reception screen", "skrin kaunter dibuang": "Turned off reception screens", "tukar jadual": "Changed a shift", "tukar jadual mingguan": "Changed a usual weekly shift", "dokumen dipindah ke R2": "Documents moved to file storage", "laporan bulanan dihantar": "Monthly report emailed", "simpan draf gaji": "Saved a payroll draft", "tetapan gaji": "Changed pay rules", "peringatan clock out": "Clock-out reminder sent (still clocked in at 10:30pm)", "kod log masuk dihantar": "Sign-in code emailed", "tukar PIN": "Changed their PIN",
   "buka slip gaji": "Opened a payslip", "minta batal cuti": "Asked to cancel approved leave", "batal permohonan cuti": "Cancelled a leave request",
   "kata laluan betul, kod dihantar": "Admin password correct, code emailed", "tukar tetapan": "Changed attendance settings",
   "tukar kata laluan admin": "Changed the admin password", "tolak batal cuti": "Kept leave (refused the cancellation)",
@@ -18,7 +18,7 @@ var LOG_KIND = {
   "tambah Wi-Fi klinik": "clock", "buang Wi-Fi klinik": "clock", "eksport CSV": "clock",
   "minta batal cuti": "leave", "batal permohonan cuti": "leave", "tolak batal cuti": "leave", "tetapan cuti": "leave", "lulus batal cuti": "leave",
   "kemas kini cuti staff": "leave", "buat asal keputusan cuti": "leave", "lulus cuti": "leave", "tolak cuti": "leave",
-  "buka slip gaji": "pay", "tetapan slip gaji": "pay", "simpan draf gaji": "pay", "laporan bulanan dihantar": "pay", "tetapan gaji": "pay", "terbit slip gaji": "pay", "tarik balik slip gaji": "pay"
+  "buka slip gaji": "pay", "tetapan slip gaji": "pay", "simpan draf gaji": "pay", "slip gaji perlu dikemas kini": "pay", "laporan bulanan dihantar": "pay", "tetapan gaji": "pay", "terbit slip gaji": "pay", "tarik balik slip gaji": "pay"
 };
 async function handleLogAdmin({ env, url }) {
   const q = url.searchParams;

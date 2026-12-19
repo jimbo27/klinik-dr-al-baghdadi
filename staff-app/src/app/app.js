@@ -237,6 +237,7 @@ function mgrBlock(){
   const t=S.today;
   let h=`<div class="sec"><h2 class="h2">${x('Kehadiran hari ini','Attendance today')}</h2><a class="lnk" href="#attendance">Open attendance</a></div>`;
   h+=t?`<div class="card"><div class="kpis"><div><b>${t.in}</b><span>${x('Bertugas','On duty')}</span></div><div><b>${t.out}</b><span>${x('Sudah keluar','Clocked out')}</span></div><div><b>${t.absent}</b><span>${x('Belum hadir','Not in')}</span></div><div><b>${t.late}</b><span>${x('Lewat','Late')}</span></div></div></div>`:`<div class="card"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`;
+  h+=staleBlock();
   h+=missBlock(3);
   h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
@@ -253,6 +254,11 @@ function flagRow(p){
   const d=new Date(p.ts+8*36e5),when=d.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'})+', '+hm(p.ts);
   const wifi=p.flags.some(f=>f.k==='wifi');
   return `<div class="fl"><span class="flic">${ic('flag',18)}</span><div class="t"><b>${esc(p.name)}</b><span class="mu">Clock ${esc(p.type)}, ${esc(when)}${p.dist!=null?', '+esc(p.dist)+' m from clinic':''}</span><ul>${p.flags.map(f=>`<li>${esc(flagWhy(f))}${f.k==='wifi'&&p.net?` <span class="mu">(${esc(p.net)})</span>`:''}</li>`).join('')}</ul><div class="act">${wifi?`<button class="btn" data-act="strust" data-id="${p.id}">It's the clinic Wi-Fi</button>`:''}<button class="btn p" data-act="sreview" data-id="${p.id}">Checked, it's fine</button></div></div></div>`;
+}
+async function loadStale(){const v=await call('/api/admin/pay/stale').catch(()=>null);S.stale=v&&v.stale||[];if(S.view==='home'||S.view==='payroll')draw(1)}
+function staleBlock(){
+  const st=S.stale||[];if(!st.length)return '';
+  return `<div class="sec"><h2 class="h2">Payslips to update</h2><a class="lnk" href="#payprep">Prepare payroll</a></div><div class="card stl"><p class="mu">Something changed after these were published (leave, roster, a closure or attendance), so they no longer match the calendar.</p>${st.map(x=>`<div class="mo"><div class="t"><b>${esc(tc(x.name))} · ${esc(monthName(x.month))}</b><span class="mu">${esc(x.stale.map(k=>`${k.name} ${k.then} → ${k.now}`).join(', '))}</span></div><button class="btn sm" data-act="stfix" data-m="${esc(x.month)}">Fix</button></div>`).join('')}</div>`;
 }
 function missRow(r){return `<div class="mo"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(fdw(r.day))} · clocked in ${esc(hm(r.in_ts))}, no clock-out</span></div><button class="btn sm" data-act="mofix" data-s="${r.staff_id}" data-d="${esc(r.day)}" data-i="${r.in_ts}">Add clock-out</button></div>`}
 function missBlock(max){
@@ -1048,6 +1054,10 @@ function vPayPrep(){
     const lab=String(v.label||'Extra').toLowerCase();
     h+=`<div class="card prc"><div class="sh m0"><h2 class="h18">${esc(tc(v.name))} <span class="mu">${esc(v.code)}</span></h2>${v.published?`<span class="st approved">Published</span>`:v.draft?`<span class="st pending">Draft saved</span>`:''}</div>
 ${!(+r.basic>0)?`<p class="note warnn">${ic('info',18)}<span>No basic salary set, so ${esc(tc(v.name).split(' ')[0])} is left out when you publish. Add it under Pay rules below.</span></p>`:v.guessed?`<p class="note">${ic('info',18)}<span>Pay rules were worked out from the latest payslip. Check them under Pay rules below, then save them.</span></p>`:''}
+${(v.published&&v.published.stale||[]).length?`<p class="note warnn">${ic('info',18)}<span><b>The published payslip is out of date:</b> ${esc(v.published.stale.map(k=>`${k.name} ${k.then} → ${k.now}`).join(', '))}. Check the figures below and publish again.</span></p>`:''}
+${(v.changes||[]).filter(c=>c.auto).length?`<p class="note">${ic('info',18)}<span>Updated from the calendar since your draft: ${esc(v.changes.filter(c=>c.auto).map(c=>`${c.name} ${c.from} → ${c.to}`).join(', '))}.</span></p>`:''}
+${(v.changes||[]).filter(c=>!c.auto).map(c=>`<p class="note warnn">${ic('info',18)}<span>You set ${esc(c.name)} to ${esc(c.yours)}; the calendar now says ${esc(c.now)}. <button class="lnk" data-act="prfix" data-id="${v.staff_id}" data-k="${c.k}" data-v="${esc(c.now)}">Use ${esc(c.now)}</button></span></p>`).join('')}
+${(a.absent||[]).length?`<p class="note warnn">${ic('info',18)}<span>Absent with no leave and no clock-in: ${esc(a.absent.map(fd).join(', '))}. Fix the attendance, or <button class="lnk" data-act="prfix" data-id="${v.staff_id}" data-k="unpaid_days" data-v="${esc((+i.unpaid_days||0)+a.absent.length)}">count ${a.absent.length} as unpaid</button>.</span></p>`:''}
 ${a.missed.length?`<p class="note warnn">${ic('info',18)}<span>${a.missed.length} missed clock-out${a.missed.length>1?'s':''} (${a.missed.map(fd).map(esc).join(', ')}). Those days count 0 hours until fixed in <a class="lnk" href="#attendance">Attendance</a>.</span></p>`:''}
 <div class="two">${prField(v,'working_days','Working days','Mon–Fri less public holidays','0.5')}${prField(v,'unpaid_days','Unpaid leave (days)',lv?'Approved leave: '+esc(lv):'No approved leave this month.','0.5')}</div>
 ${prField(v,'extra_hours',tc(lab)+' hours',`<span id="pk${v.staff_id}">${prK(v)}</span>${a.present?`Clock records: ${a.present} day${a.present>1?'s':''}, ${esc(a.hours)} h after breaks, of which <b>${esc(a.over)} h</b> beyond ${esc(v.hours.contract)} h a day${a.off_days?` (${a.off_days} day${a.off_days>1?'s':''} on rest days or holidays)`:''}. <button class="lnk" data-act="ppuse" data-id="${v.staff_id}" data-h="${esc(a.over)}">Use ${esc(a.over)} h</button>`:'No clock records this month.'}<br>Rate RM ${esc(rm(r.rate))} an hour.`,'0.25')}
@@ -1073,9 +1083,9 @@ document.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};
   if(ds.pp==='month'&&/^\d{4}-\d\d$/.test(t.value)){PP2.month=t.value;PP2.d=null;draw(1)}
 });
 document.addEventListener('change',e=>{const t=e.target,ds=t.dataset||{};if(ds.pr&&t.tagName==='SELECT'){const [c,k]=ds.pr.split('|');(PP2.rules[c]||(PP2.rules[c]={}))[k]=t.value}});
-const prRows=()=>PP2.d.staff.map(v=>({staff_id:v.staff_id,...PP2.inp[v.staff_id],rules:PP2.rules[v.code]}));
+const prRows=()=>PP2.d.staff.map(v=>({staff_id:v.staff_id,...PP2.inp[v.staff_id],rules:PP2.rules[v.code],basis:{working_days:v.suggest.working_days,unpaid_days:v.suggest.unpaid_days,extra_hours:v.suggest.extra_hours}}));
 async function ppSave(b){b.disabled=true;const v=await call('/api/admin/pay/draft',{month:PP2.month,rows:prRows()}).catch(()=>({error:'No connection.'}));b.disabled=false;flash(v.error||'Draft saved. Nothing has been sent to staff.')}
-async function ppPub(b){b.disabled=true;const v=await call('/api/admin/pay/publish',{month:PP2.month,rows:prRows()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published>1?'s':''}. Net total RM ${rm(v.total_net)}.`+(v.skipped&&v.skipped.length?` Left out (no basic salary): ${v.skipped.map(tc).join(', ')}.`:''));PADM.state=null;PP2.d=null;location.hash='#payroll'}
+async function ppPub(b){b.disabled=true;const v=await call('/api/admin/pay/publish',{month:PP2.month,rows:prRows()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published>1?'s':''}. Net total RM ${rm(v.total_net)}.`+(v.skipped&&v.skipped.length?` Left out (no basic salary): ${v.skipped.map(tc).join(', ')}.`:''));PADM.state=null;PP2.d=null;S.stale=null;loadStale();location.hash='#payroll'}
 async function ppRules(b){const st={};for(const v of PP2.d.staff)st[v.code]=PP2.rules[v.code];b.disabled=true;const v=await call('/api/admin/pay/rules',{...PP2.rg,staff:st}).catch(()=>({error:'No connection.'}));b.disabled=false;$('rrM').className=v.error?'msg':'okmsg';$('rrM').textContent=v.error||'Pay rules saved.';if(!v.error){PP2.d=null;draw(1)}}
 
 /* ---------- report ---------- */
@@ -1229,7 +1239,7 @@ async function load(force){
   if(st._status===200&&!st.error){S.me=st.me.id;S.code=st.me.code;S.cfg=st.cfg;S.profile=st.profile;S.phw=st.phw||[];S.myReq=st.mine;S.docs=st.docs;S.team=st.team;S.staff=st.staff}
   else{S.me=null;S.myReq=[];S.docs=[];S.team=[];S.att=null}
   if(S.admin){S.staff=ad.staff;S.cfg=ad.cfg;S.all=ad.reqs;S.profiles=ad.profiles;S.phwAll=ad.phw||{};S.adocs=ad.docs;if(S.me)S.profile=S.profiles[S.me]||S.profile;
-    loadSec();call('/api/admin/today?day='+TODAY).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
+    loadSec();loadStale();call('/api/admin/today?day='+TODAY).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
   else{S.all=[];S.profiles={};S.adocs=[]}
   if(!S.me&&!S.admin){S.loaded=false;showLogin();return}
   $('login').hidden=true;$('view').hidden=false;$('nav').hidden=false;
@@ -1331,6 +1341,8 @@ document.addEventListener('click',e=>{
     case 'roweek':RO.from=add(RO.from||TODAY,+d.n);RO.d=null;draw(1);loadRoster();break;
     case 'roed':roEdit(+d.s,d.d);break;
     case 'roclose':roCloseSheet();break;
+    case 'stfix':PP2.month=d.m;PP2.d=null;location.hash='#payprep';break;
+    case 'prfix':{const id=+d.id,v=PP2.d.staff.find(x=>x.staff_id===id),i=PP2.inp[id];i[d.k]=+d.v;const f=$('pi'+id+d.k);if(f)f.value=d.v;if(d.k!=='extra_hours'&&(PP2.rules[v.code]||{}).extra!=='clock'){i.extra_hours=r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const g=$('pi'+id+'extra_hours');if(g)g.value=i.extra_hours}prRefresh(id);b.closest('.note').remove();break}
     case 'rcpick':$('rcD').value=d.d;break;
     case 'rcgo':armed(b,'Tap again to close and tell staff',()=>roClose(b));break;
     case 'roopen':armed(b,'Tap again to open',()=>call('/api/admin/roster/reopen',{day:d.d}).then(v=>{if(v.error)return flash(v.error);flash('The clinic is open that day. Staff have been told.');RO.d=null;loadRoster();load(true)}));break;

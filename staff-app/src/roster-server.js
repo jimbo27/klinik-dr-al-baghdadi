@@ -104,6 +104,7 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
       hols.sort((a, b) => a.date.localeCompare(b.date));
       await saveSetting(env, "leave_cfg", JSON.stringify({ ...lc, holidays: hols }));
       await audit(env, "admin", "klinik ditutup", `${day}${reason ? " (" + reason + ")" : ""}`);
+    await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
       if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: day === today ? "The clinic is closed today" : `The clinic is closed on ${nice}`, body: `${reason ? reason + ". " : ""}You don't need to come in, and it doesn't use your leave.`, url: "/#calendar", tag: "closed-" + day });
       return json({ ok: true });
     }
@@ -111,6 +112,7 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
     hols.splice(at, 1);
     await saveSetting(env, "leave_cfg", JSON.stringify({ ...lc, holidays: hols }));
     await audit(env, "admin", "klinik dibuka semula", day);
+    await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
     if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: `The clinic is open on ${nice} after all`, body: "Your usual shift applies. Check your shifts in the app.", url: "/#home", tag: "closed-" + day });
     return json({ ok: true });
   }
@@ -134,16 +136,19 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
       await env.DB.prepare("DELETE FROM roster WHERE staff_id = ? AND day >= ? AND CAST(strftime('%w', day) AS INTEGER) = ?").bind(sid, day, dowOf(day)).run();
       const dn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dowOf(day)];
       await audit(env, "admin", "tukar jadual mingguan", `${s.code} ${dn}: ${off ? "cuti rehat" : start + "-" + end}, mulai ${day}`);
+    await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
       return json({ ok: true });
     }
     if (body.mode === "reset") {
       await env.DB.prepare("DELETE FROM roster WHERE staff_id = ? AND day = ?").bind(sid, day).run();
       await audit(env, "admin", "tukar jadual", `${s.code} ${day}: ikut jadual biasa`);
+    await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
       return json({ ok: true });
     }
     await env.DB.prepare("INSERT INTO roster (staff_id, day, start, end_t, off, note, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(staff_id, day) DO UPDATE SET start = excluded.start, end_t = excluded.end_t, off = excluded.off, note = excluded.note, updated_at = excluded.updated_at")
       .bind(sid, day, off ? null : start, off ? null : end, off ? 1 : 0, note, now).run();
     await audit(env, "admin", "tukar jadual", `${s.code} ${day}: ${off ? "tidak bertugas" : start + "-" + end}${note ? " (" + note + ")" : ""}`);
+    await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
     if (day >= workDay(now) && day <= addDays(workDay(now), 14)) {
       await pushNotify(env, { staff: sid }, { title: "Your shift changed", body: `${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "short" })}: ${off ? "day off" : start + " to " + end}${note ? " (" + note + ")" : ""}.`, url: "/#home", tag: "roster-" + day });
     }
