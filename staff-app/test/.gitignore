@@ -2,3 +2,5 @@ worker.test.js
 .state/
 dev.log
 .wrangler/
+.restore/
+restore.log

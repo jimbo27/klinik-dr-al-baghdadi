@@ -61,6 +61,21 @@ async function handleOpsAdmin({ request, env, settings, path, method, body, ip }
     await audit(env, "admin", "log keluar semua peranti staff", `${s.code} ${s.name}`);
     return json({ ok: true });
   }
+  if (path === "errors" && method === "GET") return json({ errors: await recentErrors(env, 7 * 864e5) });
+  if (path === "backup-status" && method === "GET") {
+    const v = parseJson(settings.backup_last || "null", null);
+    let r2 = [];
+    if (env.DOCS) { try { r2 = (await env.DOCS.list({ prefix: "backups/", limit: 100 })).objects.map((x) => ({ key: x.key.slice(8), kb: Math.round(x.size / 1024) })).sort((a, b) => b.key.localeCompare(a.key)); } catch (e) { } }
+    return json({ last: v, r2, connected: !!env.DOCS, errors7: (await recentErrors(env, 7 * 864e5)).length });
+  }
+  if (path.startsWith("backup-file/") && method === "GET") {
+    const name = path.slice("backup-file/".length);
+    if (!env.DOCS || !/^klinik-staff-backup-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(name)) return fail("Not found", 404);
+    const obj = await env.DOCS.get("backups/" + name);
+    if (!obj) return fail("Not found", 404);
+    await audit(env, "admin", "muat turun backup", name);
+    return new Response(obj.body, { headers: { "Content-Type": "application/gzip", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" } });
+  }
   if (path === "docs" && method === "GET") {
     await docsEnsure(env);
     const r = await env.DB.prepare("SELECT SUM(CASE WHEN r2 IS NULL THEN 1 ELSE 0 END) AS db, SUM(CASE WHEN r2 IS NULL THEN 0 ELSE 1 END) AS r2, COALESCE(SUM(size), 0) AS bytes FROM leave_doc").first();
@@ -88,7 +103,7 @@ async function handleOpsStaff({ env, settings, staff, ip }) {
   return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, fresh) });
 }
 __name(handleOpsStaff, "handleOpsStaff");
-var SECRET_SETTINGS = ["session_key", "reset_hash", "reset_exp", "mfa_hash", "mfa_exp", "mfa_tries", "admin_devices", "vapid_jwk", "kiosk_key"];
+var SECRET_SETTINGS = ["session_key", "reset_hash", "reset_exp", "mfa_hash", "mfa_exp", "mfa_tries", "admin_devices", "vapid_jwk", "kiosk_key", "admin_hash", "admin_salt", "admin_pep"];
 function b64OfBytes(v) {
   const u = v instanceof ArrayBuffer ? new Uint8Array(v) : v instanceof Uint8Array ? v : Uint8Array.from(v);
   let s = "";
@@ -98,14 +113,20 @@ function b64OfBytes(v) {
 __name(b64OfBytes, "b64OfBytes");
 async function backupData(env, opt) {
   const { results: tabs } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT IN ('attempts', 'push_sub', 'staff_otp') ORDER BY name").all();
-  const out = { app: "staff.klinikalbaghdadi.com", made_at: new Date().toISOString(), note: "Staff PIN hashes and sign-in secrets are left out. After a restore, reset each staff PIN.", tables: {}, counts: { total: 0 } };
+  const out = { app: "staff.klinikalbaghdadi.com", format: 2, made_at: new Date().toISOString(), note: "Staff PIN hashes, the manager password and sign-in secrets are left out. After a restore, reset each staff PIN and use Forgot password for the manager. Documents kept in file storage (R2) are listed by their r2 key; their files stay in the R2 bucket.", schema: [], tables: {}, counts: { total: 0 } };
+  const { results: sch } = await env.DB.prepare("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND (type = 'table' OR type = 'index') ORDER BY type DESC, name").all();
+  out.schema = sch.filter((x) => !["attempts", "push_sub", "staff_otp"].includes(x.name)).map((x) => x.sql);
   for (const { name } of tabs) {
     let sql = `SELECT * FROM "${name}"`;
-    if (name === "leave_doc" && opt.docs === "recent") sql += ` WHERE created_at > ${Date.now() - 26 * HOUR}`;
     const { results } = await env.DB.prepare(sql).all();
     if (name === "leave_doc") {
       await docsEnsure(env);
-      for (const r of results) if (r.r2 && !r.data) r.data = await docBytes(env, r);
+      // nightly: every document is listed; files still in the database are included if added in the last day,
+      // files in R2 stay there. Manual download ("all"): every file is included.
+      for (const r of results) {
+        if (opt.docs === "all") { if (r.r2 && !r.data) r.data = await docBytes(env, r); }
+        else if (r.r2 || r.created_at < Date.now() - 26 * HOUR) r.data = null;
+      }
     }
     const rows = results.map((r) => {
       const o = {};
@@ -128,47 +149,63 @@ async function gzipText(s) {
 }
 __name(gzipText, "gzipText");
 async function nightlyBackup(env) {
-  if (!env.MAIL || !env.RESET_TO) return;
-  const data = await backupData(env, { docs: "recent" });
+  const steps = [];
+  try { await docMigrate(env, 50); } catch (e) { console.error("doc migrate", e && e.stack || e); }
+  const data = await backupData(env, { docs: "nightly" });
   const gz = await gzipText(JSON.stringify(data));
   const day = calendarDay(Date.now());
-  const b64 = b64OfBytes(gz).replace(/.{1,76}/g, "$&\r\n");
-  const bound = "b" + randomHex(12);
-  const from = "noreply@klinikalbaghdadi.com";
+  const fname = `klinik-staff-backup-${day}.json.gz`;
   const c = data.counts;
-  const raw = [
-    `From: Staff Klinik Dr. Al Baghdadi <${from}>`,
-    `To: <${env.RESET_TO}>`,
-    `Subject: Staff app backup ${day}`,
-    `Date: ${mailDate(Date.now())}`,
-    `Message-ID: <${randomHex(12)}@klinikalbaghdadi.com>`,
-    "MIME-Version: 1.0",
-    `Content-Type: multipart/mixed; boundary="${bound}"`,
-    "",
-    `--${bound}`,
-    "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: 8bit",
-    "",
-    `Nightly backup of the staff app (staff.klinikalbaghdadi.com), ${day}.`,
-    "",
-    `Staff: ${c.staff || 0}   Clock records: ${c.punches || 0}   Leave requests: ${c.leave_req || 0}   Payslips: ${c.payslip || 0}   Log entries: ${c.audit || 0}`,
-    `Documents attached in this email: ${c.leave_doc || 0} (uploaded in the last day; earlier ones are in earlier emails).`,
-    "",
-    "Keep these emails. The attachment holds salaries and IC numbers, so don't forward it.",
-    "",
-    `--${bound}`,
-    `Content-Type: application/gzip; name="klinik-staff-backup-${day}.json.gz"`,
-    `Content-Disposition: attachment; filename="klinik-staff-backup-${day}.json.gz"`,
-    "Content-Transfer-Encoding: base64",
-    "",
-    b64,
-    `--${bound}--`,
-    ""
-  ].join("\r\n");
-  await env.MAIL.send(new EmailMessage(from, env.RESET_TO, raw));
-  await audit(env, "admin", "backup malam dihantar", `${c.total} rows, ${Math.round(gz.byteLength / 1024)} KB`);
-  try { await docMigrate(env, 50); } catch (e) { console.error("doc migrate", e && e.stack || e); }
+  let r2ok = false, kept = 0;
+  if (env.DOCS) {
+    try {
+      await env.DOCS.put("backups/" + fname, gz, { httpMetadata: { contentType: "application/gzip" } });
+      r2ok = !!await env.DOCS.head("backups/" + fname);
+      // keep the last 30 nightly backups in file storage
+      const list = await env.DOCS.list({ prefix: "backups/", limit: 1000 });
+      const keys = list.objects.map((x) => x.key).sort();
+      for (const k of keys.slice(0, Math.max(0, keys.length - 30))) await env.DOCS.delete(k);
+      kept = Math.min(keys.length, 30);
+    } catch (e) { console.error("r2 backup", e && e.stack || e); }
+  }
+  let mailed = false;
+  if (env.MAIL && env.RESET_TO) {
+    const attach = gz.byteLength < 15 * 1048576;
+    const b64 = attach ? b64OfBytes(gz).replace(/.{1,76}/g, "$&\r\n") : "";
+    const bound = "b" + randomHex(12);
+    const from = "noreply@klinikalbaghdadi.com";
+    const raw = [
+      `From: Staff Klinik Dr. Al Baghdadi <${from}>`,
+      `To: <${env.RESET_TO}>`,
+      `Subject: Staff app backup ${day}`,
+      `Date: ${mailDate(Date.now())}`,
+      `Message-ID: <${randomHex(12)}@klinikalbaghdadi.com>`,
+      "MIME-Version: 1.0",
+      `Content-Type: multipart/mixed; boundary="${bound}"`,
+      "",
+      `--${bound}`,
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: 8bit",
+      "",
+      `Nightly backup of the staff app (staff.klinikalbaghdadi.com), ${day}.`,
+      "",
+      `Staff: ${c.staff || 0}   Clock records: ${c.punches || 0}   Leave requests: ${c.leave_req || 0}   Payslips: ${c.payslip || 0}   Documents: ${c.leave_doc || 0}   Log entries: ${c.audit || 0}`,
+      r2ok ? `Also saved in Cloudflare file storage (R2), which keeps the last ${kept} nights. MC slips and other documents are kept there as files.` : "File storage (R2) isn't connected, so this email is the only copy.",
+      attach ? "" : "The backup is too big to attach; it's in file storage.",
+      "",
+      "Keep these emails. The attachment holds salaries and IC numbers, so don't forward it.",
+      "",
+      ...(attach ? [`--${bound}`, `Content-Type: application/gzip; name="${fname}"`, `Content-Disposition: attachment; filename="${fname}"`, "Content-Transfer-Encoding: base64", "", b64] : []),
+      `--${bound}--`,
+      ""
+    ].join("\r\n");
+    try { await env.MAIL.send(new EmailMessage(from, env.RESET_TO, raw)); mailed = true; } catch (e) { console.error("backup mail", e && e.stack || e); }
+  }
+  const kb = Math.round(gz.byteLength / 1024);
+  await saveSetting(env, "backup_last", JSON.stringify({ at: Date.now(), kb, rows: c.total, r2: r2ok, mailed, kept }));
+  await audit(env, "admin", "backup malam dihantar", `${c.total} rows, ${kb} KB${r2ok ? ", R2" : ""}${mailed ? ", e-mel" : ""}`);
   try { await privacyPurge(env, await loadSettings(env, randomHex), true); } catch (e) { console.error("privacy purge", e && e.stack || e); }
   await payStaleAlert(env, null, payMonthsAround(3), true);
+  await errorDigest(env);
 }
 __name(nightlyBackup, "nightlyBackup");

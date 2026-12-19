@@ -11,6 +11,11 @@ binding = "DB"
 database_name = "kehadiran"
 database_id = "2786f00e-7531-4ce2-9aff-6130d3689289"
 
+# MC slips and other documents, and nightly backups (backups/)
+[[r2_buckets]]
+binding = "DOCS"
+bucket_name = "klinik-staff-docs"
+
 [[send_email]]
 name = "MAIL"
 destination_address = "dr.albaghdadigroup@gmail.com"
@@ -24,3 +29,7 @@ RESET_TO = "dr.albaghdadigroup@gmail.com"
 # 3:17am Malaysia time: nightly backup email. 10:30pm: still-clocked-in reminder. 9:07am on the 1st: monthly staff report
 [triggers]
 crons = ["17 19 * * *", "30 14 * * *", "7 1 1 * *"]
+
+# Workers Logs: server logs kept by Cloudflare for troubleshooting
+[observability]
+enabled = true

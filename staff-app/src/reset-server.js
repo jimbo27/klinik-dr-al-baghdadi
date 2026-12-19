@@ -64,8 +64,7 @@ async function handleAdminReset({ env, settings, path, method, body, ip, url }) 
     const ver = String((parseInt(settings.admin_ver || "1", 10) || 1) + 1);
     await saveSetting(env, "reset_exp", "0");
     await saveSetting(env, "reset_hash", "");
-    await saveSetting(env, "admin_hash", await hashSecret(password, salt));
-    await saveSetting(env, "admin_salt", salt);
+    await adminStore(env, password);
     await saveSetting(env, "admin_ver", ver);
     await clearAttempts(env, "aip:" + ip, "admin");
     await audit(env, "admin", "reset kata laluan admin (emel)", "IP " + ip);

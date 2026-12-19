@@ -37,6 +37,8 @@ const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 let SKEW=0;
 const myNow=()=>new Date(Date.now()+SKEW+8*36e5+new Date().getTimezoneOffset()*6e4);
 let TODAY=ymd(myNow()),YEAR=+TODAY.slice(0,4);
+// the clinic's work day: clock-ins before 5am belong to the previous day's shift
+const WDAY=()=>ymd(new Date(myNow().getTime()-5*36e5));
 const fdw=s=>okd(s)?pd(s).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
 const fdl=s=>okd(s)?pd(s).toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
 const fdy=s=>okd(s)?pd(s).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'}):'';
@@ -193,6 +195,7 @@ ${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.d
   h+=privAsk();
   if(S.admin)h+=mgrBlock();
   if(S.me)h+=`<div class="sec"><h2 class="h2">Leave left in ${YEAR}</h2><a class="lnk" href="#me">Details</a></div><div class="ledger">${balCards()}</div>`;
+  if(S.me&&TODAY.slice(5,7)==='12'){const al=avail(S.me,usage(S.myReq),'annual');if(al>0)h+=`<p class="note">${ic('info',18)}<span>You have <b>${esc(nf(al))} ${al==1?'day':'days'}</b> of annual leave left. Unused leave doesn't carry forward to ${YEAR+1}, so apply before 31 December if you want to use it.</span></p>`}
   return h+holCard();
 }
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -237,6 +240,8 @@ function mgrBlock(){
   const t=S.today;
   let h=`<div class="sec"><h2 class="h2">${x('Kehadiran hari ini','Attendance today')}</h2><a class="lnk" href="#attendance">Open attendance</a></div>`;
   h+=t?`<div class="card"><div class="kpis"><div><b>${t.in}</b><span>${x('Bertugas','On duty')}</span></div><div><b>${t.out}</b><span>${x('Sudah keluar','Clocked out')}</span></div><div><b>${t.absent}</b><span>${x('Belum hadir','Not in')}</span></div><div><b>${t.late}</b><span>${x('Lewat','Late')}</span></div></div></div>`:`<div class="card"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`;
+  h+=bkWarn();
+  h+=clashBlock();
   h+=staleBlock();
   h+=missBlock(3);
   h+=flagBlock();
@@ -256,6 +261,18 @@ function flagRow(p){
   return `<div class="fl"><span class="flic">${ic('flag',18)}</span><div class="t"><b>${esc(p.name)}</b><span class="mu">Clock ${esc(p.type)}, ${esc(when)}${p.dist!=null?', '+esc(p.dist)+' m from clinic':''}</span><ul>${p.flags.map(f=>`<li>${esc(flagWhy(f))}${f.k==='wifi'&&p.net?` <span class="mu">(${esc(p.net)})</span>`:''}</li>`).join('')}</ul><div class="act">${wifi?`<button class="btn" data-act="strust" data-id="${p.id}">It's the clinic Wi-Fi</button>`:''}<button class="btn p" data-act="sreview" data-id="${p.id}">Checked, it's fine</button></div></div></div>`;
 }
 async function loadStale(){const v=await call('/api/admin/pay/stale').catch(()=>null);S.stale=v&&v.stale||[];if(S.view==='home'||S.view==='payroll')draw(1)}
+function clashBlock(){
+  const c=S.sec&&S.sec.clash||[];if(!c.length)return '';
+  return `<div class="sec"><h2 class="h2">Worked on a leave day (${c.length})</h2></div><div class="card"><p class="mu">These staff clocked in on a day of approved leave, so the day is still being taken from their leave balance.</p>${c.map(x=>`<div class="mo"><div class="t"><b>${esc(tc(x.name))}</b><span class="mu">${esc(fdw(x.day))} · ${esc(x.type_name)}</span></div><button class="btn sm" data-act="lvdrop" data-id="${esc(x.id)}" data-d="${esc(x.day)}">Give the day back</button></div>`).join('')}</div>`;
+}
+function bkLine(k){
+  if(!k)return '';const l=k.last;
+  if(!l)return `<p class="note">${ic('info',18)}<span>No nightly backup has run yet. The first one runs at about 3am.</span></p>`;
+  const age=(Date.now()-l.at)/36e5,ok=age<36;
+  return `<p class="${ok?'nw nwok':'note warnn'}">${ic(ok?'chk':'info',16)}<span>Last backup ${esc(fts(l.at))} at ${esc(hm(l.at))}: ${esc(l.kb)} KB${l.r2?', saved to file storage':''}${l.mailed?', emailed':''}.${ok?'':' That is more than a day ago. Something may be wrong.'}</span></p>`;
+}
+async function loadBk(){const v=await call('/api/admin/ops/backup-status').catch(()=>null);S.bk=v&&!v.error?v:null;if(S.view==='home')draw(1)}
+function bkWarn(){const l=S.bk&&S.bk.last;if(!l||(Date.now()-l.at)/36e5<36)return '';return `<div class="card">${bkLine(S.bk)}<div class="btns mb0"><a class="lnk" href="#csettings">Clinic settings</a></div></div>`}
 function staleBlock(){
   const st=S.stale||[];if(!st.length)return '';
   return `<div class="sec"><h2 class="h2">Payslips to update</h2><a class="lnk" href="#payprep">Prepare payroll</a></div><div class="card stl"><p class="mu">Something changed after these were published (leave, roster, a closure or attendance), so they no longer match the calendar.</p>${st.map(x=>`<div class="mo"><div class="t"><b>${esc(tc(x.name))} · ${esc(monthName(x.month))}</b><span class="mu">${esc(x.stale.map(k=>`${k.name} ${k.then} → ${k.now}`).join(', '))}</span></div><button class="btn sm" data-act="stfix" data-m="${esc(x.month)}">Fix</button></div>`).join('')}</div>`;
@@ -675,7 +692,7 @@ function pushAsk(){
 function armed(b,label,fn){if(b.dataset.armed){delete b.dataset.armed;fn();return}const t=b.textContent;b.dataset.armed='1';b.textContent=label;setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=t}},4e3)}
 let AT={day:'',today:null,from:'',to:'',who:'',recs:null,busy:false};
 async function loadAtt2(){
-  if(!AT.day)AT.day=TODAY;if(!AT.to){AT.to=TODAY;AT.from=add(TODAY,-6)}
+  if(!AT.day)AT.day=WDAY();if(!AT.to){AT.to=WDAY();AT.from=add(WDAY(),-6)}
   const [t,r]=await Promise.all([call('/api/admin/today?day='+AT.day).catch(()=>null),call('/api/admin/punches?from='+AT.from+'&to='+AT.to+'&staff='+(AT.who||'')).catch(()=>null)]);
   AT.today=t&&!t.error?t:{rows:[],error:(t&&t.error)||'Couldn\'t load.'};AT.recs=r&&!r.error?r.rows:[];if(S.view==='attendance')draw(1);
 }
@@ -684,9 +701,9 @@ function vAtt(){
   if(!S.admin)return mgrOnly('Attendance');
   if(!S.sec)loadSec();
   if(!AT.today){loadAtt2();return `<h1 class="h1">Attendance</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
-  const t=AT.today,isT=AT.day===TODAY;
+  const t=AT.today,isT=AT.day===WDAY();
   const st=r=>r.status==='in'?(r.live?'On duty':'Clocked in'):r.status==='out'?'Clocked out':r.status==='leave'?'On leave':r.status==='off'?(r.shift&&r.shift.src==='holiday'?'Public holiday':'Day off'):'Not in';
-  return `<h1 class="h1">Attendance</h1><div class="ctb mt16"><button class="ib" data-act="aday" data-d="${add(AT.day,-1)}" aria-label="Previous day">${ic('l')}</button><h2>${esc(isT?'Today, ':'')}${esc(fdw(AT.day))}</h2><button class="ib" data-act="aday" data-d="${add(AT.day,1)}" aria-label="Next day" ${AT.day>=TODAY?'disabled':''}>${ic('r')}</button></div>
+  return `<h1 class="h1">Attendance</h1><div class="ctb mt16"><button class="ib" data-act="aday" data-d="${add(AT.day,-1)}" aria-label="Previous day">${ic('l')}</button><h2>${esc(isT?'Today, ':'')}${esc(fdw(AT.day))}</h2><button class="ib" data-act="aday" data-d="${add(AT.day,1)}" aria-label="Next day" ${AT.day>=WDAY()?'disabled':''}>${ic('r')}</button></div>
 <div class="card">${(t.rows||[]).map(r=>{const fl=[...(r.flags||[])].filter((v,i,a)=>a.indexOf(v)===i&&!(v==='peranti'&&a.includes('phone')));return `<div class="ar"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(r.code)}${r.shift_start?' · shift '+esc(r.shift_start):''}</span></div><div class="av"><span class="st ${r.status==='in'?'approved':r.status==='out'||r.status==='off'||r.status==='leave'?'cancelled':'pending'}">${st(r)}</span><span>In <b>${r.firstIn?esc(hm(r.firstIn)):'—'}</b></span><span>Out <b>${r.open?'—':r.lastOut?esc(hm(r.lastOut)):'—'}</b></span><span>${r.firstIn?esc(hrs(r.ms+(r.open&&r.live?Math.max(0,(t.now||Date.now())-r.openSince):0))):''}</span>${r.late>0?`<em class="lt">Late ${esc(r.late)} min</em>`:''}${r.open&&!r.live?'<em class="lt">No clock-out</em>':''}${fl.map(f=>`<em class="${f==='manual'?'mn':'lt'}">${esc(FLN[f]||f)}</em>`).join('')}</div></div>`}).join('')||'<p class="empty">No active staff.</p>'}</div>
 ${missBlock(0)}<div class="sec"><h2 class="h2">Clock records</h2><button class="lnk" data-act="aman">+ Manual record</button></div>
 <div class="card"><div class="two"><div><label class="lbl f" for="atF">From</label><input class="fi" type="date" id="atF" data-at="from" value="${esc(AT.from)}"></div><div><label class="lbl f" for="atT">To</label><input class="fi" type="date" id="atT" data-at="to" value="${esc(AT.to)}"></div></div>
@@ -748,7 +765,7 @@ async function pinSave(id,b){b.disabled=true;const v=await call('/api/admin/staf
 
 /* ---------- clinic settings (manager) ---------- */
 let CS={set:null,dev:null,msg:''};
-async function loadCs(){const [a,b,c,p]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null),call('/api/admin/ops/docs').catch(()=>null),call('/api/admin/privacy/state').catch(()=>null)]);CS.priv=p&&!p.error?p:null;CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];CS.docs=c&&!c.error?c:null;if(S.view==='csettings')draw(1)}
+async function loadCs(){const [a,b,c,p,k]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null),call('/api/admin/ops/docs').catch(()=>null),call('/api/admin/privacy/state').catch(()=>null),call('/api/admin/ops/backup-status').catch(()=>null)]);CS.bk=k&&!k.error?k:null;CS.priv=p&&!p.error?p:null;CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];CS.docs=c&&!c.error?c:null;if(S.view==='csettings')draw(1)}
 function vClinicSet(){
   if(!S.admin)return mgrOnly('Clinic settings');
   if(!CS.set){loadCs();return `<h1 class="h1">Clinic settings</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
@@ -765,7 +782,7 @@ function vClinicSet(){
 <div class="card"><h2 class="h18">Devices signed in as manager</h2><p class="mu">You get an email whenever a new device signs in.</p>${(CS.dev||[]).slice().reverse().map(d=>`<div class="hol"><b>${esc(ua(d.ua))}${d.me?' <span class="st approved">This device</span>':''}</b><span>Last used ${esc(fts(d.last))}</span></div>`).join('')||'<p class="empty">No devices recorded yet.</p>'}<div class="btns mb0"><button class="btn" data-act="call">Log out all other devices</button></div></div>
 ${CS.docs?`<div class="card"><h2 class="h18">Document storage</h2><p class="mu">${CS.docs.in_db+CS.docs.in_r2} staff documents, ${esc((CS.docs.bytes/1048576).toFixed(1))} MB. ${CS.docs.connected?`File storage (R2) is connected: new uploads go there and can be up to 8 MB. ${CS.docs.in_db?`${CS.docs.in_db} older document${CS.docs.in_db>1?'s are':' is'} still in the database and will move tonight.`:'All documents are in file storage.'}`:'Documents are kept in the database, up to 1.5 MB each. Connect Cloudflare file storage (R2) to store them separately and allow larger files.'}</p>${CS.docs.connected&&CS.docs.in_db?`<div class="btns mb0"><button class="btn" data-act="cdocs">Move them now</button></div>`:''}</div>`:''}
 ${CS.priv?privCard():''}
-<div class="card"><h2 class="h18">Backups</h2><p class="mu">Every night at about 3am, a backup of all staff, attendance, leave, payslips and the activity log is emailed to dr.albaghdadigroup@gmail.com, with that day's new documents. Keep those emails. They contain salaries and IC numbers, so don't forward them.</p><div class="btns mb0"><button class="btn" data-act="cbak">${ic('dl',18)}Download a full backup now</button></div></div>`;
+<div class="card"><h2 class="h18">Backups and app health</h2>${bkLine(CS.bk)}${CS.bk?(CS.bk.errors7?`<p class="note warnn">${ic('info',18)}<span>${CS.bk.errors7} server error${CS.bk.errors7>1?'s':''} in the last 7 days. The details were emailed to the clinic Gmail.</span></p>`:`<p class="nw nwok">${ic('chk',16)}No server errors in the last 7 days.</p>`):''}<p class="mu">Every night at about 3am, everything (staff, attendance, leave, payslips, roster, the activity log and the list of documents) is saved to Cloudflare file storage, which keeps the last 30 nights, and emailed to dr.albaghdadigroup@gmail.com. MC slips and other documents are kept in file storage as files. The backups contain salaries and IC numbers, so don't forward them.</p>${CS.bk&&CS.bk.r2&&CS.bk.r2.length?`<details class="bkl"><summary>Backups in file storage (${CS.bk.r2.length})</summary>${CS.bk.r2.map(f=>`<div class="mo"><div class="t"><b>${esc(f.key.replace('klinik-staff-backup-','').replace('.json.gz',''))}</b><span class="mu">${esc(f.kb)} KB</span></div><a class="btn sm" href="/api/admin/ops/backup-file/${esc(f.key)}">Download</a></div>`).join('')}</details>`:''}<div class="btns mb0"><button class="btn" data-act="cbak">${ic('dl',18)}Download a full backup now</button></div></div>`;
 }
 const PVK={documents:'documents',leave:'leave requests',clock:'clock records',payslips:'payslips',roster:'roster changes',drafts:'payroll drafts',log:'activity log entries',locations:'clock-in locations'};
 function privCard(){
@@ -1057,6 +1074,7 @@ ${!(+r.basic>0)?`<p class="note warnn">${ic('info',18)}<span>No basic salary set
 ${(v.published&&v.published.stale||[]).length?`<p class="note warnn">${ic('info',18)}<span><b>The published payslip is out of date:</b> ${esc(v.published.stale.map(k=>`${k.name} ${k.then} → ${k.now}`).join(', '))}. Check the figures below and publish again.</span></p>`:''}
 ${(v.changes||[]).filter(c=>c.auto).length?`<p class="note">${ic('info',18)}<span>Updated from the calendar since your draft: ${esc(v.changes.filter(c=>c.auto).map(c=>`${c.name} ${c.from} → ${c.to}`).join(', '))}.</span></p>`:''}
 ${(v.changes||[]).filter(c=>!c.auto).map(c=>`<p class="note warnn">${ic('info',18)}<span>You set ${esc(c.name)} to ${esc(c.yours)}; the calendar now says ${esc(c.now)}. <button class="lnk" data-act="prfix" data-id="${v.staff_id}" data-k="${c.k}" data-v="${esc(c.now)}">Use ${esc(c.now)}</button></span></p>`).join('')}
+${(a.worked_leave||[]).length?`<p class="note warnn">${ic('info',18)}<span>Clocked in on approved leave: ${esc(a.worked_leave.map(fd).join(', '))}. Give the day back on <a class="lnk" href="#home">Home</a> so the leave${v.leave.unpaid?' and unpaid deduction are':' is'} right.</span></p>`:''}
 ${(a.absent||[]).length?`<p class="note warnn">${ic('info',18)}<span>Absent with no leave and no clock-in: ${esc(a.absent.map(fd).join(', '))}. Fix the attendance, or <button class="lnk" data-act="prfix" data-id="${v.staff_id}" data-k="unpaid_days" data-v="${esc((+i.unpaid_days||0)+a.absent.length)}">count ${a.absent.length} as unpaid</button>.</span></p>`:''}
 ${a.missed.length?`<p class="note warnn">${ic('info',18)}<span>${a.missed.length} missed clock-out${a.missed.length>1?'s':''} (${a.missed.map(fd).map(esc).join(', ')}). Those days count 0 hours until fixed in <a class="lnk" href="#attendance">Attendance</a>.</span></p>`:''}
 <div class="two">${prField(v,'working_days','Working days','Mon–Fri less public holidays','0.5')}${prField(v,'unpaid_days','Unpaid leave (days)',lv?'Approved leave: '+esc(lv):'No approved leave this month.','0.5')}</div>
@@ -1158,7 +1176,7 @@ async function punch(confirmed){
     let c=null;if(a.geofence){try{c=(await geo()).coords}catch(e){throw{geo:geoErr(e)}}}
     const usedCode=!a.onsite&&KCODE.length===6?KCODE:'';const r=await call('/api/punch',{type,lat:c?c.latitude:null,lng:c?c.longitude:null,acc:c?c.accuracy:null,device:deviceId(),code:usedCode});KCODE='';
     if(r.error){PUNCH={busy:false,arm:0,msg:r.error,ok:false}}
-    else{if(navigator.vibrate)navigator.vibrate(60);PUNCH={busy:false,arm:0,ok:!(r.flags||[]).length,msg:(type==='in'?x('Clock in berjaya pada ','Clocked in at '):x('Clock out berjaya pada ','Clocked out at '))+hm(r.ts)+'.'+((r.flags||[]).length?' It was flagged for your manager to check: '+r.flags.map(f=>({wifi:'not on the clinic Wi-Fi',shared:'this phone was used by another staff member today',phone:'this is not your usual phone'})[f]||f).join('; ')+'.':'')};if(r.via==='code')PUNCH.msg+=' Checked with the reception code.';else if(usedCode&&(r.flags||[]).includes('wifi'))PUNCH.msg+=" The reception code didn't match. It changes every 30 seconds, so use the one on screen now."}
+    else{if(navigator.vibrate)navigator.vibrate(60);PUNCH={busy:false,arm:0,ok:!(r.flags||[]).length,msg:(type==='in'?x('Clock in berjaya pada ','Clocked in at '):x('Clock out berjaya pada ','Clocked out at '))+hm(r.ts)+'.'+((r.flags||[]).length?' It was flagged for your manager to check: '+r.flags.map(f=>({wifi:'not on the clinic Wi-Fi',shared:'this phone was used by another staff member today',phone:'this is not your usual phone'})[f]||f).join('; ')+'.':'')};if(r.on_leave)PUNCH.msg+=' You are on approved leave today. Your manager has been told, so the day can be given back.';if(r.via==='code')PUNCH.msg+=' Checked with the reception code.';else if(usedCode&&(r.flags||[]).includes('wifi'))PUNCH.msg+=" The reception code didn't match. It changes every 30 seconds, so use the one on screen now."}
   }catch(e){PUNCH={busy:false,arm:0,ok:false,msg:e&&e.geo?e.geo:x('Gagal menghantar. Semak internet dan cuba lagi.',"Couldn't send. Check your connection and try again.")}}
   await loadAtt();draw(1);
 }
@@ -1239,7 +1257,7 @@ async function load(force){
   if(st._status===200&&!st.error){S.me=st.me.id;S.code=st.me.code;S.cfg=st.cfg;S.profile=st.profile;S.phw=st.phw||[];S.myReq=st.mine;S.docs=st.docs;S.team=st.team;S.staff=st.staff}
   else{S.me=null;S.myReq=[];S.docs=[];S.team=[];S.att=null}
   if(S.admin){S.staff=ad.staff;S.cfg=ad.cfg;S.all=ad.reqs;S.profiles=ad.profiles;S.phwAll=ad.phw||{};S.adocs=ad.docs;if(S.me)S.profile=S.profiles[S.me]||S.profile;
-    loadSec();loadStale();call('/api/admin/today?day='+TODAY).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
+    loadSec();loadStale();loadBk();call('/api/admin/today?day='+WDAY()).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
   else{S.all=[];S.profiles={};S.adocs=[]}
   if(!S.me&&!S.admin){S.loaded=false;showLogin();return}
   $('login').hidden=true;$('view').hidden=false;$('nav').hidden=false;
@@ -1341,6 +1359,7 @@ document.addEventListener('click',e=>{
     case 'roweek':RO.from=add(RO.from||TODAY,+d.n);RO.d=null;draw(1);loadRoster();break;
     case 'roed':roEdit(+d.s,d.d);break;
     case 'roclose':roCloseSheet();break;
+    case 'lvdrop':armed(b,'Tap again to confirm',()=>call('/api/admin/leave/dropday',{id:d.id,day:d.d}).then(v=>{if(v.error)return flash(v.error);flash(v.cancelled?'Leave cancelled. They worked that day.':'Day taken out of the leave and back in their balance.');loadSec();load(true)}));break;
     case 'stfix':PP2.month=d.m;PP2.d=null;location.hash='#payprep';break;
     case 'prfix':{const id=+d.id,v=PP2.d.staff.find(x=>x.staff_id===id),i=PP2.inp[id];i[d.k]=+d.v;const f=$('pi'+id+d.k);if(f)f.value=d.v;if(d.k!=='extra_hours'&&(PP2.rules[v.code]||{}).extra!=='clock'){i.extra_hours=r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const g=$('pi'+id+'extra_hours');if(g)g.value=i.extra_hours}prRefresh(id);b.closest('.note').remove();break}
     case 'rcpick':$('rcD').value=d.d;break;

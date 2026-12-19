@@ -110,6 +110,7 @@ async function payrollMonth(env, settings, month) {
     }
     // rostered working days with no clock-in and no approved leave (only where clock records exist)
     const absent = days.filter((d) => { const sh = RS.shift(s.id, d); return d < today && first && first.d && d >= first.d && !sh.off && !(sh.leave && !sh.leave.half) && !seen.has(d); });
+    const worked_leave = days.filter((d) => { const sh = RS.shift(s.id, d); return sh.leave && !sh.leave.half && seen.has(d); });
     const draft = drafts.find((v) => v.staff_id === s.id);
     const wd = workDays.length;
     const pd = parseJson((prev || {}).data, {});
@@ -142,7 +143,7 @@ async function payrollMonth(env, settings, month) {
     out.push({
       staff_id: s.id, code: s.code, name: s.name, label: ((cfg.staff || {})[s.code] || {}).xlabel || "Extra hours",
       rules: r, guessed, leave: lv, hours: hrs, rest: { shifts: restShifts, hours: restH },
-      att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays, absent },
+      att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays, absent, worked_leave },
       suggest, draft: dOut, changes,
       published: pubOut,
       prev: prev ? { month: prev.month, net: pd.net, allowance: pd.allowance || 0 } : null

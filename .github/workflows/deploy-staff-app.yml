@@ -47,3 +47,19 @@ jobs:
           workingDirectory: staff-app
           wranglerVersion: "3.114.17"
           command: deploy
+      - name: Make sure the manager-password secret exists (created once, never shown)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 6b18d9137b49036982bcfa8dc8ce9cda
+        working-directory: staff-app
+        run: |
+          # never replace an existing secret: a new one would lock the manager out until a password reset
+          if ! OUT=$(npx --yes wrangler@3.114.17 secret list --name klinik-kehadiran 2>&1); then
+            echo "::warning::Couldn't list the Worker's secrets, so nothing was changed."; echo "$OUT" | tail -5; exit 0
+          fi
+          if echo "$OUT" | grep -q 'ADMIN_PEPPER'; then
+            echo "ADMIN_PEPPER already set"
+          else
+            P=$(openssl rand -hex 32); echo "::add-mask::$P"
+            printf '%s' "$P" | npx --yes wrangler@3.114.17 secret put ADMIN_PEPPER --name klinik-kehadiran
+          fi

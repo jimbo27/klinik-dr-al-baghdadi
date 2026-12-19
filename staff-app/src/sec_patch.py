@@ -30,7 +30,7 @@ P('  if (path === "logout" && method === "POST")\n    return json({ ok: true }, 
   '  if (path === "logout" && method === "POST") {\n    const who = await currentStaff(request, env, settings);\n    if (who) await audit(env, who.code, "log keluar", "IP " + ip);\n    return json({ ok: true }, 200, { "Set-Cookie": cookie("sa_s", "", 0) });\n  }')
 
 # nightly backup (cron) and /admin opens the new app
-P('var worker_default = {\n  async fetch(request, env) {', 'var worker_default = {\n  async scheduled(event, env, ctx) {\n    if (event.cron === "30 14 * * *") ctx.waitUntil(clockoutReminder(env).catch((e) => console.error("remind", e && e.stack || e)));\n    else if (event.cron === "7 1 1 * *") ctx.waitUntil(scheduledMonthlyReport(env).catch((e) => console.error("report", e && e.stack || e)));\n    else ctx.waitUntil(nightlyBackup(env).catch((e) => console.error("backup", e && e.stack || e)));\n  },\n  async fetch(request, env) {')
+P('var worker_default = {\n  async fetch(request, env) {', 'var worker_default = {\n  async scheduled(event, env, ctx) {\n    if (event.cron === "30 14 * * *") ctx.waitUntil(clockoutReminder(env).catch((e) => (console.error("remind", e && e.stack || e), recordError(env, null, e, "scheduled remind"))));\n    else if (event.cron === "7 1 1 * *") ctx.waitUntil(scheduledMonthlyReport(env).catch((e) => (console.error("report", e && e.stack || e), recordError(env, null, e, "scheduled report"))));\n    else ctx.waitUntil(nightlyBackup(env).catch((e) => (console.error("backup", e && e.stack || e), recordError(env, null, e, "scheduled backup"))));\n  },\n  async fetch(request, env) {')
 P('  "/admin": ["admin.html", "text/html; charset=utf-8"],', '  "/admin": ["index.html", "text/html; charset=utf-8"],\n  "/admin/old": ["admin.html", "text/html; charset=utf-8"],')
 
 # roster: late, absent and days off follow each day's shift
@@ -74,3 +74,15 @@ P('    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags
 P('  "/admin/old": ["admin.html", "text/html; charset=utf-8"],', '  "/admin/old": ["admin.html", "text/html; charset=utf-8"],\n  "/kiosk": ["index.html", "text/html; charset=utf-8"],')
 
 P('      ...await secOnsite(env, ip)\n    });', '      ...await secOnsite(env, ip),\n      kiosk: !!settings.kiosk_key\n    });')
+
+# manager password: pepper kept as a Worker secret
+P('    if (!await verifySecret(String(body.password || ""), settings.admin_salt, settings.admin_hash)) {', '    if (!await adminVerify(env, settings, body.password)) {')
+P('    if (!await verifySecret(String(body.current || ""), settings.admin_salt, settings.admin_hash)) {', '    if (!await adminVerify(env, settings, body.current)) {')
+P('    await saveSetting(env, "admin_hash", await hashSecret(password, salt));\n    await saveSetting(env, "admin_salt", salt);', '    await adminStore(env, password);')
+P('    const res = await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES (\'admin_hash\', ?)").bind(await hashSecret(password, salt)).run();', '    const res = await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES (\'admin_hash\', ?)").bind(await hashSecret(await adminSecret(env, password), salt)).run();')
+P('    await saveSetting(env, "admin_salt", salt);\n    await saveSetting(env, "admin_ver", "1");', '    await saveSetting(env, "admin_salt", salt);\n    await saveSetting(env, "admin_pep", env.ADMIN_PEPPER ? "1" : "0");\n    await saveSetting(env, "admin_ver", "1");')
+
+P('    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags, via: sec.via });', '    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags, via: sec.via, on_leave: sec.on_leave });')
+
+# record server errors
+P('      console.error(err && err.stack || err);\n      return fail("Ralat pelayan. Cuba lagi.", 500);', '      console.error(err && err.stack || err);\n      await recordError(env, request, err);\n      return fail("Ralat pelayan. Cuba lagi.", 500);')

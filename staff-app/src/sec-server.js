@@ -87,9 +87,27 @@ async function secAfterPunch(env, staff, punchId, o) {
       console.error("flag mail", e && e.stack || e);
     }
   }
-  return { flags: flags.map((f) => f.split(":")[0]), via };
+  let onLeave = null;
+  if (o.type === "in") {
+    try {
+      const c = (await leaveClash(env, o.day, staff.id)).find((x) => x.day === o.day);
+      if (c) {
+        onLeave = c.type;
+        await pushNotify(env, { admin: true }, { title: `${staff.name} clocked in on approved leave`, body: `${c.type_name}, ${o.day}. Take that day out of the leave so it isn't taken from the balance?`, url: "/#home", tag: "clash-" + c.id + o.day });
+      }
+    } catch (e) { console.error("leave clash", e && e.stack || e); }
+  }
+  return { flags: flags.map((f) => f.split(":")[0]), via, on_leave: onLeave };
 }
 __name(secAfterPunch, "secAfterPunch");
+// Days of approved full-day leave on which the staff member clocked in anyway.
+async function leaveClash(env, since, staffId) {
+  const { results } = await env.DB.prepare(
+    "SELECT r.id, r.staff_id, r.type, r.half, d.value AS day, s.name, s.code FROM leave_req r JOIN staff s ON s.id = r.staff_id, json_each(r.dates) d WHERE r.status = 'approved' AND r.end_day >= ? AND d.value >= ?" + (staffId ? " AND r.staff_id = ?" : "") + " AND EXISTS (SELECT 1 FROM punches p WHERE p.staff_id = r.staff_id AND p.day = d.value AND p.voided = 0 AND p.type = 'in') ORDER BY d.value DESC"
+  ).bind(...(staffId ? [since, since, staffId] : [since, since])).all();
+  return results.filter((x) => !x.half).map((x) => ({ id: x.id, staff_id: x.staff_id, name: x.name, code: x.code, day: x.day, type: x.type, type_name: LEAVE_TYPE_NAMES[x.type] || x.type }));
+}
+__name(leaveClash, "leaveClash");
 // Unifi can give the clinic a new internet address. When 2 or more staff clock in from the same unknown
 // network on one day, all within the clinic's GPS area, tell the manager once so it can be trusted in one tap.
 async function secSuggest(env, days) {
@@ -170,6 +188,7 @@ async function handleSecAdmin({ request, env, settings, path, method, body, ip }
       here: netKey(ip),
       nets: await secNets(env, true),
       suggest: await secSuggest(env, 7),
+      clash: await leaveClash(env, workDay(Date.now() - 45 * DAY)),
       kiosk: { here: await kioskScreen(request, settings) },
       flagged: results.map((r) => ({
         id: r.id, staff_id: r.staff_id, name: r.name, code: r.code, type: r.type, ts: r.ts, day: r.day, net: r.net, dist: r.dist,

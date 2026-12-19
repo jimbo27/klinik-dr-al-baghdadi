@@ -230,6 +230,25 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
       profiles: Object.fromEntries(profs.map((p) => [p.staff_id, { join: p.join_date || "", gender: p.gender || "", email: p.email || "", ent: parseJson(p.ent, {}), adj: parseJson(p.adj, {}) }]))
     });
   }
+  if (path === "dropday" && method === "POST") {
+    // the staff member worked on a day of their approved leave: take that day out of the leave
+    const r = await env.DB.prepare("SELECT * FROM leave_req WHERE id = ?").bind(String(body.id || "")).first();
+    if (!r || r.status !== "approved") return fail("Approved leave not found.", 404);
+    const day = String(body.day || "");
+    const dates = parseJson(r.dates, []).filter(isDay);
+    if (!dates.includes(day)) return fail("That day isn't part of this leave.");
+    const left = dates.filter((d) => d !== day).sort();
+    const who = await env.DB.prepare("SELECT code, name FROM staff WHERE id = ?").bind(r.staff_id).first();
+    if (!left.length) {
+      await env.DB.prepare("UPDATE leave_req SET status = 'cancelled', cancel_req = 0, note = ?, decided_at = ? WHERE id = ?").bind(clean("Worked that day, leave cancelled", 300), now, r.id).run();
+    } else {
+      await env.DB.prepare("UPDATE leave_req SET dates = ?, start = ?, end_day = ?, days = ?, half = '' WHERE id = ?").bind(JSON.stringify(left), left[0], left[left.length - 1], countLeave(r.type, left, "", cfg), r.id).run();
+    }
+    await audit(env, "admin", "buang hari cuti (bekerja)", `${who ? who.code : r.staff_id} ${LEAVE_TYPE_NAMES[r.type] || r.type} ${day}`);
+    await pushNotify(env, { staff: r.staff_id }, { title: "Leave day given back", body: `You worked on ${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })}, so it no longer counts as ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()}.`, url: "/#requests", tag: "lv-" + r.id });
+    await payStaleAlert(env, settings, [day.slice(0, 7)]);
+    return json({ ok: true, cancelled: !left.length });
+  }
   if (path === "decide" && method === "POST") {
     const r = await env.DB.prepare("SELECT * FROM leave_req WHERE id = ?").bind(String(body.id || "")).first();
     if (!r) return fail("Request not found.", 404);

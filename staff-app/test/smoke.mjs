@@ -84,6 +84,18 @@ async function main() {
     const st = await req("/api/leave/state", { who: "s" }); ok(JSON.stringify(st).includes(lid), "staff sees the request", st._status);
   }
 
+  const myNow = new Date(Date.now() + 8 * 36e5), td = myToday();
+  if (![0, 6].includes(myNow.getUTCDay()) && myNow.getUTCHours() >= 6) {
+    r = await req("/api/leave/request", { who: "s", body: { type: "sick", dates: [td], urgent: true, reason: "smoke test" } });
+    if (r.ok) {
+      await req("/api/admin/leave/decide", { who: "a", body: { id: r.id, action: "approved", note: "" } });
+      let sec = await req("/api/admin/sec/state", { who: "a" });
+      ok((sec.clash || []).some((c) => c.id === r.id && c.day === td), "clock-in on an approved leave day is caught", sec.clash);
+      const dr = await req("/api/admin/leave/dropday", { who: "a", body: { id: r.id, day: td } }); ok(dr.ok && dr.cancelled, "give the day back", dr);
+      sec = await req("/api/admin/sec/state", { who: "a" }); ok(!(sec.clash || []).some((c) => c.id === r.id), "no longer flagged", sec.clash);
+    } else ok(false, "urgent leave for today", r);
+  } else console.log("  skip leave-day clash check (weekend or before 6am)");
+
   console.log("Roster");
   const wk = await req("/api/admin/roster/week?from=" + day, { who: "a" }); ok(wk._status === 200 && wk.days && wk.days.length === 7, "roster week", wk);
   r = await req("/api/admin/roster/set", { who: "a", body: { staff_id: me && me.id, day: nextWeekday(30), start: "14:00", end: "22:00", note: "test", mode: "day" } }); ok(r.ok, "change one shift", r);
@@ -122,6 +134,8 @@ async function main() {
   console.log("Reports, backup, notifications");
   r = await req("/api/admin/report/email", { who: "a", body: { month } }); ok(r.ok, "monthly report email builds", r);
   const bk = await req("/api/admin/ops/backup", { who: "a", raw: true }); ok(bk.status === 200 && bk.buf[0] === 0x1f && bk.buf[1] === 0x8b, "backup downloads", bk.status);
+  if (bk.status === 200) (await import("node:fs")).writeFileSync(new URL("./.state/backup.json.gz", import.meta.url), bk.buf);
+  r = await req("/api/admin/ops/backup-status", { who: "a" }); ok(r._status === 200, "backup status", r);
   const pk = await req("/api/push/key"); ok(pk._status === 200 && pk.key && pk.key.length > 60, "notification key", pk);
   ok((await req("/api/admin/ops/docs", { who: "a" }))._status === 200, "document storage status");
   r = await req("/api/admin/log", { who: "a" }); ok(r._status === 200, "activity log", r._status);
@@ -136,6 +150,10 @@ async function main() {
   for (const c of ["17 19 * * *", "30 14 * * *", "7 1 1 * *"]) {
     const s = await req("/__scheduled?cron=" + encodeURIComponent(c), { raw: true }); ok(s.status === 200, "job " + c + " runs", s.status);
   }
+  await new Promise((r) => setTimeout(r, 1500));
+  const bs = await req("/api/admin/ops/backup-status", { who: "a" });
+  ok(bs.last && bs.last.r2 && (bs.r2 || []).length >= 1, "nightly backup saved to file storage", bs);
+  ok((await req("/api/admin/ops/errors", { who: "a" }))._status === 200, "error list for the manager");
 
   console.log(`\n${passes} passed, ${failures} failed`);
   process.exit(failures ? 1 : 0);

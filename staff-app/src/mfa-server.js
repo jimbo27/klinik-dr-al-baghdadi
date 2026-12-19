@@ -30,7 +30,7 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
   if (path === "login") {
     if (await anyLimited(env, limits)) return fail("Too many attempts. Try again later.", 429);
     if (!settings.admin_hash) return fail("The admin account is not set up yet.", 409);
-    if (!await verifySecret(String(body.password || ""), settings.admin_salt, settings.admin_hash)) {
+    if (!await adminVerify(env, settings, body.password)) {
       await recordFailures(env, limits);
       return fail("Wrong password.", 401);
     }
