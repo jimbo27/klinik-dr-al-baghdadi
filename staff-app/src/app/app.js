@@ -5,8 +5,8 @@ const LANG='en';
 const x=(m,e)=>LANG==='en'?e:m;
 const LOC=()=>LANG==='en'?'en-GB':'ms-MY';
 const ERR={'Choose a leave type.':'Pilih jenis cuti.','Choose the first and last day.':'Pilih hari pertama dan terakhir.','Choose between 1 and 60 days.':'Pilih antara 1 hingga 60 hari.','Those dates fall on rest days or public holidays only.':'Tarikh itu hanya hari rehat atau cuti umum.','Those dates are too far away.':'Tarikh itu terlalu jauh.','Urgent leave is for today only.':'Cuti segera hanya untuk hari ini.','Request not found.':'Permohonan tidak dijumpai.',"This request can't be cancelled.":'Permohonan ini tidak boleh dibatalkan.','Attach a photo (JPG, PNG, WebP) or a PDF.':'Lampirkan gambar (JPG, PNG, WebP) atau PDF.','A request can have up to 5 documents.':'Satu permohonan boleh ada sehingga 5 dokumen.',"The file couldn't be read.":'Fail tidak dapat dibaca.','The file must be under 1.5 MB.':'Saiz fail mesti bawah 1.5 MB.','That request has changed. Reload and try again.':'Permohonan ini telah berubah. Muat semula dan cuba lagi.','Staff not found.':'Staff tidak dijumpai.'};
-const EN={'Kod staff atau PIN salah.':'Wrong staff code or PIN.','Sila log masuk.':'Please log in.','Masukkan kod staff dan PIN (4–8 digit).':'Enter your staff code and PIN (4–8 digits).','Anda sudah clock in.':'You have already clocked in.','Anda belum clock in hari ini.':'You have not clocked in today.','Tunggu sebentar sebelum tekan lagi.':'Please wait a moment before pressing again.','Rekod sudah dihantar. Tunggu sebentar.':'Already recorded. Please wait a moment.','Lokasi diperlukan. Benarkan akses lokasi (GPS) untuk laman ini.':'Location is needed. Allow location (GPS) for this site.','PIN semasa salah.':'Current PIN is wrong.'};
-function tr(m){m=String(m||'');if(LANG==='ms'){if(ERR[m])return ERR[m];const k=m.match(/^You already have leave on (\S+)\.$/);if(k)return 'Anda sudah ada cuti pada '+k[1]+'.';return m}
+const EN={'Kod staff atau PIN salah.':'Wrong staff code or PIN.','Sila log masuk.':'Please log in.','Masukkan kod staff dan PIN (4–8 digit).':'Enter your staff code and PIN (4–8 digits).','Anda sudah clock in.':'You have already clocked in.','Anda belum clock in hari ini.':'You have not clocked in today.','Tunggu sebentar sebelum tekan lagi.':'Please wait a moment before pressing again.','Rekod sudah dihantar. Tunggu sebentar.':'Already recorded. Please wait a moment.','Lokasi diperlukan. Benarkan akses lokasi (GPS) untuk laman ini.':'Location is needed. Allow location (GPS) for this site.','PIN semasa salah.':'Current PIN is wrong.','Sila log masuk sebagai admin.':'Please log in as the manager.','Lengkapkan staff, jenis, tarikh dan masa.':'Choose the staff member, type, date and time.','Nota/sebab diperlukan untuk rekod manual.':'Give a reason for the manual record.','Masa tidak boleh pada masa hadapan.':"The time can't be in the future.",'Nyatakan sebab pembatalan.':'Give a reason for cancelling.','Rekod tidak dijumpai.':'Record not found.','Koordinat tidak sah.':"Those coordinates aren't valid.",'Radius mesti 30–2000 m.':'The radius must be 30–2000 m.','Had ketepatan mesti 20–2000 m.':'The GPS accuracy limit must be 20–2000 m.','Tempoh ihsan mesti 0–120 minit.':'The grace period must be 0–120 minutes.','Kata laluan semasa salah.':'The current password is wrong.','Nama diperlukan.':'Enter a name.','Kod sudah digunakan.':'That staff code is already used.','Kod hanya huruf/nombor (2–12).':'The code can only be letters and numbers (2–12).','Staff tidak dijumpai.':'Staff member not found.','Terlalu banyak cubaan.':'Too many attempts. Try again later.'};
+function tr(m){m=String(m||'');if(/^Kata laluan baharu mesti/.test(m))return 'The new password must be at least 10 characters.';if(/^PIN/.test(m)&&/digit/.test(m)&&LANG==='en'&&!/^PIN semasa/.test(m))return 'The PIN must be 4–8 digits and not too simple (like 1234 or 0000).';if(LANG==='ms'){if(ERR[m])return ERR[m];const k=m.match(/^You already have leave on (\S+)\.$/);if(k)return 'Anda sudah ada cuti pada '+k[1]+'.';return m}
   if(EN[m])return EN[m];if(/^Terlalu banyak cubaan/.test(m))return 'Too many attempts. Try again later.';const d=m.match(/^Anda berada (\d+) m dari klinik/);if(d)return `You are ${d[1]} m from the clinic. Clock in/out only works near the clinic.`;if(/^Lokasi kurang tepat/.test(m))return 'Your location is not precise enough. Turn on GPS / precise location and try again.';return m}
 
 /* ---------- constants ---------- */
@@ -225,7 +225,7 @@ function holCard(){
 function mgrBlock(){
   const p=pendList();PEND=p;
   const t=S.today;
-  let h=`<div class="sec"><h2 class="h2">${x('Kehadiran hari ini','Attendance today')}</h2><a class="lnk" href="/admin">${x('Buka admin','Open admin')}</a></div>`;
+  let h=`<div class="sec"><h2 class="h2">${x('Kehadiran hari ini','Attendance today')}</h2><a class="lnk" href="#attendance">Open attendance</a></div>`;
   h+=t?`<div class="card"><div class="kpis"><div><b>${t.in}</b><span>${x('Bertugas','On duty')}</span></div><div><b>${t.out}</b><span>${x('Sudah keluar','Clocked out')}</span></div><div><b>${t.absent}</b><span>${x('Belum hadir','Not in')}</span></div><div><b>${t.late}</b><span>${x('Lewat','Late')}</span></div></div></div>`:`<div class="card"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`;
   h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
@@ -245,7 +245,7 @@ function flagRow(p){
 }
 function flagBlock(){
   const f=S.sec&&S.sec.flagged||[];if(!f.length)return '';
-  return `<div class="sec"><h2 class="h2">Clock-ins to check (${f.length})</h2><a class="lnk" href="/admin">All records</a></div><div class="card flags">${f.slice(0,6).map(flagRow).join('')}${f.length>6?`<p class="mu">${f.length-6} more in the attendance admin.</p>`:''}</div>`;
+  return `<div class="sec"><h2 class="h2">Clock-ins to check (${f.length})</h2><a class="lnk" href="#attendance">All records</a></div><div class="card flags">${f.slice(0,6).map(flagRow).join('')}${f.length>6?`<p class="mu">${f.length-6} more in the attendance admin.</p>`:''}</div>`;
 }
 function vWifi(){
   if(!S.admin)return needStaff('Clinic Wi-Fi');
@@ -466,6 +466,7 @@ function vMe(){
 <div class="card mt16"><div class="kv">${x('Tarikh mula kerja','Start date')}<b>${esc(fdy(p.join)||x('Belum ditetapkan','Not set yet'))}</b></div><div class="kv">${x('Tempoh berkhidmat','Years of service')}<b>${okd(p.join)?esc(svc(p.join).toFixed(1))+x(' tahun',' years'):'–'}</b></div><div class="kv">${x('Pelulus','Approver')}<b>${esc(approver())}</b></div></div>
 <h2 class="h2">${x('Kelayakan ','Entitlements ')}${YEAR}</h2><div class="card">${ENT.filter(t=>hasType(S.me,t.k)).map(t=>`<div class="kv"><span class="ttl n">${chip(t.k)}${esc(tn(t.k))}</span><b>${esc(dl(ent(S.me,t.k)))}</b></div>`).join('')}${adj(S.me,'annual')?`<div class="kv">${x('Pelarasan AL','AL adjustment')}<b>${esc(nf(adj(S.me,'annual')))}</b></div>`:''}</div>
 <h2 class="h2">${x('Tukar PIN','Change PIN')}</h2><form class="card pinf" id="pinForm"><div class="two"><div><label class="lbl f" for="pinCur">${x('PIN semasa','Current PIN')}</label><input class="fi" id="pinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div><div><label class="lbl f" for="pinNew">${x('PIN baharu (4–8 digit)','New PIN (4–8 digits)')}</label><input class="fi" id="pinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div><div class="btns mb0"><button class="btn p" type="submit">${x('Tukar PIN','Change PIN')}</button></div><p class="msg" id="pinMsg" role="status"></p></form>
+<h2 class="h2">Your devices</h2><div class="card"><p class="mu">Lost your phone, or logged in on someone else's? This logs you out everywhere except this phone.</p><div class="btns mb0"><button class="btn" data-act="meall">Log out all my other devices</button></div></div>
 <div class="btns"><button class="btn" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button></div>`;
 }
 function vHelp(){
@@ -521,7 +522,7 @@ function vStaff(){
   if(!S.admin)return mgrOnly(x('Cuti staff','Staff leave'));
   const ids=staffIds();
   return `<h1 class="h1">${x('Cuti staff','Staff leave')}</h1>
-<p class="mu">${x('Semua staff dari sistem kehadiran ada di sini (kod dan PIN yang sama). Tambah atau buang staff di ','Everyone from attendance is here, with the same code and PIN. Add or remove staff in ')}<a class="lnk" href="/admin">Admin</a>. ${x('Biarkan kosong untuk guna nilai asal (Akta Kerja 1955 ikut tempoh khidmat; cuti tahunan diprorata pada tahun mula kerja).','Leave a box empty to use the default (Employment Act 1955 by years of service; annual leave is prorated in the year someone joins).')}</p>
+<p class="mu">${x('Semua staff dari sistem kehadiran ada di sini (kod dan PIN yang sama). Tambah atau buang staff di ','Everyone from attendance is here, with the same code and PIN. Add or remove staff in ')}<a class="lnk" href="#people">Staff & PINs</a>. ${x('Biarkan kosong untuk guna nilai asal (Akta Kerja 1955 ikut tempoh khidmat; cuti tahunan diprorata pada tahun mula kerja).','Leave a box empty to use the default (Employment Act 1955 by years of service; annual leave is prorated in the year someone joins).')}</p>
 ${ids.map(id=>{const p=S.profiles[id]||{join:'',ent:{},adj:{}},u=usage(reqsOf(id)),s=S.staff.find(v=>v.id===id);
   return `<div class="card"><h2 class="h18">${esc(nm(id))} <span class="mu">${esc(s.code)} · ${esc(s.role||'')}</span></h2><p class="mu">AL ${esc(nf(avail(id,u,'annual')))} ${x('baki','left')} · MC ${esc(nf(avail(id,u,'sick')))} ${x('baki','left')} · UL ${esc(nf(u.unpaid.used))}${phw(id).length?' · RL '+esc(nf(avail(id,u,'replace')))+' left (worked '+esc(phw(id).map(fd).join(', '))+')':''}${okd(p.join)?'':' · <span class="warn">'+x('tarikh mula belum ditetapkan','start date not set')+'</span>'}</p>
 <div class="two"><div><label class="lbl" for="sj${id}">${x('Tarikh mula kerja','Start date')}</label><input class="fi" type="date" id="sj${id}" value="${esc(okd(p.join)?p.join:'')}"></div><div><label class="lbl" for="sg${id}">Gender</label><select class="fi" id="sg${id}"><option value="">Not set</option><option value="M" ${p.gender==='M'?'selected':''}>Male</option><option value="F" ${p.gender==='F'?'selected':''}>Female</option></select></div></div>
@@ -602,6 +603,94 @@ function balCsv(){
   for(const id of staffIds()){const s=S.staff.find(v=>v.id===id)||{};for(const v of balOf(id,yr))rows.push([s.code,tc(nm(id)),tn(v.t.k),v.ent??'',v.used,v.pend,v.left??''])}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='leave-'+yr+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
+
+/* ---------- attendance (manager) ---------- */
+function armed(b,label,fn){if(b.dataset.armed){delete b.dataset.armed;fn();return}const t=b.textContent;b.dataset.armed='1';b.textContent=label;setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=t}},4e3)}
+let AT={day:'',today:null,from:'',to:'',who:'',recs:null,busy:false};
+async function loadAtt2(){
+  if(!AT.day)AT.day=TODAY;if(!AT.to){AT.to=TODAY;AT.from=add(TODAY,-6)}
+  const [t,r]=await Promise.all([call('/api/admin/today?day='+AT.day).catch(()=>null),call('/api/admin/punches?from='+AT.from+'&to='+AT.to+'&staff='+(AT.who||'')).catch(()=>null)]);
+  AT.today=t&&!t.error?t:{rows:[],error:(t&&t.error)||'Couldn\'t load.'};AT.recs=r&&!r.error?r.rows:[];if(S.view==='attendance')draw(1);
+}
+const FLN={wifi:'Not on clinic Wi-Fi',shared:"Another staff member's phone",phone:'Not their usual phone',peranti:'Not their usual phone',manual:'Manual record'};
+function vAtt(){
+  if(!S.admin)return mgrOnly('Attendance');
+  if(!AT.today){loadAtt2();return `<h1 class="h1">Attendance</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  const t=AT.today,isT=AT.day===TODAY;
+  const st=r=>r.status==='in'?(r.live?'On duty':'Clocked in'):r.status==='out'?'Clocked out':'Not in';
+  return `<h1 class="h1">Attendance</h1><div class="ctb mt16"><button class="ib" data-act="aday" data-d="${add(AT.day,-1)}" aria-label="Previous day">${ic('l')}</button><h2>${esc(isT?'Today, ':'')}${esc(fdw(AT.day))}</h2><button class="ib" data-act="aday" data-d="${add(AT.day,1)}" aria-label="Next day" ${AT.day>=TODAY?'disabled':''}>${ic('r')}</button></div>
+<div class="card">${(t.rows||[]).map(r=>{const fl=[...(r.flags||[])].filter((v,i,a)=>a.indexOf(v)===i&&!(v==='peranti'&&a.includes('phone')));return `<div class="ar"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(r.code)}${r.shift_start?' · shift '+esc(r.shift_start):''}</span></div><div class="av"><span class="st ${r.status==='in'?'approved':r.status==='out'?'cancelled':'pending'}">${st(r)}</span><span>In <b>${r.firstIn?esc(hm(r.firstIn)):'—'}</b></span><span>Out <b>${r.open?'—':r.lastOut?esc(hm(r.lastOut)):'—'}</b></span><span>${r.firstIn?esc(hrs(r.ms+(r.open&&r.live?Math.max(0,(t.now||Date.now())-r.openSince):0))):''}</span>${r.late>0?`<em class="lt">Late ${esc(r.late)} min</em>`:''}${r.open&&!r.live?'<em class="lt">No clock-out</em>':''}${fl.map(f=>`<em class="${f==='manual'?'mn':'lt'}">${esc(FLN[f]||f)}</em>`).join('')}</div></div>`}).join('')||'<p class="empty">No active staff.</p>'}</div>
+<div class="sec"><h2 class="h2">Clock records</h2><button class="lnk" data-act="aman">+ Manual record</button></div>
+<div class="card"><div class="two"><div><label class="lbl f" for="atF">From</label><input class="fi" type="date" id="atF" data-at="from" value="${esc(AT.from)}"></div><div><label class="lbl f" for="atT">To</label><input class="fi" type="date" id="atT" data-at="to" value="${esc(AT.to)}"></div></div>
+<label class="lbl" for="atW">Staff</label><select class="fi" id="atW" data-at="who"><option value="">Everyone</option>${S.staff.map(p=>`<option value="${p.id}" ${String(AT.who)===String(p.id)?'selected':''}>${esc(tc(p.name))}</option>`).join('')}</select>
+<div class="btns mb0"><span class="mu">${(AT.recs||[]).length} records</span><button class="btn" data-act="acsv">${ic('dl',18)}Download CSV</button></div></div>
+<div class="card recl">${(AT.recs||[]).map(p=>{const fl=String(p.flags||'').split(',').filter(Boolean).map(f=>f.split(':')[0]).filter(f=>f!=='phone');return `<div class="rcd${p.voided?' vd':''}"><time>${esc(fd(p.day))}<br>${esc(hm(p.ts))}</time><div><b>${esc(tc(p.name))}</b> <span>${p.type==='in'?'Clocked in':'Clocked out'}</span><small>${p.dist!=null?esc(Math.round(p.dist))+' m from clinic':'No location'}${p.acc!=null?', GPS ±'+esc(Math.round(p.acc))+' m':''}${p.note?', '+esc(p.note):''}${p.voided?' · Cancelled: '+esc(p.void_note||''):''}</small>${p.source==='manual'?'<em class="mn">Manual</em>':''}${p.device_ok===0?'<em class="lt">Not their usual phone</em>':''}${fl.map(f=>`<em class="lt">${esc(FLN[f]||f)}</em>`).join('')}</div>${p.voided?'':`<button class="lnk" data-act="avoid" data-id="${p.id}">Cancel</button>`}</div>`}).join('')||'<p class="empty">No records in these dates.</p>'}</div>`;
+}
+function attManual(){
+  openSheet(`<div class="sh"><h2>Manual record</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div><p class="mu">For a staff member who forgot to clock in or out. It's marked "Manual" and kept in the activity log.</p>
+<label class="lbl f" for="mpS">Staff</label><select class="fi" id="mpS">${S.staff.map(p=>`<option value="${p.id}">${esc(tc(p.name))}</option>`).join('')}</select>
+<div class="seg2 mt12" role="group"><button type="button" data-act="mptype" data-v="in" aria-pressed="true" id="mpIn">Clock in</button><button type="button" data-act="mptype" data-v="out" aria-pressed="false" id="mpOut">Clock out</button></div>
+<div class="two"><div><label class="lbl" for="mpD">Date</label><input class="fi" type="date" id="mpD" value="${esc(TODAY)}" max="${esc(TODAY)}"></div><div><label class="lbl" for="mpT">Time</label><input class="fi" type="time" id="mpT"></div></div>
+<p class="mu">Times before 5am count for the previous day's shift.</p>
+<label class="lbl" for="mpN">Reason</label><input class="fi" id="mpN" maxlength="200" placeholder="e.g. Forgot to clock out, confirmed by Dr Adnan">
+<p class="msg" id="mpM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="amansave">Save record</button></div>`);
+}
+let MPT='in';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act=mptype]');if(!b)return;MPT=b.dataset.v;$('mpIn').setAttribute('aria-pressed',MPT==='in');$('mpOut').setAttribute('aria-pressed',MPT==='out')});
+async function attManualSave(b){b.disabled=true;const v=await call('/api/admin/punch',{staff_id:+$('mpS').value,type:MPT,day:$('mpD').value,time:$('mpT').value,note:$('mpN').value.trim()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error){$('mpM').textContent=v.error;return}closeSheet();flash('Manual record saved.');MPT='in';AT.today=null;loadAtt2()}
+function attVoid(id){const p=(AT.recs||[]).find(v=>v.id===id);if(!p)return;openSheet(`<div class="sh"><h2>Cancel this record?</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div><p class="mu">${esc(tc(p.name))}, ${p.type==='in'?'clock in':'clock out'} at ${esc(hm(p.ts))} on ${esc(fdw(p.day))}. It stays in the history, marked cancelled, and no longer counts toward hours.</p><label class="lbl f" for="vdN">Reason</label><input class="fi" id="vdN" maxlength="200" placeholder="e.g. Pressed twice by mistake"><p class="msg" id="vdM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="avoidsave" data-id="${id}">Cancel the record</button></div>`)}
+async function attVoidSave(id,b){b.disabled=true;const v=await call('/api/admin/punch/'+id+'/void',{note:$('vdN').value.trim()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error){$('vdM').textContent=v.error;return}closeSheet();flash('Record cancelled.');AT.today=null;loadAtt2()}
+
+/* ---------- staff & PINs (manager) ---------- */
+let PP={rows:null,edit:null};
+async function loadPeople(){const r=await call('/api/admin/staff').catch(()=>null);PP.rows=r&&r.rows||[];if(S.view==='people')draw(1)}
+function vPeople(){
+  if(!S.admin)return mgrOnly('Staff & PINs');
+  if(!PP.rows){loadPeople();return `<h1 class="h1">Staff & PINs</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  return `<h1 class="h1">Staff & PINs</h1><p class="sub">Staff log in with their code and PIN. Leave entitlements, gender and sign-in email are under <a class="lnk" href="#staff">Staff leave</a>.</p>
+<div class="btns"><button class="btn p" data-act="pnew">${ic('plus',18)}Add staff member</button></div>
+${PP.rows.map(r=>`<div class="card pp${r.active?'':' off'}"><div class="sh m0"><h2 class="h18">${esc(tc(r.name))} <span class="mu">${esc(r.code)}</span></h2><span class="st ${r.active?'approved':'cancelled'}">${r.active?'Active':'Inactive'}</span></div>
+<p class="mu">${esc(r.role||'No role set')} · shift starts ${esc(r.shift_start)} · ${r.has_device?'phone registered':'no phone registered yet'}</p>
+<div class="pa2"><button class="btn" data-act="pedit" data-id="${r.id}">Edit</button><button class="btn" data-act="ppin" data-id="${r.id}">Reset PIN</button>${r.has_device?`<button class="btn" data-act="pdev" data-id="${r.id}">Reset phone</button>`:''}<button class="btn" data-act="pout" data-id="${r.id}">Log out all devices</button></div></div>`).join('')}`;
+}
+function peopleForm(id){
+  const r=id?PP.rows.find(v=>v.id===id):null;PP.edit=id;
+  openSheet(`<div class="sh"><h2>${r?'Edit '+esc(r.code):'Add staff member'}</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div>
+<label class="lbl f" for="pfN">Full name</label><input class="fi" id="pfN" maxlength="60" value="${esc(r?r.name:'')}">
+<div class="two"><div><label class="lbl" for="pfR">Position</label><input class="fi" id="pfR" maxlength="40" value="${esc(r?r.role:'')}" placeholder="e.g. Clinic assistant"></div><div><label class="lbl" for="pfS">Shift starts</label><input class="fi" type="time" id="pfS" value="${esc(r?r.shift_start:'10:00')}"></div></div>
+${r?`<label class="cb mt12"><input type="checkbox" id="pfA" ${r.active?'checked':''}> Active (untick when someone leaves; they can no longer log in)</label>`:`<div class="two"><div><label class="lbl" for="pfC">Staff code</label><input class="fi" id="pfC" maxlength="12" placeholder="Leave empty for next number"></div><div><label class="lbl" for="pfP">First PIN (4–8 digits)</label><input class="fi" id="pfP" inputmode="numeric" maxlength="8" autocomplete="off"></div></div>`}
+<p class="msg" id="pfM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="psave">Save</button></div>`);
+}
+async function peopleSave(b){
+  const id=PP.edit,body={name:$('pfN').value.trim(),role:$('pfR').value.trim(),shift_start:$('pfS').value};
+  if(id)body.active=$('pfA').checked;else{body.code=$('pfC').value.trim();body.pin=$('pfP').value.trim()}
+  b.disabled=true;const v=await call(id?'/api/admin/staff/'+id:'/api/admin/staff',body).catch(()=>({error:'No connection.'}));b.disabled=false;
+  if(v.error){$('pfM').textContent=v.error;return}closeSheet();flash(id?'Saved.':'Added '+(v.code||'')+'. Give them their code and PIN.');PP.rows=null;loadPeople();load(true);
+}
+function pinForm(id){const r=PP.rows.find(v=>v.id===id);openSheet(`<div class="sh"><h2>Reset PIN</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div><p class="mu">${esc(tc(r.name))} (${esc(r.code)}) will be logged out everywhere and must use the new PIN.</p><label class="lbl f" for="npN">New PIN (4–8 digits)</label><input class="fi" id="npN" inputmode="numeric" maxlength="8" autocomplete="off"><p class="msg" id="npM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="ppinsave" data-id="${id}">Save new PIN</button></div>`)}
+async function pinSave(id,b){b.disabled=true;const v=await call('/api/admin/staff/'+id+'/pin',{pin:$('npN').value.trim()}).catch(()=>({error:'No connection.'}));b.disabled=false;if(v.error){$('npM').textContent=v.error;return}closeSheet();flash('PIN changed. Tell them the new PIN in person.')}
+
+/* ---------- clinic settings (manager) ---------- */
+let CS={set:null,dev:null,msg:''};
+async function loadCs(){const [a,b]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null)]);CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];if(S.view==='csettings')draw(1)}
+function vClinicSet(){
+  if(!S.admin)return mgrOnly('Clinic settings');
+  if(!CS.set){loadCs();return `<h1 class="h1">Clinic settings</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  const s=CS.set,ua=u=>{u=String(u||'');const os=/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':'Device';const br=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'browser';return os+', '+br};
+  return `<h1 class="h1">Clinic settings</h1>
+<div class="card mt16"><h2 class="h18">Clock-in location</h2><label class="cb"><input type="checkbox" id="csG" ${s.geofence==='1'?'checked':''}> Staff must be near the clinic to clock in or out</label>
+<div class="two"><div><label class="lbl" for="csLa">Clinic latitude</label><input class="fi" id="csLa" inputmode="decimal" value="${esc(s.clinic_lat||'')}"></div><div><label class="lbl" for="csLo">Clinic longitude</label><input class="fi" id="csLo" inputmode="decimal" value="${esc(s.clinic_lng||'')}"></div></div>
+<button class="lnk mt8" data-act="chere">Use my location now (only when you're at the clinic)</button>
+<div class="two"><div><label class="lbl" for="csR">Allowed distance (m)</label><input class="fi" type="number" id="csR" min="30" max="2000" value="${esc(s.radius_m||'')}"></div><div><label class="lbl" for="csA">GPS accuracy limit (m)</label><input class="fi" type="number" id="csA" min="20" max="2000" value="${esc(s.max_acc||'')}"></div></div>
+<label class="lbl" for="csL">Minutes late before it counts as late</label><input class="fi" type="number" id="csL" min="0" max="120" value="${esc(s.grace_min||'')}">
+<p class="msg" id="csM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="cset">Save</button><a class="lnk" href="#wifi">Clinic Wi-Fi networks</a></div></div>
+<div class="card"><h2 class="h18">Manager password</h2><input type="text" name="username" autocomplete="username" value="admin" hidden><label class="lbl f" for="cpC">Current password</label><input class="fi" type="password" id="cpC" autocomplete="current-password"><label class="lbl" for="cpN">New password (at least 10 characters)</label><input class="fi" type="password" id="cpN" autocomplete="new-password" minlength="10"><p class="mu">Changing it logs out the manager on every other device.</p><p class="msg" id="cpM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="cpw">Change password</button></div></div>
+<div class="card"><h2 class="h18">Devices signed in as manager</h2><p class="mu">You get an email whenever a new device signs in.</p>${(CS.dev||[]).slice().reverse().map(d=>`<div class="hol"><b>${esc(ua(d.ua))}${d.me?' <span class="st approved">This device</span>':''}</b><span>Last used ${esc(fts(d.last))}</span></div>`).join('')||'<p class="empty">No devices recorded yet.</p>'}<div class="btns mb0"><button class="btn" data-act="call">Log out all other devices</button></div></div>
+<div class="card"><h2 class="h18">Backups</h2><p class="mu">Every night at about 3am, a backup of all staff, attendance, leave, payslips and the activity log is emailed to dr.albaghdadigroup@gmail.com, with that day's new documents. Keep those emails. They contain salaries and IC numbers, so don't forward them.</p><div class="btns mb0"><button class="btn" data-act="cbak">${ic('dl',18)}Download a full backup now</button></div></div>`;
+}
+async function csetSave(b){b.disabled=true;const v=await call('/api/admin/settings',{geofence:$('csG').checked,clinic_lat:$('csLa').value,clinic_lng:$('csLo').value,radius_m:$('csR').value,max_acc:$('csA').value,grace_min:$('csL').value}).catch(()=>({error:'No connection.'}));b.disabled=false;$('csM').className=v.error?'msg':'okmsg';$('csM').textContent=v.error||'Saved.';if(!v.error)CS.set=null}
+function csHere(){if(!navigator.geolocation)return flash("This browser can't share location.");flash('Getting your location…');navigator.geolocation.getCurrentPosition(p=>{$('csLa').value=p.coords.latitude.toFixed(7);$('csLo').value=p.coords.longitude.toFixed(7);flash('Filled in (±'+Math.round(p.coords.accuracy)+' m). Press Save.')},()=>flash("Couldn't get your location. Allow location and try again."),{enableHighAccuracy:true,timeout:2e4,maximumAge:0})}
+async function cpwSave(b){b.disabled=true;const v=await call('/api/admin/password',{current:$('cpC').value,password:$('cpN').value}).catch(()=>({error:'No connection.'}));b.disabled=false;$('cpM').className=v.error?'msg':'okmsg';$('cpM').textContent=v.error||'Password changed. Other devices are logged out.';if(!v.error){$('cpC').value=$('cpN').value=''}}
 
 /* ---------- activity log (manager) ---------- */
 let LG={from:'',to:'',who:'',kind:'',data:null,busy:false};
@@ -768,9 +857,9 @@ function menu(){
 ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
-${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('sdocs','doc','Staff documents')}${it('log','shd','Activity log')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
+${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('attendance','clock','Attendance')}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('sdocs','doc','Staff documents')}${it('log','shd','Activity log')}<p class="mg">SETTINGS</p>${it('people','ppl','Staff & PINs')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}${it('csettings','key','Clinic settings')}`:''}
 <p class="mg">${x('SAYA','ME')}</p>${S.me?it('payslips','pay','My payslips')+it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
-<div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}</div>`,true);
+<div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}${S.admin?`<button class="btn block mt8" data-act="mlogout">${ic('out',18)}Log out of manager</button>`:''}</div>`,true);
 }
 
 /* ---------- install ---------- */
@@ -832,7 +921,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -859,10 +948,19 @@ function chrome(){
   $('brandSub').textContent=S.admin&&!S.me?'Manager':'Staff';
   $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent='Apply';$('n4').textContent=x('Kalendar','Calendar');
   $('lgT').textContent=x('Log masuk staff','Staff log in');$('lgS').textContent=x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');$('lgC').textContent=x('Kod staff','Staff code');$('lgB').textContent=x('Log masuk','Log in');
-  $('lgM').innerHTML=x('Pengurus klinik? <a class="lnk" href="/admin">Log masuk admin</a>','Clinic manager? <a class="lnk" href="/admin">Log in to admin</a>');$('lgF').textContent=x('Sambungan selamat · Klinik Dr. Al Baghdadi','Secure connection · Klinik Dr. Al Baghdadi');
+  $('lgM').innerHTML='Clinic manager? <button class="lnk" type="button" id="mgrT">Log in as manager</button>';$('mgrT').onclick=()=>mgrMode(true);$('lgF').textContent=x('Sambungan selamat · Klinik Dr. Al Baghdadi','Secure connection · Klinik Dr. Al Baghdadi');
 }
 
-function showLogin(){closeSheet();$('view').hidden=true;$('nav').hidden=true;$('login').hidden=false;setTimeout(()=>$('code').focus(),50)}
+function showLogin(){closeSheet();$('view').hidden=true;$('nav').hidden=true;$('login').hidden=false;mgrMode(/^\/admin/.test(location.pathname)&&!MGRT);setTimeout(()=>{const f=$(MGRON?'mpw':'code');if(f)f.focus()},50)}
+let MGRON=false,MGRT=false;
+function mgrMode(on){
+  MGRON=on;let f=$('mgrForm');
+  if(!f){f=document.createElement('form');f.id='mgrForm';f.hidden=true;f.innerHTML='<input type="text" name="username" autocomplete="username" value="admin" hidden><label class="lbl" for="mpw">Manager password</label><input class="fi" id="mpw" type="password" autocomplete="current-password" required minlength="10"><button class="btn p block" type="submit">Log in as manager</button><p class="msg" id="mpwMsg" role="alert"></p><p class="mu center"><a class="lnk" href="/admin/reset">Forgot password?</a> · <button class="lnk" type="button" id="mgrBack">Staff log in</button></p>';$('loginForm').after(f);
+    $('mgrBack').onclick=()=>{MGRT=true;mgrMode(false)};
+    f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button[type=submit]');b.disabled=true;$('mpwMsg').textContent='';call('/api/admin/login',{password:$('mpw').value}).then(v=>{if(v.error){$('mpwMsg').textContent=v.error;return}$('mpw').value='';if(/^\/admin/.test(location.pathname))history.replaceState(null,'','/#home');load(true)}).catch(()=>{$('mpwMsg').textContent='No connection. Try again.'}).then(()=>{b.disabled=false})});}
+  f.hidden=!on;$('loginForm').hidden=on;$('lgM').hidden=on;$('lgT').textContent=on?'Manager log in':x('Log masuk staff','Staff log in');$('lgS').textContent=on?'For the clinic manager only.':x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');
+  if(on)setTimeout(()=>$('mpw').focus(),30);
+}
 async function load(force){
   TODAY=ymd(myNow());YEAR=+TODAY.slice(0,4);
   const [st,ad]=await Promise.all([api('state').catch(()=>({_status:0})),adm('state').catch(()=>({_status:0}))]);
@@ -933,6 +1031,26 @@ document.addEventListener('click',e=>{
     case 'brec':{const id=+d.id;BOPEN.has(id)?BOPEN.delete(id):BOPEN.add(id);draw(1);break}
     case 'bcsv':balCsv();break;
     case 'logcsv':logCsv();break;
+    case 'mlogout':call('/api/admin/logout',{}).then(()=>{closeSheet();S.admin=false;location.hash='#home';load(true)});break;
+    case 'meall':if(b.dataset.armed){call('/api/logout-all',{}).then(v=>{if(v.error)return flash(v.error);flash('Logged out of all your other devices.');delete b.dataset.armed;b.textContent='Log out all my other devices'})}else{b.dataset.armed='1';b.textContent='Tap again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Log out all my other devices'}},4e3)}break;
+    case 'aday':AT.day=d.d;AT.today=null;loadAtt2();break;
+    case 'avoid':attVoid(+d.id);break;
+    case 'aman':attManual();break;
+    case 'amansave':attManualSave(b);break;
+    case 'avoidsave':attVoidSave(+d.id,b);break;
+    case 'acsv':{const a=document.createElement('a');a.href='/api/admin/export.csv?from='+encodeURIComponent(AT.from)+'&to='+encodeURIComponent(AT.to);document.body.appendChild(a);a.click();a.remove();break}
+    case 'pnew':peopleForm(null);break;
+    case 'pedit':peopleForm(+d.id);break;
+    case 'psave':peopleSave(b);break;
+    case 'ppin':pinForm(+d.id);break;
+    case 'ppinsave':pinSave(+d.id,b);break;
+    case 'pdev':armed(b,'Tap again to reset',()=>call('/api/admin/staff/'+d.id+'/reset-device',{}).then(v=>{if(v.error)return flash(v.error);flash('Registered phone reset. Their next clock-in registers the new one.');loadPeople()}));break;
+    case 'pout':armed(b,'Tap again to log them out',()=>call('/api/admin/ops/staff-logout',{staff_id:+d.id}).then(v=>{if(v.error)return flash(v.error);flash('Logged out on all their devices.')}));break;
+    case 'cset':csetSave(b);break;
+    case 'chere':csHere();break;
+    case 'cpw':cpwSave(b);break;
+    case 'call':armed(b,'Tap again to log out everywhere',()=>call('/api/admin/ops/logout-all',{}).then(v=>{if(v.error)return flash(v.error);flash('Logged out on all other devices.');CS.dev=null;loadCs()}));break;
+    case 'cbak':location.href='/api/admin/ops/backup';break;
     case 'payopen':payOpen(d.m);break;
     case 'payback':PAY.slip=null;draw(1);break;
     case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
@@ -945,6 +1063,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k){W[k]=e.target.value;if(k==='ureason'){const b=document.querySelector('[data-act=usend]');if(b)b.disabled=!(isWork(TODAY)&&W.utype)}}});
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.at){AT[e.target.dataset.at]=e.target.value;if(okd(AT.from)&&okd(AT.to))loadAtt2();return}
   if(e.target.dataset&&e.target.dataset.lg){const k=e.target.dataset.lg;LG[k]=e.target.value;if(k==='from'||k==='to'){if(!okd(LG.from)||!okd(LG.to))return;LG.data=null;loadLog()}draw(1);return}
   if(e.target.dataset&&e.target.dataset.sd){SD[e.target.dataset.sd]=e.target.value;draw(1);return}
   if(e.target.dataset&&e.target.dataset.pay){PADM[e.target.dataset.pay]=e.target.value;draw(1);return}

@@ -37,7 +37,10 @@ async function handleAdminLogin2({ request, env, settings, path, method, body, i
     if (true) {
       await clearAttempts(env, "aip:" + ip);
       await audit(env, "admin", "log masuk", "IP " + ip);
-      return json({ ok: true }, 200, { "Set-Cookie": await adminCookie(settings, settings.admin_ver || "1") });
+      const res = json({ ok: true }, 200, { "Set-Cookie": await adminCookie(settings, settings.admin_ver || "1") });
+      const dc = await adminDeviceCheck(env, settings, request, ip);
+      if (dc) res.headers.append("Set-Cookie", dc);
+      return res;
     }
     const sendLimits = [["mfs:" + ip, 6, HOUR], ["mfs", 20, DAY]];
     if (await anyLimited(env, sendLimits)) return fail("Too many codes sent. Try again later.", 429);

@@ -20,3 +20,7 @@ name = "STAFF_MAIL"
 
 [vars]
 RESET_TO = "dr.albaghdadigroup@gmail.com"
+
+# nightly backup email, about 3:17am Malaysia time
+[triggers]
+crons = ["17 19 * * *"]

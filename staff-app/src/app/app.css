@@ -438,3 +438,22 @@ button.mi{border:0;background:none;width:100%;text-align:start;font:inherit;curs
 .le .lk{font-size:11.5px;color:var(--ink2);white-space:nowrap;padding-top:2px}
 .le.bad time{color:var(--berry)}
 @media (max-width:420px){.le .lk{display:none}.le{grid-template-columns:44px 1fr}}
+
+/* attendance, staff, settings (manager) */
+.ar{display:flex;flex-wrap:wrap;gap:6px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.ar:first-child{border-top:0}
+.ar .t{flex:1 1 100%;display:flex;gap:8px;align-items:baseline}
+.ar .av{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.ar em,.rcd em{display:inline-block;padding:1px 8px;border-radius:99px;font-style:normal;font-size:12px;font-weight:600;margin:4px 6px 0 0}
+em.lt{background:var(--berry2);color:var(--berry)}
+em.mn{background:var(--amber2);color:var(--amber)}
+.recl{padding:2px 16px}
+.rcd{display:grid;grid-template-columns:58px 1fr auto;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px;align-items:start}
+.rcd:first-child{border-top:0}
+.rcd time{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1.35}
+.rcd small{display:block;color:var(--ink2);font-size:12.5px}
+.rcd.vd{opacity:.55}.rcd.vd b,.rcd.vd span{text-decoration:line-through}
+.pp.off{opacity:.65}
+.pa2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cb{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
+.mt8{margin-top:8px}

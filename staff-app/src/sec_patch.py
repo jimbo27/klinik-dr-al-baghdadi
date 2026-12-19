@@ -28,3 +28,7 @@ P('    return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings
 # activity log: record staff log-outs
 P('  if (path === "logout" && method === "POST")\n    return json({ ok: true }, 200, { "Set-Cookie": cookie("sa_s", "", 0) });',
   '  if (path === "logout" && method === "POST") {\n    const who = await currentStaff(request, env, settings);\n    if (who) await audit(env, who.code, "log keluar", "IP " + ip);\n    return json({ ok: true }, 200, { "Set-Cookie": cookie("sa_s", "", 0) });\n  }')
+
+# nightly backup (cron) and /admin opens the new app
+P('var worker_default = {\n  async fetch(request, env) {', 'var worker_default = {\n  async scheduled(event, env, ctx) {\n    ctx.waitUntil(nightlyBackup(env).catch((e) => console.error("backup", e && e.stack || e)));\n  },\n  async fetch(request, env) {')
+P('  "/admin": ["admin.html", "text/html; charset=utf-8"],', '  "/admin": ["index.html", "text/html; charset=utf-8"],\n  "/admin/old": ["admin.html", "text/html; charset=utf-8"],')
