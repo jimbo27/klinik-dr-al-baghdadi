@@ -230,7 +230,7 @@ function mgrBlock(){
   h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
   h+=p.length?p.slice(0,5).map((r,i)=>{const s=status(r),n=countDays(r);return `<div class="qa">${chip(r.type)}<div class="t"><b>${esc(nm(r.staff_id))}${r.urgent?' · <span class="warn">'+x('Segera','Urgent')+'</span>':''}</b><span class="mu">${s==='cancelreq'?x('Minta batal: ','Wants to cancel: '):''}${esc(tn(r.type))} · ${esc(rRange(r))} · ${esc(dl(n))}</span>${r.reason?`<div class="mu">“${esc(r.reason)}”</div>`:''}<div class="act">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div></div>`}).join(''):`<p class="empty">${x('Tiada permohonan menunggu.','Nothing waiting.')}</p>`;
-  h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#balances">${ic('list')}Leave balances</a><a href="#payroll">${ic('pay')}Payslips</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
+  h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#balances">${ic('list')}Leave balances</a><a href="#payroll">${ic('pay')}Payslips</a><a href="#sdocs">${ic('doc')}Staff documents</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
   return h;
 }
 
@@ -603,6 +603,20 @@ function balCsv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='leave-'+yr+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 
+/* ---------- staff documents (manager) ---------- */
+let SD={fs:'',fm:''};
+function vStaffDocs(){
+  if(!S.admin)return mgrOnly('Staff documents');
+  const ym=ts=>{const d=new Date(ts+8*36e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)};
+  const rows=(S.adocs||[]).map(d=>({d,r:S.all.find(r=>r.id===d.req_id)})).filter(v=>v.r).sort((a,b)=>b.d.created_at-a.d.created_at);
+  const months=[...new Set(rows.map(v=>ym(v.d.created_at)))];
+  const ids=[...new Set(rows.map(v=>v.r.staff_id))];
+  const sh=rows.filter(v=>(!SD.fs||String(v.r.staff_id)===SD.fs)&&(!SD.fm||ym(v.d.created_at)===SD.fm));
+  return `<h1 class="h1">Staff documents</h1><p class="sub">Every file staff have attached to their leave, such as MC slips. Tap a file to open it.</p>
+<div class="card mt16"><div class="two"><div><label class="lbl f" for="sdS">Staff</label><select class="fi" id="sdS" data-sd="fs"><option value="">Everyone</option>${ids.map(id=>`<option value="${id}" ${SD.fs===String(id)?'selected':''}>${esc(tc(nm(id)))}</option>`).join('')}</select></div><div><label class="lbl f" for="sdM">Uploaded in</label><select class="fi" id="sdM" data-sd="fm"><option value="">Any month</option>${months.map(m=>`<option value="${m}" ${SD.fm===m?'selected':''}>${esc(monthName(m))}</option>`).join('')}</select></div></div><p class="mu mt8">${sh.length} ${sh.length===1?'document':'documents'}</p></div>
+${sh.map(({d,r})=>{const st=status(r);return `<div class="card sdoc">${docRow(d)}<div class="sdm"><b>${esc(tc(nm(r.staff_id)))}</b><span>${chip(r.type)} ${esc(tn(r.type))}, ${esc(rRange(r))}</span><span class="st ${st}">${stl(st)}</span><button class="lnk" data-act="req" data-id="${esc(r.id)}">Open request</button></div></div>`}).join('')||'<div class="card"><p class="empty">No documents for this choice.</p></div>'}`;
+}
+
 /* ---------- payslips ---------- */
 let PAY={list:null,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null,fs:'',fy:'',all:null};
 const rm=n=>Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -724,7 +738,7 @@ function menu(){
 ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
-${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
+${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('sdocs','doc','Staff documents')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
 <p class="mg">${x('SAYA','ME')}</p>${S.me?it('payslips','pay','My payslips')+it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}</div>`,true);
 }
@@ -788,7 +802,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,balances:vBalances,payslips:vPayslips,payroll:vPayroll};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -900,6 +914,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k){W[k]=e.target.value;if(k==='ureason'){const b=document.querySelector('[data-act=usend]');if(b)b.disabled=!(isWork(TODAY)&&W.utype)}}});
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.sd){SD[e.target.dataset.sd]=e.target.value;draw(1);return}
   if(e.target.dataset&&e.target.dataset.pay){PADM[e.target.dataset.pay]=e.target.value;draw(1);return}
   if(e.target.id==='repM'&&/^\d{4}-\d{2}$/.test(e.target.value)){REP.month=e.target.value;REP.data=null;e.target.blur();draw(1);return}
   const f=e.target.dataset&&e.target.dataset.file;if(!f||!e.target.files.length)return;
