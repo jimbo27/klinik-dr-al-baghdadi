@@ -38,83 +38,89 @@ function payHours(rules, staffRule, nWorkdays) {
 }
 __name(payHours, "payHours");
 var monthDays = /* @__PURE__ */ __name((m) => { const [y, mo] = m.split("-").map(Number); const n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, "0")}`); }, "monthDays");
+async function payrollMonth(env, settings, month) {
+  if (!payrollReady) { await env.DB.prepare(PAYROLL_SCHEMA).run(); payrollReady = true; }
+  const rules = payRules(settings);
+  const lc = leaveCfg(settings);
+  const days = monthDays(month), today = workDay(Date.now());
+  const hol = new Map((lc.holidays || []).filter((h) => h.date.startsWith(month)).map((h) => [h.date, h.name]));
+  const wdays = lc.workdays || [1, 2, 3, 4, 5];
+  const workDays = days.filter((d) => wdays.includes(dowOf(d)) && !hol.has(d));
+  const holOnWork = [...hol].filter(([d]) => wdays.includes(dowOf(d))).map(([date, name]) => ({ date, name }));
+  const { results: staff } = await env.DB.prepare("SELECT id, code, name, shift_start, active FROM staff ORDER BY code").all();
+  const { results: punches } = await env.DB.prepare("SELECT staff_id, type, ts, day, voided, source, device_ok FROM punches WHERE day >= ? AND day <= ?").bind(days[0], days[days.length - 1]).all();
+  const first = await env.DB.prepare("SELECT MIN(day) AS d FROM punches WHERE voided = 0").first();
+  const { results: leave } = await env.DB.prepare("SELECT staff_id, type, dates, half FROM leave_req WHERE status = 'approved' AND start <= ? AND end_day >= ?").bind(days[days.length - 1], days[0]).all();
+  const { results: pub } = await env.DB.prepare("SELECT staff_id, month, data, published_at FROM payslip ORDER BY month DESC").all();
+  const { results: drafts } = await env.DB.prepare("SELECT staff_id, input, updated_at FROM pay_draft WHERE month = ?").bind(month).all();
+  const cfg = payCfg(settings);
+  const out = [];
+  for (const s of staff) {
+    const all = pub.filter((p) => p.staff_id === s.id), mine = all.filter((p) => p.month <= month);
+    const thisSlip = mine.find((p) => p.month === month);
+    const prev = mine.find((p) => p.month < month);
+    if (!s.active && !thisSlip) continue;
+    // pay rules: saved ones, else worked out from the latest published payslip
+    let r = rules.staff[s.code];
+    let guessed = false;
+    if (!r) {
+      const d = parseJson((all[0] || {}).data, {});
+      const base = (d.basic || 0) - (d.unpaid_ded || 0);
+      r = { basic: d.basic || 0, rate: d.extra_rate || 0, epf_ee: base ? Math.round(d.epf / base * 100) : 0, epf_er: base ? Math.round(d.epf_er / base * 100) : 0, socso_ee: d.socso || 0, socso_er: d.socso_er || 0, eis_ee: d.eis || 0, eis_er: d.eis_er || 0, week_hours: 45, extra: "contract" };
+      guessed = true;
+    }
+    // leave in this month
+    const lv = {};
+    let unpaid = 0;
+    for (const q of leave.filter((v) => v.staff_id === s.id)) {
+      const ds = parseJson(q.dates, []).filter((d) => d.startsWith(month));
+      const n = countLeave(q.type, ds, q.half, lc);
+      if (!n) continue;
+      lv[q.type] = (lv[q.type] || 0) + n;
+      if (q.type === "unpaid") unpaid += n;
+    }
+    // attendance in this month
+    const hrs = payHours(rules, r, wdays.length);
+    const byD = byDay(punches.filter((p) => p.staff_id === s.id));
+    let present = 0, ms = 0, over = 0, offDays = 0;
+    const missed = [];
+    for (const d of Object.keys(byD).sort()) {
+      const sm = summariseDay(byD[d], d, s.shift_start, 0);
+      if (sm.firstIn === null) continue;
+      present++;
+      // one clock-in and one clock-out across a long day: take the unpaid break off
+      const worked = sm.count <= 2 && sm.ms > 6 * 36e5 ? Math.max(0, sm.ms - (Number(rules.break_h) || 0) * 36e5) : sm.ms;
+      ms += worked;
+      if (sm.open && d < today) missed.push(d);
+      if (!sm.open) over += Math.max(0, worked - hrs.contract * 36e5);
+      if (!workDays.includes(d)) offDays++;
+    }
+    const draft = drafts.find((v) => v.staff_id === s.id);
+    const wd = workDays.length;
+    const pd = parseJson((prev || {}).data, {});
+    const xh = Math.max(0, Math.round((wd - unpaid) * hrs.extra * 100) / 100);
+    const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: xh, allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
+    if (r.extra === "clock") suggest.extra_hours = Math.round(over / 36e5 * 4) / 4;
+    out.push({
+      staff_id: s.id, code: s.code, name: s.name, label: ((cfg.staff || {})[s.code] || {}).xlabel || "Extra hours",
+      rules: r, guessed, leave: lv, hours: hrs,
+      att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays },
+      suggest, draft: draft ? { ...parseJson(draft.input, {}), updated_at: draft.updated_at } : null,
+      published: thisSlip ? { at: thisSlip.published_at, net: parseJson(thisSlip.data, {}).net } : null,
+      prev: prev ? { month: prev.month, net: pd.net, allowance: pd.allowance || 0 } : null
+    });
+  }
+  const md = monthDays(month);
+  return { month, today, work_days: workDays.length, holidays: holOnWork, records_from: first && first.d || null, partial: !first || !first.d || first.d > md[0] || md[md.length - 1] >= today, open: rules.open, close: rules.close, break_h: rules.break_h, staff: out };
+}
+__name(payrollMonth, "payrollMonth");
 async function handlePayroll({ env, settings, path, method, body, url }) {
   if (!payrollReady) { await env.DB.prepare(PAYROLL_SCHEMA).run(); payrollReady = true; }
   const rules = payRules(settings);
   if (path === "prepare" && method === "GET") {
     const month = url.searchParams.get("month") || "";
     if (!isMonth(month)) return fail("Choose a month.");
-    const lc = leaveCfg(settings);
-    const days = monthDays(month), today = workDay(Date.now());
-    const hol = new Map((lc.holidays || []).filter((h) => h.date.startsWith(month)).map((h) => [h.date, h.name]));
-    const wdays = lc.workdays || [1, 2, 3, 4, 5];
-    const workDays = days.filter((d) => wdays.includes(dowOf(d)) && !hol.has(d));
-    const holOnWork = [...hol].filter(([d]) => wdays.includes(dowOf(d))).map(([date, name]) => ({ date, name }));
-    const { results: staff } = await env.DB.prepare("SELECT id, code, name, shift_start, active FROM staff ORDER BY code").all();
-    const { results: punches } = await env.DB.prepare("SELECT staff_id, type, ts, day, voided, source, device_ok FROM punches WHERE day >= ? AND day <= ?").bind(days[0], days[days.length - 1]).all();
-    const first = await env.DB.prepare("SELECT MIN(day) AS d FROM punches WHERE voided = 0").first();
-    const { results: leave } = await env.DB.prepare("SELECT staff_id, type, dates, half FROM leave_req WHERE status = 'approved' AND start <= ? AND end_day >= ?").bind(days[days.length - 1], days[0]).all();
-    const { results: pub } = await env.DB.prepare("SELECT staff_id, month, data, published_at FROM payslip ORDER BY month DESC").all();
-    const { results: drafts } = await env.DB.prepare("SELECT staff_id, input, updated_at FROM pay_draft WHERE month = ?").bind(month).all();
-    const cfg = payCfg(settings);
-    const out = [];
-    for (const s of staff) {
-      const all = pub.filter((p) => p.staff_id === s.id), mine = all.filter((p) => p.month <= month);
-      const thisSlip = mine.find((p) => p.month === month);
-      const prev = mine.find((p) => p.month < month);
-      if (!s.active && !thisSlip) continue;
-      // pay rules: saved ones, else worked out from the latest published payslip
-      let r = rules.staff[s.code];
-      let guessed = false;
-      if (!r) {
-        const d = parseJson((all[0] || {}).data, {});
-        const base = (d.basic || 0) - (d.unpaid_ded || 0);
-        r = { basic: d.basic || 0, rate: d.extra_rate || 0, epf_ee: base ? Math.round(d.epf / base * 100) : 0, epf_er: base ? Math.round(d.epf_er / base * 100) : 0, socso_ee: d.socso || 0, socso_er: d.socso_er || 0, eis_ee: d.eis || 0, eis_er: d.eis_er || 0, week_hours: 45, extra: "contract" };
-        guessed = true;
-      }
-      // leave in this month
-      const lv = {};
-      let unpaid = 0;
-      for (const q of leave.filter((v) => v.staff_id === s.id)) {
-        const ds = parseJson(q.dates, []).filter((d) => d.startsWith(month));
-        const n = countLeave(q.type, ds, q.half, lc);
-        if (!n) continue;
-        lv[q.type] = (lv[q.type] || 0) + n;
-        if (q.type === "unpaid") unpaid += n;
-      }
-      // attendance in this month
-      const hrs = payHours(rules, r, wdays.length);
-      const byD = byDay(punches.filter((p) => p.staff_id === s.id));
-      let present = 0, ms = 0, over = 0, offDays = 0;
-      const missed = [];
-      for (const d of Object.keys(byD).sort()) {
-        const sm = summariseDay(byD[d], d, s.shift_start, 0);
-        if (sm.firstIn === null) continue;
-        present++;
-        // one clock-in and one clock-out across a long day: take the unpaid break off
-        const worked = sm.count <= 2 && sm.ms > 6 * 36e5 ? Math.max(0, sm.ms - (Number(rules.break_h) || 0) * 36e5) : sm.ms;
-        ms += worked;
-        if (sm.open && d < today) missed.push(d);
-        if (!sm.open) over += Math.max(0, worked - hrs.contract * 36e5);
-        if (!workDays.includes(d)) offDays++;
-      }
-      const draft = drafts.find((v) => v.staff_id === s.id);
-      const wd = workDays.length;
-      const pd = parseJson((prev || {}).data, {});
-      const xh = Math.max(0, Math.round((wd - unpaid) * hrs.extra * 100) / 100);
-      const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: xh, allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
-      if (r.extra === "clock") suggest.extra_hours = Math.round(over / 36e5 * 4) / 4;
-      out.push({
-        staff_id: s.id, code: s.code, name: s.name, label: ((cfg.staff || {})[s.code] || {}).xlabel || "Extra hours",
-        rules: r, guessed, leave: lv, hours: hrs,
-        att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays },
-        suggest, draft: draft ? { ...parseJson(draft.input, {}), updated_at: draft.updated_at } : null,
-        published: thisSlip ? { at: thisSlip.published_at, net: parseJson(thisSlip.data, {}).net } : null,
-        prev: prev ? { month: prev.month, net: pd.net, allowance: pd.allowance || 0 } : null
-      });
-    }
-    const md = monthDays(month);
-    return json({ month, today, work_days: workDays.length, holidays: holOnWork, records_from: first && first.d || null, partial: !first || !first.d || first.d > md[0] || md[md.length - 1] >= today, open: rules.open, close: rules.close, break_h: rules.break_h, staff: out });
+    return json(await payrollMonth(env, settings, month));
   }
   if (method !== "POST") return fail("Not found", 404);
   if (path === "draft") {

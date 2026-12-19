@@ -983,7 +983,7 @@ function vReport(){
   if(!REP.data||REP.data.month!==REP.month&&!REP.data.error)loadReport();
   const rows=repRows();
   return `<h1 class="h1">${x('Laporan bulanan','Monthly report')}</h1><p class="sub">${x('Kehadiran dan cuti setiap staff.','Attendance and leave for each staff member.')}</p>
-<div class="btns"><input class="fi" type="month" id="repM" value="${esc(REP.month)}" aria-label="${x('Bulan','Month')}"><button class="btn" data-act="repcsv" ${rows.length?'':'disabled'}>${ic('dl',18)}${x('Muat turun CSV','Download CSV')}</button></div>
+<div class="btns"><input class="fi" type="month" id="repM" value="${esc(REP.month)}" aria-label="${x('Bulan','Month')}"><button class="btn" data-act="repcsv" ${rows.length?'':'disabled'}>${ic('dl',18)}${x('Muat turun CSV','Download CSV')}</button><button class="btn" data-act="repmail">Email me this report</button></div><p class="hint2">The report for the month before is also emailed to the clinic Gmail on the 1st of every month at about 9am: attendance, lateness, missed clock-outs, flags, leave and pay.</p>
 ${REP.data&&REP.data.error?`<div class="card"><p class="msg">${esc(REP.data.error)}</p></div>`:!REP.data||REP.busy?`<div class="card"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`:rows.length?`<div class="card scroll"><table class="rep"><thead><tr><th>Staff</th><th>${x('Hadir','Days')}</th><th>${x('Jam','Hours')}</th><th>${x('Lewat','Late')}</th><th>${x('Tiada keluar','No clock-out')}</th><th>AL</th><th>EL</th><th>MC</th><th>H</th><th>${x('Lain','Other')}</th><th>UL</th></tr></thead><tbody>${rows.map(v=>`<tr><td><b>${esc(tc(v.r.name))}</b><div class="mu">${esc(v.r.code)}</div></td><td>${v.r.days}</td><td>${esc(hrs(v.r.ms))}</td><td>${v.r.lates}${v.r.lateMin?' ('+v.r.lateMin+'m)':''}</td><td${v.r.missing?' class="warn"':''}>${v.r.missing}</td><td>${nf(v.al)}</td><td>${nf(v.el)}</td><td>${nf(v.mc)}</td><td>${nf(v.hosp)}</td><td>${nf(v.other)}</td><td>${nf(v.ul)}</td></tr>`).join('')}</tbody></table></div><p class="mu">${x('Cuti dikira dalam hari bekerja bagi bulan ini (hanya yang diluluskan). "Tiada keluar" = hari staff lupa clock out.','Leave is counted in working days within this month (approved only). "No clock-out" = days the staff member forgot to clock out.')}</p>`:`<div class="card"><p class="empty">${x('Tiada data untuk bulan ini.','No data for this month.')}</p></div>`}`;
 }
 function repCsv(){
@@ -1202,6 +1202,7 @@ document.addEventListener('click',e=>{
     case 'cbak':location.href='/api/admin/ops/backup';break;
     case 'payopen':payOpen(d.m);break;
     case 'payback':PAY.slip=null;draw(1);break;
+    case 'repmail':b.disabled=true;call('/api/admin/report/email',{month:REP.month}).then(v=>{b.disabled=false;flash(v.error||'Report for '+monthName(REP.month)+' emailed to '+v.to+'.')}).catch(()=>{b.disabled=false;flash('No connection. Try again.')});break;
     case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
     case 'ppback':location.hash='#payroll';break;
     case 'ppuse':{const id=+d.id;PP2.inp[id].extra_hours=+d.h;const f=$('pi'+id+'extra_hours');if(f)f.value=d.h;prRefresh(id);break}
