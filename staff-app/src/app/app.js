@@ -230,7 +230,7 @@ function mgrBlock(){
   h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
   h+=p.length?p.slice(0,5).map((r,i)=>{const s=status(r),n=countDays(r);return `<div class="qa">${chip(r.type)}<div class="t"><b>${esc(nm(r.staff_id))}${r.urgent?' · <span class="warn">'+x('Segera','Urgent')+'</span>':''}</b><span class="mu">${s==='cancelreq'?x('Minta batal: ','Wants to cancel: '):''}${esc(tn(r.type))} · ${esc(rRange(r))} · ${esc(dl(n))}</span>${r.reason?`<div class="mu">“${esc(r.reason)}”</div>`:''}<div class="act">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div></div>`}).join(''):`<p class="empty">${x('Tiada permohonan menunggu.','Nothing waiting.')}</p>`;
-  h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#balances">${ic('list')}Leave balances</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
+  h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#balances">${ic('list')}Leave balances</a><a href="#payroll">${ic('pay')}Payslips</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
   return h;
 }
 
@@ -603,7 +603,7 @@ function balCsv(){
 }
 
 /* ---------- payslips ---------- */
-let PAY={list:null,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null};
+let PAY={list:null,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null,fs:'',fy:'',all:null};
 const rm=n=>Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const monthName=m=>{const [y,mo]=String(m).split('-');return new Date(+y,+mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
 const cap=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
@@ -661,8 +661,10 @@ async function payFile(f){
   const months=[...new Set(out.map(r=>r.month))].sort().reverse();
   PADM.imp={rows:out,months,file:f.name};PADM.sel=months[0];draw(1);
 }
+function payShown(){const st=PADM.state;return st?st.slips.filter(v=>(!PADM.fs||v.code===PADM.fs)&&(!PADM.fy||v.month.startsWith(PADM.fy))):[]}
 function vPayroll(){
   if(!S.admin)return mgrOnly('Payslips');
+  if(PADM.all)return `<div class="noprint slipbar"><button class="lnk back" data-act="paydback">${ic('back',18)}Back</button><button class="btn p" data-act="payprint">${ic('prn',18)}Print all ${PADM.all.length}</button></div><div class="slips">${PADM.all.map(slipHtml).join('')}</div>`;
   if(PADM.view)return slipPage(PADM.view,'paydback');
   const st=PADM.state;if(!st){loadPayAdmin();return `<h1 class="h1">Payslips</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
   const pub=new Set(st.slips.map(v=>v.code+'|'+v.month)),imp=PADM.imp;
@@ -675,8 +677,12 @@ function vPayroll(){
 <div class="ptab">${rs.map(r=>`<div class="pr"><b>${esc(r.code)} ${esc(cap(r.name||''))}</b><span>Gross RM ${esc(rm(+String(r.data.gross||0).replace(/[^0-9.\-]/g,'')))}</span><span>Net <b>RM ${esc(rm(+String(r.data.net||0).replace(/[^0-9.\-]/g,'')))}</b></span>${pub.has(r.code+'|'+r.month)?'<em>Replaces the published one</em>':''}</div>`).join('')}</div>
 <div class="btns"><button class="btn p" data-act="paypub" data-m="${PADM.sel}">Publish ${esc(monthName(PADM.sel))} (${rs.length})</button><button class="btn" data-act="paypub" data-m="all">Publish all ${imp.rows.length}</button></div>`}
   h+=`</div>`;
-  const months=[...new Set(st.slips.map(v=>v.month))];
-  h+=`<h2 class="h2">Published</h2>${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${st.slips.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Net <b>RM ${esc(rm(v.net))}</b></span><span class="pa"><button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published yet.</p></div>'}`;
+  const years=[...new Set(st.slips.map(v=>v.month.slice(0,4)))].sort().reverse(),codes=[...new Set(st.slips.map(v=>v.code))].sort();
+  const sh=payShown(),months=[...new Set(sh.map(v=>v.month))],sum=k=>sh.reduce((a,v)=>a+(+(v.data||{})[k]||0),0);
+  h+=`<h2 class="h2">All published payslips</h2><div class="card"><div class="two"><div><label class="lbl f" for="pfS">Staff</label><select class="fi" id="pfS" data-pay="fs"><option value="">Everyone</option>${codes.map(c=>{const v=st.slips.find(x=>x.code===c);return `<option value="${esc(c)}" ${PADM.fs===c?'selected':''}>${esc(c)} ${esc(tc(v.name))}</option>`}).join('')}</select></div><div><label class="lbl f" for="pfY">Year</label><select class="fi" id="pfY" data-pay="fy"><option value="">All years</option>${years.map(y=>`<option ${PADM.fy===y?'selected':''}>${y}</option>`).join('')}</select></div></div>
+${sh.length?`<div class="psum"><div><span>Payslips</span><b>${sh.length}</b></div><div><span>Gross</span><b>RM ${esc(rm(sum('gross')))}</b></div><div><span>Net paid</span><b>RM ${esc(rm(sum('net')))}</b></div><div><span>EPF (staff + clinic)</span><b>RM ${esc(rm(sum('epf')+sum('epf_er')))}</b></div><div><span>SOCSO + EIS (staff + clinic)</span><b>RM ${esc(rm(sum('socso')+sum('socso_er')+sum('eis')+sum('eis_er')))}</b></div><div><span>Expense claims</span><b>RM ${esc(rm(sum('claims')))}</b></div></div>
+<div class="btns mb0"><button class="btn" data-act="payall">${ic('prn',18)}Print all ${sh.length} shown</button></div>`:''}</div>
+${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Gross RM ${esc(rm(v.gross))}</span><span>Net <b>RM ${esc(rm(v.net))}</b></span><span class="pa"><button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published for this choice.</p></div>'}`;
   return h;
 }
 
@@ -883,7 +889,8 @@ document.addEventListener('click',e=>{
     case 'bcsv':balCsv();break;
     case 'payopen':payOpen(d.m);break;
     case 'payback':PAY.slip=null;draw(1);break;
-    case 'paydback':PADM.view=null;draw(1);break;
+    case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
+    case 'payall':{const st=PADM.state,cfg=st.cfg||{};PADM.all=payShown().slice().sort((a,b)=>a.code.localeCompare(b.code)||a.month.localeCompare(b.month)).map(v=>({month:v.month,data:v.data,cfg,code:v.code,who:(cfg.staff||{})[v.code]||{name:v.name}}));draw(1);window.scrollTo(0,0);break}
     case 'payprint':window.print();break;
     case 'paypub':{const im=PADM.imp;if(!im||!im.rows)break;const rows=(d.m==='all'?im.rows:im.rows.filter(r=>r.month===d.m)).map(r=>({code:r.code,month:r.month,data:r.data}));b.disabled=true;call('/api/admin/pay/import',{rows}).then(v=>{b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published==1?'':'s'}.`+(v.skipped&&v.skipped.length?' Not matched: '+v.skipped.join(', '):''));PADM.imp=null;loadPayAdmin()});break}
     case 'payview':call('/api/admin/pay/slip?staff='+d.id+'&month='+d.m).then(v=>{if(v.error)return flash(v.error);PADM.view={...v,code:d.c};draw(1);window.scrollTo(0,0)});break;
@@ -892,7 +899,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k){W[k]=e.target.value;if(k==='ureason'){const b=document.querySelector('[data-act=usend]');if(b)b.disabled=!(isWork(TODAY)&&W.utype)}}});
 document.addEventListener('change',e=>{
-  if(e.target.dataset&&e.target.dataset.pay==='sel'){PADM.sel=e.target.value;draw(1);return}
+  if(e.target.dataset&&e.target.dataset.pay){PADM[e.target.dataset.pay]=e.target.value;draw(1);return}
   if(e.target.id==='repM'&&/^\d{4}-\d{2}$/.test(e.target.value)){REP.month=e.target.value;REP.data=null;e.target.blur();draw(1);return}
   const f=e.target.dataset&&e.target.dataset.file;if(!f||!e.target.files.length)return;
   const list=[...e.target.files];

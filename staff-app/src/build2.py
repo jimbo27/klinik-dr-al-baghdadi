@@ -13,7 +13,7 @@ assert s.count(a)==1
 s=s.replace(a,'<div id="authMsg" class="msg err" hidden></div></form><p class="login-foot"><a href="/admin/reset">Forgot password?</a></p></div>')
 a='<button class="btn ghost sm" id="logoutBtn" type="button" hidden>'
 assert s.count(a)==1
-s=s.replace(a,'<a class="btn ghost sm" href="/#home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span class="lbl">Leave &amp; staff app</span></a>'+a)
+s=s.replace(a,'<a class="btn ghost sm" href="/#home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span class="lbl">Leave &amp; staff app</span></a><a class="btn ghost sm" href="/#payroll"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M7 15h4"/></svg><span class="lbl">Payslips</span></a>'+a)
 a='r(S?"setup":"login",{password:t}).then(n=>{if(n.error)return l("authMsg",n.error);a("pw").value=a("pw2").value="",U()})'
 assert s.count(a)==1
 s=s.replace(a,'r(S?"setup":"login",{password:t}).then(n=>{if(n.error)return l("authMsg",n.error);if(n.step==="code"){a("pw").value="";location.href="/admin/verify";return}a("pw").value=a("pw2").value="",U()})')

@@ -59,7 +59,7 @@ async function handlePayAdmin({ env, settings, path, method, body, url }) {
   const cfg = payCfg(settings);
   if (path === "state" && method === "GET") {
     const { results } = await env.DB.prepare("SELECT p.staff_id, s.code, s.name, p.month, p.data, p.published_at FROM payslip p JOIN staff s ON s.id = p.staff_id ORDER BY p.month DESC, s.code").all();
-    return json({ cfg, slips: results.map((r) => { const d = parseJson(r.data, {}); return { staff_id: r.staff_id, code: r.code, name: r.name, month: r.month, net: d.net, gross: d.gross, published_at: r.published_at }; }) });
+    return json({ cfg, slips: results.map((r) => { const d = parseJson(r.data, {}); return { staff_id: r.staff_id, code: r.code, name: r.name, month: r.month, net: d.net, gross: d.gross, published_at: r.published_at, data: d }; }) });
   }
   if (path === "slip" && method === "GET") {
     const id = parseInt(url.searchParams.get("staff") || "0", 10), month = url.searchParams.get("month") || "";
