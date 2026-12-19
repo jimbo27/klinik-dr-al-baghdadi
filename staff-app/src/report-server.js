@@ -18,7 +18,8 @@ async function reportData(env, settings, month) {
   const { results: staffRows } = await env.DB.prepare("SELECT id, shift_start FROM staff").all();
   const rules = payRules(settings);
   const recordsFrom = pr.records_from;
-  const attDays = [...workSet].filter((d) => recordsFrom && d >= recordsFrom && d < pr.today).length;
+  const RS = await rosterLoad(env, settings, md[0], last);
+  const attDays = Math.max(0, ...pr.staff.map((v) => md.filter((d) => recordsFrom && d >= recordsFrom && d < pr.today && !RS.shift(v.staff_id, d).off).length));
   const staff = [];
   for (const v of pr.staff) {
     const s = staffRows.find((x) => x.id === v.staff_id) || {};
@@ -27,7 +28,7 @@ async function reportData(env, settings, month) {
     let lates = 0, lateMin = 0, manual = 0;
     const flagged = {};
     for (const d of Object.keys(byD)) {
-      const sm = summariseDay(byD[d], d, s.shift_start, settings.grace_min);
+      const sm = summariseDay(byD[d], d, RS.shift(v.staff_id, d).lateFrom, settings.grace_min);
       if (sm.late > 0) { lates++; lateMin += sm.late; }
     }
     for (const p of mine) {
@@ -41,13 +42,14 @@ async function reportData(env, settings, month) {
       if (q.status === "approved") ds.forEach((d) => onLeave.add(d));
       else if (ds.length) pending.push(`${R_LEAVE[q.type] || q.type} ${ds.length > 1 ? rDay(ds[0]) + " – " + rDay(ds[ds.length - 1]) : rDay(ds[0])}`);
     }
-    const absent = [...workSet].filter((d) => d < pr.today && recordsFrom && d >= recordsFrom && !byD[d]?.some((p) => !p.voided && p.type === "in") && !onLeave.has(d)).sort();
+    const absent = md.filter((d) => { const sh = RS.shift(v.staff_id, d); return d < pr.today && recordsFrom && d >= recordsFrom && !sh.off && !(sh.leave && !sh.leave.half) && !byD[d]?.some((p) => !p.voided && p.type === "in") && !onLeave.has(d); });
+    const rostered = md.filter((d) => recordsFrom && d >= recordsFrom && d < pr.today && !RS.shift(v.staff_id, d).off).length;
     const slip = slips.find((x) => x.staff_id === v.staff_id);
     let pay;
     if (slip) { const d = parseJson(slip.data, {}); pay = { published: slip.published_at, gross: d.gross, net: d.net, er: (d.epf_er || 0) + (d.socso_er || 0) + (d.eis_er || 0) }; }
     else if (!(Number(v.rules.basic) > 0)) pay = { none: true, published: 0, net: 0 };
     else { const c = payCalc(v.rules, { ...v.suggest, ...(v.draft || {}) }); pay = { published: 0, gross: c.gross, net: c.net, er: c.epf_er + c.socso_er + c.eis_er, draft: !!v.draft }; }
-    staff.push({ code: v.code, name: rTitle(v.name), att: v.att, lates, lateMin, manual, flagged, absent, leave: v.leave, pending, pay, label: rTitle(v.label), extra: (v.draft || v.suggest).extra_hours });
+    staff.push({ code: v.code, name: rTitle(v.name), rostered, att: v.att, lates, lateMin, manual, flagged, absent, leave: v.leave, pending, pay, label: rTitle(v.label), extra: (v.draft || v.suggest).extra_hours });
   }
   const nm = rShift(month, 1), nmd = monthDays(nm);
   const nextHol = (lc.holidays || []).filter((h) => h.date.startsWith(nm) && (lc.workdays || [1, 2, 3, 4, 5]).includes(dowOf(h.date)));
@@ -68,7 +70,7 @@ function reportText(r) {
   for (const s of r.staff) {
     L.push(`${s.name} (${s.code})`);
     const a = s.att;
-    L.push(`  Attendance: ${a.present} of ${r.att_days} working days${r.att_days < r.work_days ? " with clock records" : ""}, ${a.hours} hours after breaks.`);
+    L.push(`  Attendance: ${a.present} of ${s.rostered} rostered days${r.partial ? " with clock records" : ""}, ${a.hours} hours after breaks.`);
     L.push(`  Late: ${s.lates ? `${s.lates} time${s.lates > 1 ? "s" : ""}, ${s.lateMin} minutes in all` : "never"}.`);
     if (s.absent.length) L.push(`  Absent with no leave or clock-in: ${s.absent.map(rDay).join(", ")}.`);
     if (a.missed.length) L.push(`  Missed clock-outs: ${a.missed.map(rDay).join(", ")}.`);
@@ -98,7 +100,7 @@ function reportHtml(r) {
   for (const s of r.staff) {
     const a = s.att, fl = Object.entries(s.flagged), lv = Object.entries(s.leave);
     h += `<div style="border:1px solid #d9e2e0;border-radius:12px;padding:14px 16px;margin:0 0 14px"><h2 style="margin:0 0 6px;font-size:18px">${e(s.name)} <span style="color:#5b6b68;font-weight:400">${e(s.code)}</span></h2><table style="border-collapse:collapse;font-size:14px;width:100%">`;
-    h += row("Attendance", `${a.present} of ${r.att_days} working days${r.att_days < r.work_days ? " with clock records" : ""}, ${e(a.hours)} h after breaks`);
+    h += row("Attendance", `${a.present} of ${s.rostered} rostered days${r.partial ? " with clock records" : ""}, ${e(a.hours)} h after breaks`);
     h += row("Late", s.lates ? `${s.lates} time${s.lates > 1 ? "s" : ""}, ${s.lateMin} min in all` : "Never", s.lates > 2);
     if (s.absent.length) h += row("Absent, no leave", e(s.absent.map(rDay).join(", ")), true);
     if (a.missed.length) h += row("Missed clock-outs", e(a.missed.map(rDay).join(", ")), true);

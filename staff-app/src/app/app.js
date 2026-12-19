@@ -143,7 +143,7 @@ function clockCard(){
   return `<div class="shiftc${on?' on':''}">
 <div class="dtop"><p class="tm"><span id="clk">${esc(clockText().slice(0,5))}</span><span class="ss" id="clks">${esc(clockText().slice(5))}</span></p><p class="dst"><i></i>${st}</p></div>
 ${dayStrip(a)}
-<p class="worked"><b>${esc(hrs(dayMs))}</b> worked today${a.shift_start?`, shift starts ${esc(a.shift_start)}`:''}</p>
+<p class="worked"><b>${esc(hrs(dayMs))}</b> worked today${a.shift?(a.shift.leave&&!a.shift.leave.half?', on leave today':a.shift.off?(a.shift.src==='holiday'?', public holiday':', day off'):`, shift ${esc(a.shift.start)}–${esc(a.shift.end)}`):a.shift_start?`, shift starts ${esc(a.shift_start)}`:''}</p>
 ${slider(on)}
 ${a.net_check?(a.onsite?`<p class="nw nwok">${ic('wifi',16)}On the clinic Wi-Fi</p>`:`<p class="nw nwno">${ic('wifi',16)}<span><b>You're not on the clinic Wi-Fi.</b> Connect to it before you clock ${on?'out':'in'}, or this clock-${on?'out':'in'} will be flagged for your manager to check.</span></p>`):''}
 ${a.geofence?`<p class="hint">Location must be on. You need to be within ${esc(a.radius)} m of the clinic.</p>`:''}
@@ -184,6 +184,7 @@ ${clockCard()}
 ${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.days==1?'day':'days'} present, <b class="${a.month.lates?'late':''}">${esc(a.month.lates)}</b> late, <b>${esc(Math.round(a.month.ms/36e5))}h</b> worked.</p>`:''}
 <a class="urg" href="#urgent">${ic('th',18)}<span>Can't come in today? <u>Send urgent leave</u></span></a></section>`;
     h+=nextLeave();
+    h+=myShifts();
   }else{
     h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}</h1><p class="mu">Clinic manager</p></section>`;
   }
@@ -192,6 +193,13 @@ ${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.d
   if(S.admin)h+=mgrBlock();
   if(S.me)h+=`<div class="sec"><h2 class="h2">Leave left in ${YEAR}</h2><a class="lnk" href="#me">Details</a></div><div class="ledger">${balCards()}</div>`;
   return h+holCard();
+}
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function shText(x){if(x.leave&&!x.leave.half)return tn(x.leave.type);if(x.off)return x.src==='holiday'?(x.note||'Public holiday'):'Off';return x.start+'–'+x.end}
+function myShifts(){
+  const a=S.att;if(!a||!a.shifts)return '';
+  const list=a.shifts.slice(1,8),changed=list.some(x=>x.src==='day');
+  return `<div class="sec"><h2 class="h2">Your shifts this week</h2></div><div class="card shl">${list.map(x=>`<div class="shr${x.off||x.leave&&!x.leave.half?' off':''}${x.src==='day'?' chg':''}"><span>${esc(DOW[pd(x.day).getDay()])} ${esc(pd(x.day).getDate())}</span><b>${esc(shText(x))}</b>${x.note&&x.src==='day'?`<small>${esc(x.note)}</small>`:''}</div>`).join('')}${changed?'<p class="hint2">Highlighted days are changed from your usual week.</p>':''}</div>`;
 }
 function nextLeave(){
   const up=S.myReq.filter(r=>{const s=status(r);return (live(s)||s==='pending')&&(datesOf(r).slice(-1)[0]||'')>=TODAY}).sort((a,b)=>(datesOf(a)[0]||'').localeCompare(datesOf(b)[0]||''));
@@ -666,9 +674,9 @@ function vAtt(){
   if(!S.sec)loadSec();
   if(!AT.today){loadAtt2();return `<h1 class="h1">Attendance</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
   const t=AT.today,isT=AT.day===TODAY;
-  const st=r=>r.status==='in'?(r.live?'On duty':'Clocked in'):r.status==='out'?'Clocked out':'Not in';
+  const st=r=>r.status==='in'?(r.live?'On duty':'Clocked in'):r.status==='out'?'Clocked out':r.status==='leave'?'On leave':r.status==='off'?(r.shift&&r.shift.src==='holiday'?'Public holiday':'Day off'):'Not in';
   return `<h1 class="h1">Attendance</h1><div class="ctb mt16"><button class="ib" data-act="aday" data-d="${add(AT.day,-1)}" aria-label="Previous day">${ic('l')}</button><h2>${esc(isT?'Today, ':'')}${esc(fdw(AT.day))}</h2><button class="ib" data-act="aday" data-d="${add(AT.day,1)}" aria-label="Next day" ${AT.day>=TODAY?'disabled':''}>${ic('r')}</button></div>
-<div class="card">${(t.rows||[]).map(r=>{const fl=[...(r.flags||[])].filter((v,i,a)=>a.indexOf(v)===i&&!(v==='peranti'&&a.includes('phone')));return `<div class="ar"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(r.code)}${r.shift_start?' · shift '+esc(r.shift_start):''}</span></div><div class="av"><span class="st ${r.status==='in'?'approved':r.status==='out'?'cancelled':'pending'}">${st(r)}</span><span>In <b>${r.firstIn?esc(hm(r.firstIn)):'—'}</b></span><span>Out <b>${r.open?'—':r.lastOut?esc(hm(r.lastOut)):'—'}</b></span><span>${r.firstIn?esc(hrs(r.ms+(r.open&&r.live?Math.max(0,(t.now||Date.now())-r.openSince):0))):''}</span>${r.late>0?`<em class="lt">Late ${esc(r.late)} min</em>`:''}${r.open&&!r.live?'<em class="lt">No clock-out</em>':''}${fl.map(f=>`<em class="${f==='manual'?'mn':'lt'}">${esc(FLN[f]||f)}</em>`).join('')}</div></div>`}).join('')||'<p class="empty">No active staff.</p>'}</div>
+<div class="card">${(t.rows||[]).map(r=>{const fl=[...(r.flags||[])].filter((v,i,a)=>a.indexOf(v)===i&&!(v==='peranti'&&a.includes('phone')));return `<div class="ar"><div class="t"><b>${esc(tc(r.name))}</b><span class="mu">${esc(r.code)}${r.shift_start?' · shift '+esc(r.shift_start):''}</span></div><div class="av"><span class="st ${r.status==='in'?'approved':r.status==='out'||r.status==='off'||r.status==='leave'?'cancelled':'pending'}">${st(r)}</span><span>In <b>${r.firstIn?esc(hm(r.firstIn)):'—'}</b></span><span>Out <b>${r.open?'—':r.lastOut?esc(hm(r.lastOut)):'—'}</b></span><span>${r.firstIn?esc(hrs(r.ms+(r.open&&r.live?Math.max(0,(t.now||Date.now())-r.openSince):0))):''}</span>${r.late>0?`<em class="lt">Late ${esc(r.late)} min</em>`:''}${r.open&&!r.live?'<em class="lt">No clock-out</em>':''}${fl.map(f=>`<em class="${f==='manual'?'mn':'lt'}">${esc(FLN[f]||f)}</em>`).join('')}</div></div>`}).join('')||'<p class="empty">No active staff.</p>'}</div>
 ${missBlock(0)}<div class="sec"><h2 class="h2">Clock records</h2><button class="lnk" data-act="aman">+ Manual record</button></div>
 <div class="card"><div class="two"><div><label class="lbl f" for="atF">From</label><input class="fi" type="date" id="atF" data-at="from" value="${esc(AT.from)}"></div><div><label class="lbl f" for="atT">To</label><input class="fi" type="date" id="atT" data-at="to" value="${esc(AT.to)}"></div></div>
 <label class="lbl" for="atW">Staff</label><select class="fi" id="atW" data-at="who"><option value="">Everyone</option>${S.staff.map(p=>`<option value="${p.id}" ${String(AT.who)===String(p.id)?'selected':''}>${esc(tc(p.name))}</option>`).join('')}</select>
@@ -880,6 +888,37 @@ ${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh
   return h;
 }
 
+/* ---------- roster (manager) ---------- */
+let RO={from:'',d:null,busy:false,ed:null};
+async function loadRoster(){if(RO.busy)return;RO.busy=true;const want=RO.from;const r=await call('/api/admin/roster/week?from='+(want||TODAY)).catch(()=>({error:'No connection. Try again.'}));RO.busy=false;if(want!==RO.from)return loadRoster();RO.d=r;if(!r.error)RO.from=r.from;if(S.view==='roster')draw(1)}
+function vRoster(){
+  if(!S.admin)return mgrOnly('Roster');
+  const d=RO.d;if(!d||d.error&&!RO.busy&&!d.days){if(!d)loadRoster();return `<h1 class="h1">Roster</h1><div class="card mt16"><p class="${d&&d.error?'msg':'empty'}">${esc(d&&d.error||'Loading…')}</p></div>`}
+  const f=pd(d.from),t=pd(d.to),lab=f.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' – '+t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  let h=`<h1 class="h1">Roster</h1><p class="sub">Each person's usual week, with changes for single days, such as a Saturday screening or a swap. Late, absent and payroll follow it. Tap a shift to change it.</p>
+<div class="ctb mt16"><button class="ib" data-act="roweek" data-n="-7" aria-label="Previous week">${ic('l')}</button><h2>${esc(lab)}</h2><button class="ib" data-act="roweek" data-n="7" aria-label="Next week">${ic('r')}</button></div>`;
+  h+=d.days.map(day=>{const dt=pd(day);return `<div class="card rod${day===d.today?' today':''}"><h3 class="h18">${esc(dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}))}${day===d.today?' <span class="st approved">Today</span>':''}</h3>${d.staff.map(s=>{const x=s.days.find(v=>v.day===day);const off=x.off||x.leave&&!x.leave.half;return `<button class="ror${off?' off':''}${x.src==='day'?' chg':''}" data-act="roed" data-s="${s.id}" data-d="${day}"><span>${esc(tc(s.name))}</span><b>${esc(shText(x))}${x.leave&&x.leave.half?' · half-day leave':''}</b>${x.note&&x.src==='day'?`<small>${esc(x.note)}</small>`:''}</button>`}).join('')}</div>`}).join('');
+  h+=`<p class="hint2">Highlighted shifts are changes for that day only. Public holidays and approved leave are filled in automatically.</p>`;
+  return h;
+}
+function roEdit(sid,day){
+  const s=RO.d.staff.find(v=>v.id===sid),x=s.days.find(v=>v.day===day),dn=pd(day).toLocaleDateString('en-GB',{weekday:'long'});RO.ed={sid,day};
+  const st=x.off?(s.week[pd(day).getDay()]||[RO.d.clinic.open,RO.d.clinic.close])[0]:x.start,en=x.off?(s.week[pd(day).getDay()]||[RO.d.clinic.open,RO.d.clinic.close])[1]:x.end;
+  openSheet(`<div class="sh"><h2>${esc(tc(s.name))}</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div><p class="mu">${esc(pd(day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}. Now: <b>${esc(shText(x))}</b>${x.src==='day'?' (changed for this day)':x.src==='holiday'?' (public holiday)':' (usual week)'}.</p>
+${x.leave?`<p class="note">${ic('info',18)}<span>Approved ${esc(tn(x.leave.type).toLowerCase())}${x.leave.half?' (half day)':''} on this day.</span></p>`:''}
+<div class="two"><div><label class="lbl f" for="roS">Start</label><input class="fi" type="time" id="roS" value="${esc(st)}"></div><div><label class="lbl f" for="roE">End</label><input class="fi" type="time" id="roE" value="${esc(en)}"></div></div>
+<label class="lbl" for="roN">Note (for this day only)</label><input class="fi" id="roN" maxlength="80" value="${esc(x.src==='day'?x.note||'':'')}" placeholder="e.g. MILDEF screening, swap with Qaseh">
+<p class="msg" id="roM" role="status"></p>
+<div class="pa2"><button class="btn p" data-act="roset" data-m="day">Save for this day</button><button class="btn" data-act="roset" data-m="week">Every ${esc(dn)}</button><button class="btn" data-act="roset" data-m="off">Day off this day</button>${x.src==='day'?`<button class="btn" data-act="roset" data-m="reset">Back to usual</button>`:''}</div>
+<p class="hint2">"Every ${esc(dn)}" changes their usual week from this date on. They get a notification for changes in the next two weeks.</p>`);
+}
+async function roSet(m,b){
+  const e=RO.ed,body={staff_id:e.sid,day:e.day,start:$('roS').value,end:$('roE').value,note:$('roN').value.trim(),off:m==='off',mode:m==='week'?'week':m==='reset'?'reset':'day'};
+  if(m==='week'&&b&&!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again: change every week';return}
+  b.disabled=true;const v=await call('/api/admin/roster/set',body).catch(()=>({error:'No connection.'}));b.disabled=false;
+  if(v.error){$('roM').textContent=v.error;return}closeSheet();flash(m==='week'?'Usual week changed.':m==='reset'?'Back to the usual shift.':'Shift changed for that day.');loadRoster();AT.today=null;
+}
+
 /* ---------- prepare payroll (manager) ---------- */
 let PP2={month:'',d:null,busy:false,inp:{},rules:{},rg:{}};
 function prDefMonth(){if(+TODAY.slice(8,10)>=20)return TODAY.slice(0,7);const m=pd(TODAY.slice(0,7)+'-01');m.setMonth(m.getMonth()-1);return ymd(m).slice(0,7)}
@@ -909,11 +948,11 @@ function prNote(v,i,d){
   const wd=+i.working_days||0,ud=+i.unpaid_days||0,n=Math.max(0,wd-ud),[y,m]=d.month.split('-');
   const mn=new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'}),lab=String(v.label||'Extra').toLowerCase();
   const hol=(d.holidays||[]).map(x=>x.name+', '+pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})).join('; ');
-  return `${wd} working days in ${mn}${hol?` (less ${hol})`:''}${ud?`, ${ud} unpaid`:''}. Clinic ${d.open}-${d.close} less ${d.break_h} h break = ${h.clinic} h a day; contract ${h.week} h a week = ${h.contract} h a day. ${lab[0].toUpperCase()+lab.slice(1)}: ${n} days x ${h.extra} h = ${r2h(n*h.extra)} h.`;
+  return `${wd} working days in ${mn}${hol?` (less ${hol})`:''}${ud?`, ${ud} unpaid`:''}. Clinic ${d.open}-${d.close} less ${d.break_h} h break = ${h.clinic} h a day; contract ${h.week} h a week = ${h.contract} h a day. ${lab[0].toUpperCase()+lab.slice(1)}: ${n} days x ${h.extra} h${v.rest&&v.rest.hours?` + ${v.rest.hours} h on rest days (${v.rest.shifts.map(x=>pd(x.day).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(x.note?' '+x.note:'')).join(', ')})`:''} = ${r2h(n*h.extra+(v.rest?v.rest.hours:0))} h.`;
 }
 function prK(v){
   const i=PP2.inp[v.staff_id]||{},h=v.hours,wd=+i.working_days||0,n=Math.max(0,wd-(+i.unpaid_days||0)),d=PP2.d,lab=tc(String(v.label||'Extra').toLowerCase());
-  return `<span class="tally"><span>Clinic: ${esc(n)} days × ${esc(h.clinic)} h (${esc(d.open)}–${esc(d.close)}, less ${esc(d.break_h)} h break)</span><b>${esc(r2h(n*h.clinic))} h</b><span>Contract: ${esc(h.week)} h a week = ${esc(h.contract)} h a day × ${esc(n)}</span><b>− ${esc(r2h(n*h.contract))} h</b><span>${esc(lab)} by the calendar</span><b>= ${esc(r2h(n*h.extra))} h</b></span>`;
+  return `<span class="tally"><span>Clinic: ${esc(n)} days × ${esc(h.clinic)} h (${esc(d.open)}–${esc(d.close)}, less ${esc(d.break_h)} h break)</span><b>${esc(r2h(n*h.clinic))} h</b><span>Contract: ${esc(h.week)} h a week = ${esc(h.contract)} h a day × ${esc(n)}</span><b>− ${esc(r2h(n*h.contract))} h</b>${v.rest&&v.rest.hours?`<span>Rest-day shifts: ${esc(v.rest.shifts.map(x=>pd(x.day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+x.start+'–'+x.end+(x.note?' ('+x.note+')':'')).join('; '))}</span><b>+ ${esc(v.rest.hours)} h</b>`:''}<span>${esc(lab)} by the calendar</span><b>= ${esc(r2h(n*h.extra+(v.rest?v.rest.hours:0)))} h</b></span>`;
 }
 function prTot(){
   const d=PP2.d;let net=0,gross=0,er=0;for(const v of d.staff){const c=payCalc(PP2.rules[v.code]||{},PP2.inp[v.staff_id]||{});net+=c.net;gross+=c.gross;er+=c.epf_er+c.socso_er+c.eis_er}
@@ -953,7 +992,7 @@ ${d.staff.map(v=>{const r=PP2.rules[v.code]||{},f=(k,l,st)=>`<div><label class="
 function prRefresh(id){const d=PP2.d;if(!d||!d.staff)return;for(const v of d.staff){if(id&&v.staff_id!==id)continue;const el=$('prr'+v.staff_id);if(el)el.innerHTML=prRes(v);const k=$('pk'+v.staff_id);if(k)k.innerHTML=prK(v)}const t=$('prtot');if(t)t.innerHTML=prTot()}
 document.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};
   if(ds.pi){const [id,k]=ds.pi.split('|'),i=PP2.inp[id]||(PP2.inp[id]={}),v=(PP2.d.staff||[]).find(x=>x.staff_id===+id);
-    if(v&&(k==='working_days'||k==='unpaid_days')&&(PP2.rules[v.code]||{}).extra!=='clock'){const cal=()=>r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0))*v.hours.extra);const autoN=(i.notes||'')===prNote(v,i);if(+i.extra_hours===cal()){i[k]=t.value;i.extra_hours=cal();const f=$('pi'+id+'extra_hours');if(f)f.value=i.extra_hours}else i[k]=t.value;if(autoN){i.notes=prNote(v,i);const f=$('pn'+id);if(f)f.value=i.notes}}
+    if(v&&(k==='working_days'||k==='unpaid_days')&&(PP2.rules[v.code]||{}).extra!=='clock'){const cal=()=>r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const autoN=(i.notes||'')===prNote(v,i);if(+i.extra_hours===cal()){i[k]=t.value;i.extra_hours=cal();const f=$('pi'+id+'extra_hours');if(f)f.value=i.extra_hours}else i[k]=t.value;if(autoN){i.notes=prNote(v,i);const f=$('pn'+id);if(f)f.value=i.notes}}
     else i[k]=t.value;prRefresh(+id);return}
   if(ds.pr){const [c,k]=ds.pr.split('|');(PP2.rules[c]||(PP2.rules[c]={}))[k]=t.value;prRefresh();return}
   if(ds.rg){PP2.rg[ds.rg]=t.value;return}
@@ -1002,7 +1041,7 @@ function menu(){
 ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
-${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('attendance','clock','Attendance')}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('sdocs','doc','Staff documents')}${it('log','shd','Activity log')}<p class="mg">SETTINGS</p>${it('people','ppl','Staff & PINs')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}${it('csettings','key','Clinic settings')}`:''}
+${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('attendance','clock','Attendance')}${it('roster','cal','Roster')}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('sdocs','doc','Staff documents')}${it('log','shd','Activity log')}<p class="mg">SETTINGS</p>${it('people','ppl','Staff & PINs')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}${it('csettings','key','Clinic settings')}`:''}
 <p class="mg">${x('SAYA','ME')}</p>${S.me?it('payslips','pay','My payslips')+it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}${S.admin?`<button class="btn block mt8" data-act="mlogout">${ic('out',18)}Log out of manager</button>`:''}</div>`,true);
 }
@@ -1066,7 +1105,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,roster:vRoster,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -1207,6 +1246,9 @@ document.addEventListener('click',e=>{
     case 'repmail':b.disabled=true;call('/api/admin/report/email',{month:REP.month}).then(v=>{b.disabled=false;flash(v.error||'Report for '+monthName(REP.month)+' emailed to '+v.to+'.')}).catch(()=>{b.disabled=false;flash('No connection. Try again.')});break;
     case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
     case 'ppback':location.hash='#payroll';break;
+    case 'roweek':RO.from=add(RO.from||TODAY,+d.n);RO.d=null;draw(1);loadRoster();break;
+    case 'roed':roEdit(+d.s,d.d);break;
+    case 'roset':roSet(d.m,b);break;
     case 'ppuse':{const id=+d.id;PP2.inp[id].extra_hours=+d.h;const f=$('pi'+id+'extra_hours');if(f)f.value=d.h;prRefresh(id);break}
     case 'ppsave':ppSave(b);break;
     case 'pppub':armed(b,'Tap again to publish to staff',()=>ppPub(b));break;

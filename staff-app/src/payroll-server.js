@@ -54,6 +54,7 @@ async function payrollMonth(env, settings, month) {
   const { results: pub } = await env.DB.prepare("SELECT staff_id, month, data, published_at FROM payslip ORDER BY month DESC").all();
   const { results: drafts } = await env.DB.prepare("SELECT staff_id, input, updated_at FROM pay_draft WHERE month = ?").bind(month).all();
   const cfg = payCfg(settings);
+  const RS = await rosterLoad(env, settings, days[0], days[days.length - 1]);
   const out = [];
   for (const s of staff) {
     const all = pub.filter((p) => p.staff_id === s.id), mine = all.filter((p) => p.month <= month);
@@ -92,18 +93,21 @@ async function payrollMonth(env, settings, month) {
       const worked = sm.count <= 2 && sm.ms > 6 * 36e5 ? Math.max(0, sm.ms - (Number(rules.break_h) || 0) * 36e5) : sm.ms;
       ms += worked;
       if (sm.open && d < today) missed.push(d);
-      if (!sm.open) over += Math.max(0, worked - hrs.contract * 36e5);
+      if (!sm.open) over += workDays.includes(d) ? Math.max(0, worked - hrs.contract * 36e5) : worked;
       if (!workDays.includes(d)) offDays++;
     }
     const draft = drafts.find((v) => v.staff_id === s.id);
     const wd = workDays.length;
     const pd = parseJson((prev || {}).data, {});
-    const xh = Math.max(0, Math.round((wd - unpaid) * hrs.extra * 100) / 100);
+    // shifts rostered on rest days or public holidays (e.g. a Saturday screening) are all extra hours
+    const restShifts = days.filter((d) => !workDays.includes(d)).map((d) => ({ day: d, ...RS.shift(s.id, d) })).filter((x) => !x.off && x.hours > 0).map((x) => ({ day: x.day, start: x.start, end: x.end, hours: x.hours, note: x.note || "" }));
+    const restH = Math.round(restShifts.reduce((a, x) => a + x.hours, 0) * 100) / 100;
+    const xh = Math.max(0, Math.round(((wd - unpaid) * hrs.extra + restH) * 100) / 100);
     const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: xh, allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
     if (r.extra === "clock") suggest.extra_hours = Math.round(over / 36e5 * 4) / 4;
     out.push({
       staff_id: s.id, code: s.code, name: s.name, label: ((cfg.staff || {})[s.code] || {}).xlabel || "Extra hours",
-      rules: r, guessed, leave: lv, hours: hrs,
+      rules: r, guessed, leave: lv, hours: hrs, rest: { shifts: restShifts, hours: restH },
       att: { present, hours: Math.round(ms / 36e5 * 100) / 100, over: Math.round(over / 36e5 * 4) / 4, missed, off_days: offDays },
       suggest, draft: draft ? { ...parseJson(draft.input, {}), updated_at: draft.updated_at } : null,
       published: thisSlip ? { at: thisSlip.published_at, net: parseJson(thisSlip.data, {}).net } : null,

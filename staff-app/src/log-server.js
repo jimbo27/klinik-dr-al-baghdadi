@@ -1,7 +1,7 @@
 // src/activity-log.js — one timeline of what staff and the manager did, for the manager
 var LOG_EN = {
   "log masuk": "Logged in", "log masuk (kod e-mel)": "Logged in with the code from their email", "log masuk (2 langkah)": "Logged in (2-step)",
-  "log keluar": "Logged out", "dokumen dipindah ke R2": "Documents moved to file storage", "laporan bulanan dihantar": "Monthly report emailed", "simpan draf gaji": "Saved a payroll draft", "tetapan gaji": "Changed pay rules", "peringatan clock out": "Clock-out reminder sent (still clocked in at 10:30pm)", "kod log masuk dihantar": "Sign-in code emailed", "tukar PIN": "Changed their PIN",
+  "log keluar": "Logged out", "tukar jadual": "Changed a shift", "tukar jadual mingguan": "Changed a usual weekly shift", "dokumen dipindah ke R2": "Documents moved to file storage", "laporan bulanan dihantar": "Monthly report emailed", "simpan draf gaji": "Saved a payroll draft", "tetapan gaji": "Changed pay rules", "peringatan clock out": "Clock-out reminder sent (still clocked in at 10:30pm)", "kod log masuk dihantar": "Sign-in code emailed", "tukar PIN": "Changed their PIN",
   "buka slip gaji": "Opened a payslip", "minta batal cuti": "Asked to cancel approved leave", "batal permohonan cuti": "Cancelled a leave request",
   "kata laluan betul, kod dihantar": "Admin password correct, code emailed", "tukar tetapan": "Changed attendance settings",
   "tukar kata laluan admin": "Changed the admin password", "tolak batal cuti": "Kept leave (refused the cancellation)",
@@ -14,7 +14,7 @@ var LOG_EN = {
   "buang Wi-Fi klinik": "Removed a clinic Wi-Fi network", "batal rekod": "Cancelled a clock record", "lulus cuti": "Approved leave", "tolak cuti": "Rejected leave"
 };
 var LOG_KIND = {
-  "rekod manual": "clock", "batal rekod": "clock", "peringatan clock out": "clock", "semak rekod ditanda": "clock", "tukar tetapan": "clock", "reset peranti": "clock",
+  "rekod manual": "clock", "tukar jadual": "clock", "tukar jadual mingguan": "clock", "batal rekod": "clock", "peringatan clock out": "clock", "semak rekod ditanda": "clock", "tukar tetapan": "clock", "reset peranti": "clock",
   "tambah Wi-Fi klinik": "clock", "buang Wi-Fi klinik": "clock", "eksport CSV": "clock",
   "minta batal cuti": "leave", "batal permohonan cuti": "leave", "tolak batal cuti": "leave", "tetapan cuti": "leave", "lulus batal cuti": "leave",
   "kemas kini cuti staff": "leave", "buat asal keputusan cuti": "leave", "lulus cuti": "leave", "tolak cuti": "leave",

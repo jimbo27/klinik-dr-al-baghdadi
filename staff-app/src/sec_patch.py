@@ -32,3 +32,40 @@ P('  if (path === "logout" && method === "POST")\n    return json({ ok: true }, 
 # nightly backup (cron) and /admin opens the new app
 P('var worker_default = {\n  async fetch(request, env) {', 'var worker_default = {\n  async scheduled(event, env, ctx) {\n    if (event.cron === "30 14 * * *") ctx.waitUntil(clockoutReminder(env).catch((e) => console.error("remind", e && e.stack || e)));\n    else if (event.cron === "7 1 1 * *") ctx.waitUntil(scheduledMonthlyReport(env).catch((e) => console.error("report", e && e.stack || e)));\n    else ctx.waitUntil(nightlyBackup(env).catch((e) => console.error("backup", e && e.stack || e)));\n  },\n  async fetch(request, env) {')
 P('  "/admin": ["admin.html", "text/html; charset=utf-8"],', '  "/admin": ["index.html", "text/html; charset=utf-8"],\n  "/admin/old": ["admin.html", "text/html; charset=utf-8"],')
+
+# roster: late, absent and days off follow each day's shift
+P('''    const { results: punches } = await env.DB.prepare("SELECT * FROM punches WHERE day = ? ORDER BY ts").bind(day).all();
+    const rows = staff.map((s) => {
+      const sum = summariseDay(punches.filter((p) => p.staff_id === s.id), day, s.shift_start, settings.grace_min);''', '''    const { results: punches } = await env.DB.prepare("SELECT * FROM punches WHERE day = ? ORDER BY ts").bind(day).all();
+    const RS = await rosterLoad(env, settings, day, day);
+    const rows = staff.map((s) => {
+      const sh = RS.shift(s.id, day);
+      const sum = summariseDay(punches.filter((p) => p.staff_id === s.id), day, sh.lateFrom, settings.grace_min);''')
+P('''        shift_start: s.shift_start,
+        ...sum,
+        status: sum.open ? "in" : sum.firstIn ? "out" : "absent",''', '''        shift_start: sh.off ? null : sh.start,
+        shift: sh,
+        ...sum,
+        status: sum.open ? "in" : sum.firstIn ? "out" : sh.leave && !sh.leave.half ? "leave" : sh.off ? "off" : "absent",''')
+P('''    ).bind(month + "%").all();
+    const rows = [];
+    for (const s of staff) {''', '''    ).bind(month + "%").all();
+    const RS = await rosterLoad(env, settings, month + "-01", month + "-31");
+    const rows = [];
+    for (const s of staff) {''')
+P('''        const sum = summariseDay(days[day], day, s.shift_start, settings.grace_min);
+        const forgotOut''', '''        const sum = summariseDay(days[day], day, RS.shift(s.id, day).lateFrom, settings.grace_min);
+        const forgotOut''')
+P('''    const days = byDay(results);
+    let monthMs = 0, daysPresent = 0, lates = 0;
+    for (const day in days) {
+      const s = summariseDay(days[day], day, staff.shift_start, settings.grace_min);''', '''    const days = byDay(results);
+    const RS = await rosterLoad(env, settings, month + "-01", month + "-31");
+    let monthMs = 0, daysPresent = 0, lates = 0;
+    for (const day in days) {
+      const s = summariseDay(days[day], day, RS.shift(staff.id, day).lateFrom, settings.grace_min);''')
+P('''      shift_start: staff.shift_start,
+      status: last''', '''      shift_start: (() => { const t = RS.shift(staff.id, today); return t.off ? null : t.start; })(),
+      shift: RS.shift(staff.id, today),
+      shifts: await rosterMine(env, settings, staff),
+      status: last''')
