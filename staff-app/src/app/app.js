@@ -229,7 +229,7 @@ function mgrBlock(){
   h+=flagBlock();
   h+=`<div class="sec"><h2 class="h2">${x('Menunggu kelulusan','Waiting for approval')}${p.length?' ('+p.length+')':''}</h2><a class="lnk" href="#approvals">${x('Lihat semua','See all')}</a></div><div class="card">`;
   h+=p.length?p.slice(0,5).map((r,i)=>{const s=status(r),n=countDays(r);return `<div class="qa">${chip(r.type)}<div class="t"><b>${esc(nm(r.staff_id))}${r.urgent?' · <span class="warn">'+x('Segera','Urgent')+'</span>':''}</b><span class="mu">${s==='cancelreq'?x('Minta batal: ','Wants to cancel: '):''}${esc(tn(r.type))} · ${esc(rRange(r))} · ${esc(dl(n))}</span>${r.reason?`<div class="mu">“${esc(r.reason)}”</div>`:''}<div class="act">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div></div>`}).join(''):`<p class="empty">${x('Tiada permohonan menunggu.','Nothing waiting.')}</p>`;
-  h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
+  h+=`</div><div class="quick"><a href="#report">${ic('chart')}${x('Laporan bulanan','Monthly report')}</a><a href="#balances">${ic('list')}Leave balances</a><a href="#staff">${ic('ppl')}${x('Cuti staff','Staff leave')}</a><a href="#calendar">${ic('cal')}${x('Kalendar','Calendar')}</a></div>`;
   return h;
 }
 
@@ -285,15 +285,15 @@ function filterSheet(){
   $('fs').value=F.sort;
 }
 function reqSheet(id){
-  const r=S.myReq.find(v=>v.id===id);if(!r)return;
-  const s=status(r),future=(datesOf(r).slice(-1)[0]||'')>=TODAY,ds=myDocs(r.id);
-  openSheet(`<div class="sh"><h2 class="ttl">${chip(r.type)}${esc(tn(r.type))}</h2><button class="x" data-act="close" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
+  const r=S.myReq.find(v=>v.id===id)||S.all.find(v=>v.id===id);if(!r)return;
+  const mine=S.myReq.includes(r),s=status(r),future=(datesOf(r).slice(-1)[0]||'')>=TODAY,ds=mine?myDocs(r.id):S.adocs.filter(d=>d.req_id===r.id);
+  openSheet(`<div class="sh"><h2 class="ttl">${chip(r.type)}${mine?'':esc(tc(nm(r.staff_id)))+', '}${esc(tn(r.type))}</h2><button class="x" data-act="close" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
 <span class="st ${s}">${stl(s)}</span>${r.urgent?' <span class="st cancelled">'+x('Segera','Urgent')+'</span>':''}
 <div class="chk"><dl><dt>${x('Tarikh','Dates')}</dt><dd>${esc(rRange(r))}${r.half?` (${half(r.half)})`:''}</dd><dt>${x('Dikira','Counted')}</dt><dd>${esc(dl(countDays(r)))}</dd><dt>${x('Kembali kerja','Back at work')}</dt><dd>${esc(fdw(backAt(r)))}</dd>${r.reason?`<dt>${x('Sebab','Reason')}</dt><dd>${esc(r.reason)}</dd>`:''}${r.standin?`<dt>${x('Pengganti','Stand-in')}</dt><dd>${esc(nm(r.standin))}</dd>`:''}${r.contact?`<dt>${x('Telefon','Contact')}</dt><dd>${esc(r.contact)}</dd>`:''}<dt>${x('Dihantar','Sent')}</dt><dd>${esc(fts(r.created_at))}</dd>${r.note?`<dt>${x('Nota pengurus','Manager\'s note')}</dt><dd>${esc(r.note)}</dd>`:''}</dl></div>
 <p class="lbl">${x('Dokumen','Documents')}</p><div class="files">${ds.map(docRow).join('')||'<p class="empty">'+x('Tiada dokumen.','No documents.')+'</p>'}</div>
-${ds.length<5&&s!=='cancelled'?`<label class="up">${ic('clip',18)}${x('Tambah gambar atau PDF','Add a photo or PDF')}<input type="file" accept="image/*,application/pdf" data-file="req" data-id="${esc(r.id)}"></label>`:''}
+${mine&&ds.length<5&&s!=='cancelled'?`<label class="up">${ic('clip',18)}${x('Tambah gambar atau PDF','Add a photo or PDF')}<input type="file" accept="image/*,application/pdf" data-file="req" data-id="${esc(r.id)}"></label>`:''}
 <p class="msg" id="rmsg" role="status"></p>
-<div class="btns mb0">${s==='pending'?`<button class="btn" data-act="rcancel" data-id="${esc(r.id)}">${x('Batalkan permohonan','Cancel this request')}</button>`:''}${s==='approved'&&future?`<button class="btn" data-act="rcancel" data-id="${esc(r.id)}">${x('Minta batal cuti ini','Ask to cancel this leave')}</button>`:''}</div>`);
+<div class="btns mb0">${mine&&s==='pending'?`<button class="btn" data-act="rcancel" data-id="${esc(r.id)}">${x('Batalkan permohonan','Cancel this request')}</button>`:''}${mine&&s==='approved'&&future?`<button class="btn" data-act="rcancel" data-id="${esc(r.id)}">${x('Minta batal cuti ini','Ask to cancel this leave')}</button>`:''}</div>`);
 }
 
 /* ---------- apply wizard ---------- */
@@ -563,6 +563,44 @@ async function setSave(){
   HOL=null;PK=null;await load(true);const m=$('s_msg');if(m)m.textContent=x('Disimpan.','Saved.');
 }
 
+/* ---------- leave balances (manager) ---------- */
+let BY=null;const BOPEN=new Set();
+function inYear(fn,yr){const y0=YEAR;YEAR=yr;try{return fn()}finally{YEAR=y0}}
+function balOf(id,yr){return inYear(()=>{
+  const u=usage(reqsOf(id),String(yr)),out=[];
+  for(const t of TYPES){
+    if(t.from)continue;const v=u[t.k];
+    if(t.k==='unpaid'){if(v.used||v.pend)out.push({t,used:v.used,pend:v.pend,ent:null});continue}
+    const e=ent(id,t.k);if(e==null)continue;
+    const used=t.k==='annual'?v.used+u.emergency.used:v.used,pend=t.k==='annual'?v.pend+u.emergency.pend:v.pend;
+    if(['maternity','paternity','hosp','festive','replace'].includes(t.k)&&!used&&!pend&&!(t.k==='festive'||t.k==='replace'?e:0))continue;
+    out.push({t,used,pend,ent:e+(t.k==='annual'?adj(id,'annual'):0),left:avail(id,u,t.k),el:t.k==='annual'?u.emergency.used:0});
+  }
+  return out;
+},yr)}
+function recsOf(id,yr){return reqsOf(id).filter(r=>datesOf(r).some(d=>d.startsWith(String(yr)))).sort((a,b)=>(datesOf(b)[0]||'').localeCompare(datesOf(a)[0]||''))}
+function vBalances(){
+  if(!S.admin)return mgrOnly('Leave balances');
+  const yr=BY||YEAR,ids=staffIds();
+  return `<h1 class="h1">Leave balances</h1><p class="sub">What each staff member has left in ${yr}, and every leave record behind it.</p>
+<div class="seg m0 mt16" role="group">${[YEAR-1,YEAR,YEAR+1].map(y=>`<button data-act="byear" data-v="${y}" aria-pressed="${y===yr}">${y}</button>`).join('')}</div>
+${ids.map(id=>{const b=balOf(id,yr),recs=recsOf(id,yr),open=BOPEN.has(id),s=S.staff.find(v=>v.id===id)||{};
+  const pendN=b.reduce((a,v)=>a+v.pend,0);
+  return `<div class="card bal"><div class="sh m0"><h2 class="h18">${esc(tc(nm(id)))} <span class="mu">${esc(s.code||'')}</span></h2>${pendN?`<span class="st pending">${esc(dl(pendN))} pending</span>`:''}</div>
+<div class="bt">${b.map(v=>`<div class="br"><span class="ttl n">${chip(v.t.k)}${esc(tn(v.t.k))}</span>${v.ent==null?`<span class="bv"><b>${esc(nf(v.used))}</b> taken</span>`:`<span class="bv"><b class="${v.left<0?'warn':''}">${esc(nf(v.left))}</b> of ${esc(nf(v.ent))} left</span>`}${v.ent!=null&&(v.used||v.el)?`<span class="mu bs">${esc(nf(v.used))} used${v.el?` (incl. ${esc(nf(v.el))} emergency)`:''}</span>`:''}</div>`).join('')}</div>
+<button class="lnk" data-act="brec" data-id="${id}" aria-expanded="${open}">${open?'Hide':'Show'} ${recs.length} ${recs.length===1?'record':'records'}</button>
+${open?`<div class="recs">${recs.map(r=>{const st=status(r);return `<button class="rr" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><b>${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''}</b><span class="mu">${esc(tn(r.type))}, ${esc(dl(countDays(r,String(yr))))}${r.reason&&r.reason!=='Past leave recorded by admin'?', '+esc(r.reason):''}</span></span><span class="st ${st}">${stl(st)}</span></button>`}).join('')||'<p class="empty">No leave in '+yr+'.</p>'}</div>`:''}</div>`}).join('')||'<div class="card"><p class="empty">No active staff.</p></div>'}
+<div class="btns"><button class="btn" data-act="bcsv">${ic('dl',18)}Download ${yr} records (CSV)</button></div>`;
+}
+function balCsv(){
+  const yr=BY||YEAR,q=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+  const rows=[['Code','Name','Leave type','From','To','Dates','Days counted in '+yr,'Status','Reason','Manager note']];
+  for(const id of staffIds()){const s=S.staff.find(v=>v.id===id)||{};for(const r of recsOf(id,yr).reverse()){const d=datesOf(r);rows.push([s.code,tc(nm(id)),tn(r.type),d[0],d[d.length-1],d.join(' '),countDays(r,String(yr)),stl(status(r)),r.reason,r.note])}}
+  rows.push([]);rows.push(['Code','Name','Leave type','Entitlement','Used','Pending','Left']);
+  for(const id of staffIds()){const s=S.staff.find(v=>v.id===id)||{};for(const v of balOf(id,yr))rows.push([s.code,tc(nm(id)),tn(v.t.k),v.ent??'',v.used,v.pend,v.left??''])}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='leave-'+yr+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+
 /* ---------- report ---------- */
 async function loadReport(){
   if(REP.busy)return;REP.busy=true;
@@ -600,7 +638,7 @@ function menu(){
 ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
-${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
+${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}<a class="mi" href="/admin">${ic('clock')}${x('Admin kehadiran','Attendance admin')}</a>`:''}
 <p class="mg">${x('SAYA','ME')}</p>${S.me?it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}</div>`,true);
 }
@@ -664,7 +702,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi};
+const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,balances:vBalances};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -761,6 +799,9 @@ document.addEventListener('click',e=>{
     case 'hdel':HOL.splice(+d.i,1);draw(1);break;
     case 'padd':{const a=$('pk_s').value,b=$('pk_e').value||a;if(!okd(a)||!okd(b)||b<a)return flash('Choose a start and end date.');PK.push({start:a,end:b,name:$('pk_n').value.trim().slice(0,60)||'Peak period'});PK.sort((p,q)=>p.start.localeCompare(q.start));draw(1);break}
     case 'pdel':PK.splice(+d.i,1);draw(1);break;
+    case 'byear':BY=+d.v;draw(1);break;
+    case 'brec':{const id=+d.id;BOPEN.has(id)?BOPEN.delete(id):BOPEN.add(id);draw(1);break}
+    case 'bcsv':balCsv();break;
   }
 });
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k){W[k]=e.target.value;if(k==='ureason'){const b=document.querySelector('[data-act=usend]');if(b)b.disabled=!(isWork(TODAY)&&W.utype)}}});
