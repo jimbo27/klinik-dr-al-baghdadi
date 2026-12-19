@@ -17,10 +17,12 @@ const TYPES=[
   {k:'hosp',c:'H',n:['Cuti hospital','Hospitalisation leave'],cnt:'work',d:60,urg:1},
   {k:'maternity',c:'ML',n:['Cuti bersalin','Maternity leave'],cnt:'cal',d:98},
   {k:'paternity',c:'PL',n:['Cuti paterniti','Paternity leave'],cnt:'cal',d:7},
+  {k:'replace',c:'RL',n:['Cuti ganti','Replacement leave'],cnt:'work',earned:1},
+  {k:'festive',c:'CP',n:['Cuti peristiwa','Festive leave (cuti peristiwa)'],cnt:'work',d:0},
   {k:'unpaid',c:'UL',n:['Cuti tanpa gaji','Unpaid leave'],cnt:'work',d:null}
 ];
 const T=Object.fromEntries(TYPES.map(t=>[t.k,t]));
-const ENT=TYPES.filter(t=>!t.from&&t.k!=='unpaid');
+const ENT=TYPES.filter(t=>!t.from&&t.k!=='unpaid'&&!t.earned);
 const STL={pending:['Menunggu','Pending'],approved:['Diluluskan','Approved'],rejected:['Ditolak','Rejected'],cancelled:['Dibatalkan','Cancelled'],cancelreq:['Minta batal','Cancellation requested']};
 const stl=s=>x(...STL[s]);
 const I={x:'M6 6l12 12M18 6 6 18',l:'M15 18l-6-6 6-6',r:'M9 18l6-6-6-6',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',th:'M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z',flt:'M4 6h16M7 12h10M10 18h4',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',plus:'M12 5v14M5 12h14',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',shd:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',ppl:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',set:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',menu:'M4 6h16M4 12h16M4 18h16',clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',chk:'M5 12l5 5L20 7',back:'M19 12H5M11 18l-6-6 6-6',clock:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',chart:'M3 21h18M7 17v-6M12 17V6M17 17v-9',dl:'M12 3v12M7 10l5 5 5-5M5 21h14',phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',key:'M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z',wifi:'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01',flag:'M5 21V4M5 4h11.5l-2 4 2 4H5'};
@@ -56,7 +58,7 @@ const blankW=()=>({step:1,type:'',dates:[],half:'',reason:'',standin:'',contact:
 let W=blankW(),FILES=[];
 let C={view:'month',cur:TODAY.slice(0,8)+'01',sel:TODAY,who:'all'};
 let F={sort:'new',types:[],sts:[],year:''};
-let HOL=null,REP={month:TODAY.slice(0,7),data:null,busy:false};
+let HOL=null,PK=null,REP={month:TODAY.slice(0,7),data:null,busy:false};
 let PUNCH={busy:false,arm:0,msg:'',ok:false};
 let INSTALL=null;
 
@@ -85,7 +87,9 @@ const live=s=>s==='approved'||s==='cancelreq';
 const profOf=id=>(id===S.me&&!S.admin?S.profile:S.profiles[id]||(id===S.me?S.profile:null))||{join:'',ent:{},adj:{}};
 const svc=j=>okd(j)?(Date.now()-pd(j))/31557600000:0;
 function autoEnt(join,k){const y=svc(join);if(k==='annual')return y>=5?16:y>=2?12:8;if(k==='sick')return y>=5?22:y>=2?18:14;return T[k].d??null}
+const phw=id=>((id===S.me&&!S.admin?S.phw:(S.phwAll||{})[id]||(id===S.me?S.phw:null))||[]).filter(d=>d.startsWith(String(YEAR))).sort();
 function ent(id,k){
+  if(k==='replace')return phw(id).length;
   const p=profOf(id),o=p.ent&&p.ent[k];
   if(o!==undefined&&o!==null&&o!=='')return +o;
   const df=S.cfg.defaults&&S.cfg.defaults[k];
@@ -119,6 +123,10 @@ const rRange=r=>{const d=datesOf(r);return T[r.type]&&T[r.type].cnt==='cal'&&d.l
 const nm=id=>{const s=S.staff.find(v=>v.id===id);return s?tc(s.name):(id===S.me?x('Anda','You'):x('Staff','Staff member'))};
 const first=s=>{const w=String(s).split(' ');return /^dr\.?$/i.test(w[0])&&w[1]?w[0]+' '+w[1]:w[0]};
 const approver=()=>S.cfg.approver||x('Pengurus klinik','The clinic manager');
+const hasType=(id,k)=>!(k==='festive'||k==='replace')||ent(id,k)>0||usage(reqsOf(id))[k].used>0;
+const NOTICE=()=>Math.max(0,+(S.cfg.notice||0));
+const tooSoon=(type,d)=>type==='annual'&&NOTICE()>0&&d<add(TODAY,NOTICE());
+const peakOf=d=>(S.cfg.peaks||[]).find(p=>d>=p.start&&d<=p.end);
 const myDocs=id=>S.docs.filter(d=>d.req_id===id);
 const docUrl=d=>(S.admin&&d.staff_id!==undefined&&d.staff_id!==S.me?'/api/admin/leave/doc/':'/api/leave/doc/')+encodeURIComponent(d.id);
 const docRow=d=>`<div class="fil">${ic('doc',18)}<a href="${docUrl(d)}" target="_blank" rel="noopener">${esc(d.name||x('Dokumen','Document'))}</a><span class="mu">${esc(fts(d.created_at))}</span></div>`;
@@ -151,7 +159,7 @@ function dayStrip(a){
   const ss=a.shift_start&&/^\d\d:\d\d$/.test(a.shift_start)?(+a.shift_start.slice(0,2))*60+(+a.shift_start.slice(3)):null;
   const ticks=[8,10,12,14,16,18,20,22];
   return `<div class="strip" role="img" aria-label="Today's shift from 8am to 11pm. ${segs.length?'Worked '+segs.map(g=>pad(Math.floor(g[0]/60))+':'+pad(g[0]%60)+' to '+(g[2]?'now':pad(Math.floor(g[1]/60))+':'+pad(g[1]%60))).join(', '):'Nothing recorded yet'}.">
-<div class="track">${ss!==null?`<span class="shift" data-l="${pc(ss).toFixed(2)}"></span>`:''}${segs.map(g=>`<span class="seg${g[2]?' live':''}" data-l="${pc(g[0]).toFixed(2)}" data-w="${Math.max(.8,pc(g[1])-pc(g[0])).toFixed(2)}"></span>`).join('')}${now>=S0&&now<=S1?`<span class="now" data-l="${pc(now).toFixed(2)}"></span>`:''}</div>
+<div class="track">${ss!==null?`<span class="shift" data-l="${pc(ss).toFixed(2)}"></span>`:''}${segs.map(g=>`<span class="wseg${g[2]?' live':''}" data-l="${pc(g[0]).toFixed(2)}" data-w="${Math.max(.8,pc(g[1])-pc(g[0])).toFixed(2)}"></span>`).join('')}${now>=S0&&now<=S1?`<span class="now" data-l="${pc(now).toFixed(2)}"></span>`:''}</div>
 <div class="ticks">${ticks.map(h=>`<span data-l="${pc(h*60).toFixed(2)}">${h>12?h-12:h}${h>=12?'pm':'am'}</span>`).join('')}</div></div>`;
 }
 function slider(on){
@@ -200,6 +208,7 @@ function balCards(){
     const v=u[t.k];
     if(t.k==='unpaid'){if(!v.used&&!v.pend)return '';return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv"><b>${esc(nf(v.used))}</b> taken</span></div></div>`}
     if((t.k==='maternity'||t.k==='paternity'||t.k==='hosp')&&!v.used&&!v.pend)return '';
+    if((t.k==='festive'||t.k==='replace')&&!ent(S.me,t.k)&&!v.used&&!v.pend)return '';
     const e=ent(S.me,t.k)+(t.k==='annual'?adj(S.me,'annual'):0),a=avail(S.me,u,t.k);
     const used=t.k==='annual'?v.used+u.emergency.used:v.used,pend=t.k==='annual'?v.pend+u.emergency.pend:v.pend;
     let viz;
@@ -299,7 +308,7 @@ function vApply(){
   let h=`<div class="sh"><h1 class="h1">${x('Mohon cuti','Apply for leave')}</h1><button class="x g" data-act="wclose" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
 <div class="steps">${steps.map((s,i)=>`<div class="${i<W.step?'on':''}">${i+1}. ${s}</div>`).join('')}</div>`;
   if(W.step===1){
-    h+=`<h2 class="h2 mt8">${x('Jenis cuti apa?','What kind of leave?')}</h2><div class="tgrid" role="radiogroup">`+TYPES.map(t=>`<button class="tcard${W.type===t.k?' on':''}" role="radio" aria-checked="${W.type===t.k}" data-act="wtype" data-k="${t.k}">${chip(t.k)}<b>${esc(tn(t.k))}</b><span>${esc(availTxt(t.k))}</span></button>`).join('')+'</div>';
+    h+=`<h2 class="h2 mt8">${x('Jenis cuti apa?','What kind of leave?')}</h2><div class="tgrid" role="radiogroup">`+TYPES.filter(t=>hasType(S.me,t.k)).map(t=>`<button class="tcard${W.type===t.k?' on':''}" role="radio" aria-checked="${W.type===t.k}" data-act="wtype" data-k="${t.k}">${chip(t.k)}<b>${esc(tn(t.k))}</b><span>${esc(availTxt(t.k))}</span></button>`).join('')+'</div>';
     h+=foot('',`<button class="btn p" data-act="wnext" ${W.type?'':'disabled'}>${x('Seterusnya','Continue')}</button>`);
   }else if(W.step===2){
     const t=T[W.type],cal=t.cnt==='cal';
@@ -312,12 +321,13 @@ function vApply(){
 <p class="mu">${cal?x(`Tekan hari pertama. ${t.d||''} hari berturut-turut akan diisi; tekan hari lain untuk tukar hari terakhir.`,`Tap the first day. ${t.d||''} days in a row are filled in; tap another day to change the last day.`):x('Tekan tarikh untuk tambah atau buang. Titik kuning: ada staff lain bercuti.','Tap a date to add or remove it. A yellow dot means someone else is off.')}</p>
 <div class="card pick" data-swipe="pick"><div class="ctb"><button class="ib" data-act="wm" data-d="-1" aria-label="${x('Bulan lepas','Previous month')}">${ic('l')}</button><h2>${esc(fm(y,mo-1))}</h2><button class="ib" data-act="wm" data-d="1" aria-label="${x('Bulan depan','Next month')}">${ic('r')}</button></div>
 <div class="gr swp${SL()}">${DH().map(d=>`<div class="dh">${d}</div>`).join('')}${monthCells(y,mo-1,s=>{
-      const rest=!isWork(s),cls=['dc',hl.has(s)?'hol':rest?'rest':'',W.dates.includes(s)?'on':'',s===TODAY?'today':''].join(' ');
+      const rest=!isWork(s)||tooSoon(W.type,s),cls=['dc',hl.has(s)?'hol':rest?'rest':'',peakOf(s)&&W.type==='annual'?'peak':'',W.dates.includes(s)?'on':'',s===TODAY?'today':''].join(' ');
       return `<button class="${cls}" data-act="wday" data-d="${s}" aria-pressed="${W.dates.includes(s)}" aria-label="${esc(fdw(s))}${hl.has(s)?', '+esc(hl.get(s)):rest?', '+x('hari rehat','rest day'):''}"><span class="n">${+s.slice(8)}</span>${busy.some(e=>covers(e,s))||mineD.has(s)?'<i class="dot"></i>':''}</button>`;
-    })}</div></div><p class="mu" role="status">${esc(W.msg||'')}</p>`;
+    })}</div></div>${W.type==='annual'&&NOTICE()?`<p class="mu">Annual leave needs ${NOTICE()} days' notice, so the earliest date is ${esc(fdw(add(TODAY,NOTICE())))}. For something sudden, use emergency leave.</p>`:''}<p class="mu" role="status">${esc(W.msg||'')}</p>`;
     if(W.dates.length===1&&!cal&&isWork(W.dates[0]))h+=`<div class="seg" role="group">${[['',x('Sehari penuh','Full day')],['am',x('Pagi','Morning')],['pm',x('Petang','Afternoon')]].map(([v,l])=>`<button data-act="whalf" data-v="${v}" aria-pressed="${W.half===v}">${l}</button>`).join('')}</div>`;
     const r={type:W.type,dates:W.dates,half:W.half};
     if(W.dates.length)h+=`<div class="note">${ic('info',18)}<span>${esc(dl(countDays(r)))} ${x('dipilih','selected')}: ${esc(cal?rRange(r):sumDates(W.dates))}</span></div>`;
+    h+=peakNote(W.type,W.dates);
     h+=foot(`<button class="btn d" data-act="wstep" data-s="1">${x('Kembali','Back')}</button>`,`<button class="btn p" data-act="wnext" ${countDays(r)?'':'disabled'}>${x('Seterusnya','Continue')}</button>`);
   }else if(W.step===3){
     const r={type:W.type,dates:W.dates,half:W.half};
@@ -331,13 +341,17 @@ function vApply(){
 <label class="up">${ic('clip',18)}${x('Lampir gambar atau PDF','Attach a photo or PDF')}<input type="file" accept="image/*,application/pdf" multiple data-file="w"></label><div class="files">${FILES.map((f,i)=>`<div class="fil">${ic('doc',18)}${esc(f.name)}<button class="lnk" data-act="wrmf" data-i="${i}">${x('Buang','Remove')}</button></div>`).join('')}</div>
 <div class="chk"><h3>${x('Semak sebelum hantar','Check before sending')}</h3><dl><dt>${x('Cuti','Leave')}</dt><dd>${esc(tn(W.type))}</dd><dt>${x('Tarikh','Dates')}</dt><dd>${esc(T[W.type].cnt==='cal'?rRange(r):sumDates(W.dates))}${W.half?` (${half(W.half)})`:''}</dd><dt>${x('Dikira','Counted')}</dt><dd>${esc(dl(n))}</dd><dt>${x('Kembali kerja','Back at work')}</dt><dd>${esc(fdw(backAt(r)))}</dd><dt>${x('Pelulus','Approver')}</dt><dd>${esc(approver())}</dd></dl></div>
 ${a!=null?`<div class="note">${ic('info',18)}<span${a-n<0?' class="warn"':''}>${x('Baki '+T[k].c+' selepas permohonan ini: ',T[k].c+' balance after this request: ')}${esc(dl(a-n))}.${a-n<0?x(' Melebihi baki anda.',' That is more than you have.'):''}</span></div>`:''}
-${clash?`<div class="note warn">${ic('info',18)}${x('Anda sudah ada cuti pada ','You already have leave on ')}${esc(rRange(clash))}.</div>`:''}
+${peakNote(W.type,W.dates)}${clash?`<div class="note warn">${ic('info',18)}${x('Anda sudah ada cuti pada ','You already have leave on ')}${esc(rRange(clash))}.</div>`:''}
 <p class="msg" role="status">${esc(W.msg||'')}</p>`;
     h+=foot(`<button class="btn d" data-act="wstep" data-s="2">${x('Kembali','Back')}</button>`,`<button class="btn p" data-act="wsend">${x('Hantar untuk kelulusan','Send for approval')}</button>`);
   }else{
     h+=`<div class="card done"><div class="ok">${ic('chk',22)}</div><h2>${x('Permohonan dihantar','Request sent')}</h2><p class="mu">${esc(approver())} ${x('boleh lihat sekarang. Jawapan akan muncul di Permohonan saya.','can see it now. The answer will show under My requests.')}${W.msg?' '+esc(W.msg):''}</p><div class="btns mid"><a class="btn p" href="#requests">${x('Permohonan saya','My requests')}</a><button class="btn" data-act="wnew">${x('Mohon lagi','Apply again')}</button></div></div>`;
   }
   return h;
+}
+function peakNote(type,dates){
+  if(type!=='annual')return '';const ps=[...new Set((dates||[]).map(peakOf).filter(Boolean))];if(!ps.length)return '';
+  return `<div class="note warn">${ic('info',18)}<span>${esc(ps.map(p=>p.name).join(', '))} is a peak period. Annual leave then needs ${esc(approver())}'s written approval first.</span></div>`;
 }
 function wDay(s){
   const t=T[W.type];W.msg='';
@@ -346,6 +360,7 @@ function wDay(s){
     else{const a=W.dates[0];W.dates=[];if(s<a)W.dates.push(s);else for(let v=a;v<=s;v=add(v,1))W.dates.push(v);W._end=true}
   }else{
     if(!isWork(s)){const h=hols().get(s);W.msg=`${fdw(s)}: ${h?h+x(' (cuti umum)',' (public holiday)'):x('Hari rehat','Rest day')}.`}
+    else if(tooSoon(W.type,s)&&!W.dates.includes(s))W.msg=`${fdw(s)} is too soon. Annual leave needs ${NOTICE()} days' notice. Use emergency leave for something sudden.`;
     else if(W.dates.includes(s))W.dates=W.dates.filter(d=>d!==s);
     else W.dates=[...W.dates,s].sort();
     if(W.dates.length!==1)W.half='';
@@ -487,7 +502,7 @@ ${PEND.map((r,i)=>{
     const ds=S.adocs.filter(d=>d.req_id===r.id);
     return `<div class="card ap"><div class="sh m0"><h2 class="ttl h18">${esc(nm(r.staff_id))}</h2><span class="st ${s}">${s==='cancelreq'?x('Minta batal','Wants to cancel'):r.urgent?x('Segera','Urgent'):x('Menunggu','Pending')}</span></div>
 <p class="ttl n mt8">${chip(r.type)}${esc(tn(r.type))}</p>
-<div class="chk s"><dl><dt>${x('Tarikh','Dates')}</dt><dd>${esc(rRange(r))}${r.half?` (${half(r.half)})`:''}</dd><dt>${x('Dikira','Counted')}</dt><dd>${esc(dl(n))}</dd>${r.reason?`<dt>${x('Sebab','Reason')}</dt><dd>${esc(r.reason)}</dd>`:''}${r.standin?`<dt>${x('Pengganti','Stand-in')}</dt><dd>${esc(nm(r.standin))}</dd>`:''}${r.contact?`<dt>${x('Telefon','Contact')}</dt><dd>${esc(r.contact)}</dd>`:''}<dt>${x('Dihantar','Sent')}</dt><dd>${esc(fts(r.created_at))}</dd>${a!=null&&s==='pending'?`<dt>${x('Baki ','')+T[k].c+x('',' balance')}</dt><dd${a-n<0?' class="warn"':''}>${esc(nf(a))} → ${esc(nf(a-n))}</dd>`:''}${also.length?`<dt>${x('Turut bercuti','Also off')}</dt><dd class="warn">${esc(also.join(', '))}</dd>`:''}</dl></div>
+<div class="chk s"><dl><dt>${x('Tarikh','Dates')}</dt><dd>${esc(rRange(r))}${r.half?` (${half(r.half)})`:''}</dd><dt>${x('Dikira','Counted')}</dt><dd>${esc(dl(n))}</dd>${r.reason?`<dt>${x('Sebab','Reason')}</dt><dd>${esc(r.reason)}</dd>`:''}${r.standin?`<dt>${x('Pengganti','Stand-in')}</dt><dd>${esc(nm(r.standin))}</dd>`:''}${r.contact?`<dt>${x('Telefon','Contact')}</dt><dd>${esc(r.contact)}</dd>`:''}<dt>${x('Dihantar','Sent')}</dt><dd>${esc(fts(r.created_at))}</dd>${a!=null&&s==='pending'?`<dt>${x('Baki ','')+T[k].c+x('',' balance')}</dt><dd${a-n<0?' class="warn"':''}>${esc(nf(a))} → ${esc(nf(a-n))}</dd>`:''}${also.length?`<dt>${x('Turut bercuti','Also off')}</dt><dd class="warn">${esc(also.join(', '))}</dd>`:''}${r.type==='annual'&&datesOf(r).some(peakOf)?`<dt>Peak period</dt><dd class="warn">${esc([...new Set(datesOf(r).map(peakOf).filter(Boolean).map(p=>p.name))].join(', '))}</dd>`:''}</dl></div>
 ${ds.length?`<div class="files">${ds.map(docRow).join('')}</div>`:''}
 <div class="act"><input class="fi" id="note${i}" placeholder="${x('Nota kepada ','Note to ')}${esc(first(nm(r.staff_id)))} (${x('pilihan','optional')})" aria-label="${x('Nota','Note')}" maxlength="300">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel the leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep it')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div>`;
   }).join('')||'<div class="card"><p class="empty">'+x('Permohonan baharu akan muncul di sini.','New requests appear here.')+'</p></div>'}</div>
@@ -507,7 +522,7 @@ function vStaff(){
   return `<h1 class="h1">${x('Cuti staff','Staff leave')}</h1>
 <p class="mu">${x('Semua staff dari sistem kehadiran ada di sini (kod dan PIN yang sama). Tambah atau buang staff di ','Everyone from attendance is here, with the same code and PIN. Add or remove staff in ')}<a class="lnk" href="/admin">Admin</a>. ${x('Biarkan kosong untuk guna nilai asal (Akta Kerja 1955 ikut tempoh khidmat; cuti tahunan diprorata pada tahun mula kerja).','Leave a box empty to use the default (Employment Act 1955 by years of service; annual leave is prorated in the year someone joins).')}</p>
 ${ids.map(id=>{const p=S.profiles[id]||{join:'',ent:{},adj:{}},u=usage(reqsOf(id)),s=S.staff.find(v=>v.id===id);
-  return `<div class="card"><h2 class="h18">${esc(nm(id))} <span class="mu">${esc(s.code)} · ${esc(s.role||'')}</span></h2><p class="mu">AL ${esc(nf(avail(id,u,'annual')))} ${x('baki','left')} · MC ${esc(nf(avail(id,u,'sick')))} ${x('baki','left')} · UL ${esc(nf(u.unpaid.used))}${okd(p.join)?'':' · <span class="warn">'+x('tarikh mula belum ditetapkan','start date not set')+'</span>'}</p>
+  return `<div class="card"><h2 class="h18">${esc(nm(id))} <span class="mu">${esc(s.code)} · ${esc(s.role||'')}</span></h2><p class="mu">AL ${esc(nf(avail(id,u,'annual')))} ${x('baki','left')} · MC ${esc(nf(avail(id,u,'sick')))} ${x('baki','left')} · UL ${esc(nf(u.unpaid.used))}${phw(id).length?' · RL '+esc(nf(avail(id,u,'replace')))+' left (worked '+esc(phw(id).map(fd).join(', '))+')':''}${okd(p.join)?'':' · <span class="warn">'+x('tarikh mula belum ditetapkan','start date not set')+'</span>'}</p>
 <label class="lbl" for="sj${id}">${x('Tarikh mula kerja','Start date')}</label><input class="fi" type="date" id="sj${id}" value="${esc(okd(p.join)?p.join:'')}">
 <div class="ents">${ENT.map(t=>`<div><label class="lbl" for="se${id}_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="se${id}_${t.k}" value="${esc((p.ent||{})[t.k]??'')}" placeholder="${esc(nf(ent(id,t.k)??0))}"></div>`).join('')}<div><label class="lbl" for="sa${id}">${x('Pelarasan AL','AL adjustment')}</label><input class="fi" type="number" step="0.5" inputmode="decimal" id="sa${id}" value="${esc((p.adj||{}).annual??'')}" placeholder="0"></div></div>
 <div class="btns mb0"><button class="btn p" data-act="ssave" data-id="${id}">${x('Simpan','Save')}</button><span class="mu" id="sm${id}" role="status"></span></div></div>`}).join('')||'<div class="card"><p class="empty">'+x('Tiada staff aktif.','No active staff.')+'</p></div>'}`;
@@ -522,13 +537,19 @@ async function sSave(id,btn){
 }
 function vSettings(){
   if(!S.admin)return mgrOnly(x('Tetapan cuti','Leave settings'));
-  const s=S.cfg;if(!HOL)HOL=[...(s.holidays||[])].filter(h=>okd(h.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  const s=S.cfg;if(!PK)PK=[...(s.peaks||[])];if(!HOL)HOL=[...(s.holidays||[])].filter(h=>okd(h.date)).sort((a,b)=>a.date.localeCompare(b.date));
   const DW=LANG==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'];
   return `<h1 class="h1">${x('Tetapan cuti','Leave settings')}</h1>
 <div class="card mt16"><label class="lbl f" for="s_ap">${x('Nama pelulus (dilihat staff)','Approver shown to staff')}</label><input class="fi" id="s_ap" maxlength="80" value="${esc(s.approver||'')}" placeholder="${x('cth. Hafiz (Pengurus klinik)','e.g. Hafiz (Clinic manager)')}">
 <p class="lbl">${x('Hari bekerja','Working days')}</p><div class="wdays">${[1,2,3,4,5,6,0].map(d=>`<label class="cb"><input type="checkbox" id="wd${d}" ${(s.workdays||[]).includes(d)?'checked':''}>${DW[d]}</label>`).join('')}</div>
 <p class="lbl">${x('Kelayakan asal (hari setahun)','Default entitlements (days a year)')}</p><div class="ents">${ENT.map(t=>`<div><label class="lbl" for="df_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="df_${t.k}" value="${esc((s.defaults||{})[t.k]??'')}" placeholder="${t.k==='annual'||t.k==='sick'?x('Ikut khidmat','By service'):esc(t.d)}"></div>`).join('')}</div>
+<label class="lbl" for="s_nt">Notice needed for annual leave (days)</label><input class="fi" type="number" min="0" max="60" id="s_nt" value="${esc(s.notice||0)}"><p class="mu">0 means no minimum. Emergency and urgent leave aren't affected.</p>
 <div class="btns mb0"><button class="btn p" data-act="setsave">${x('Simpan tetapan','Save settings')}</button><span class="mu" id="s_msg" role="status"></span></div></div>
+<div class="card"><h2 class="h18">Peak periods</h2><p class="mu">Staff are told that annual leave on these dates needs your written approval first. Press Save settings after changes.</p>
+<div class="two"><div><label class="lbl" for="pk_s">From</label><input class="fi" type="date" id="pk_s"></div><div><label class="lbl" for="pk_e">To</label><input class="fi" type="date" id="pk_e"></div></div>
+<label class="lbl" for="pk_n">Name</label><input class="fi" id="pk_n" maxlength="60" placeholder="e.g. Ramadan rush, school holidays">
+<div class="btns"><button class="btn" data-act="padd">Add peak period</button></div>
+${PK.map((p,i)=>`<div class="hol"><b>${esc(p.name)}</b><span>${esc(fd(p.start))} – ${esc(fd(p.end))} <button class="lnk" data-act="pdel" data-i="${i}">${x('Buang','Remove')}</button></span></div>`).join('')||'<p class="empty">None yet.</p>'}</div>
 <div class="card"><h2 class="h18">${x('Cuti umum','Public holidays')}</h2><p class="mu">${x('Tidak dikira sebagai cuti. Tekan Simpan tetapan selepas ubah.','Not counted as leave. Press Save settings after changes.')}</p>
 <div class="two"><div><label class="lbl" for="h_d">${x('Tarikh','Date')}</label><input class="fi" type="date" id="h_d"></div><div><label class="lbl" for="h_n">${x('Nama','Name')}</label><input class="fi" id="h_n" maxlength="60" placeholder="${x('cth. Hari Raya Aidilfitri','e.g. Hari Raya Aidilfitri')}"></div></div>
 <div class="btns"><button class="btn" data-act="hadd">${x('Tambah cuti umum','Add holiday')}</button></div>
@@ -537,9 +558,9 @@ ${HOL.map((h,i)=>`<div class="hol"><b>${esc(h.name)}</b><span>${esc(fdw(h.date))
 async function setSave(){
   const defs={};ENT.forEach(t=>{const v=$('df_'+t.k).value;if(v!=='')defs[t.k]=Math.max(0,+v)});
   $('s_msg').textContent=x('Menyimpan…','Saving…');
-  const v=await adm('cfg',{approver:$('s_ap').value.trim(),workdays:[0,1,2,3,4,5,6].filter(d=>$('wd'+d).checked),holidays:HOL||[],defaults:defs}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
+  const v=await adm('cfg',{approver:$('s_ap').value.trim(),workdays:[0,1,2,3,4,5,6].filter(d=>$('wd'+d).checked),holidays:HOL||[],defaults:defs,notice:+($('s_nt').value||0),peaks:PK||[]}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
   if(v.error){$('s_msg').textContent=v.error;return}
-  HOL=null;await load(true);const m=$('s_msg');if(m)m.textContent=x('Disimpan.','Saved.');
+  HOL=null;PK=null;await load(true);const m=$('s_msg');if(m)m.textContent=x('Disimpan.','Saved.');
 }
 
 /* ---------- report ---------- */
@@ -660,7 +681,7 @@ function draw(force){
 }
 function route(){
   let v=location.hash.slice(1)||'home';if(!VIEWS[v])v='home';
-  if(v!==S.view){if(v==='apply'&&W.step===4)W.step=1;if(v==='settings')HOL=null;window.scrollTo(0,0)}
+  if(v!==S.view){if(v==='apply'&&W.step===4)W.step=1;if(v==='settings'){HOL=null;PK=null}window.scrollTo(0,0)}
   S.view=v;closeSheet();draw(true);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))draw()}},0));
@@ -679,9 +700,9 @@ async function load(force){
   const [st,ad]=await Promise.all([api('state').catch(()=>({_status:0})),adm('state').catch(()=>({_status:0}))]);
   if(st._status===0&&ad._status===0){flash(x('Tiada sambungan internet.','No internet connection.'));return}
   S.admin=ad._status===200&&!ad.error;
-  if(st._status===200&&!st.error){S.me=st.me.id;S.code=st.me.code;S.cfg=st.cfg;S.profile=st.profile;S.myReq=st.mine;S.docs=st.docs;S.team=st.team;S.staff=st.staff}
+  if(st._status===200&&!st.error){S.me=st.me.id;S.code=st.me.code;S.cfg=st.cfg;S.profile=st.profile;S.phw=st.phw||[];S.myReq=st.mine;S.docs=st.docs;S.team=st.team;S.staff=st.staff}
   else{S.me=null;S.myReq=[];S.docs=[];S.team=[];S.att=null}
-  if(S.admin){S.staff=ad.staff;S.cfg=ad.cfg;S.all=ad.reqs;S.profiles=ad.profiles;S.adocs=ad.docs;if(S.me)S.profile=S.profiles[S.me]||S.profile;
+  if(S.admin){S.staff=ad.staff;S.cfg=ad.cfg;S.all=ad.reqs;S.profiles=ad.profiles;S.phwAll=ad.phw||{};S.adocs=ad.docs;if(S.me)S.profile=S.profiles[S.me]||S.profile;
     loadSec();call('/api/admin/today?day='+TODAY).then(t=>{if(t&&t.rows){const k={in:0,out:0,absent:0,late:0};for(const r of t.rows){k[r.status]=(k[r.status]||0)+1;if(r.late>0)k.late++}S.today=k;if(S.view==='home')draw()}}).catch(()=>{})}
   else{S.all=[];S.profiles={};S.adocs=[]}
   if(!S.me&&!S.admin){S.loaded=false;showLogin();return}
@@ -738,6 +759,8 @@ document.addEventListener('click',e=>{
     case 'repcsv':repCsv();break;
     case 'hadd':{const dt=$('h_d').value;if(!okd(dt))return;HOL=HOL.filter(h=>h.date!==dt);HOL.push({date:dt,name:$('h_n').value.trim().slice(0,60)||x('Cuti umum','Public holiday')});HOL.sort((p,q)=>p.date.localeCompare(q.date));draw(1);break}
     case 'hdel':HOL.splice(+d.i,1);draw(1);break;
+    case 'padd':{const a=$('pk_s').value,b=$('pk_e').value||a;if(!okd(a)||!okd(b)||b<a)return flash('Choose a start and end date.');PK.push({start:a,end:b,name:$('pk_n').value.trim().slice(0,60)||'Peak period'});PK.sort((p,q)=>p.start.localeCompare(q.start));draw(1);break}
+    case 'pdel':PK.splice(+d.i,1);draw(1);break;
   }
 });
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k){W[k]=e.target.value;if(k==='ureason'){const b=document.querySelector('[data-act=usend]');if(b)b.disabled=!(isWork(TODAY)&&W.utype)}}});

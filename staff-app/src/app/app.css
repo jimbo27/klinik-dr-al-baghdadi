@@ -66,7 +66,7 @@ main{max-width:640px;margin:0 auto;padding:8px 16px calc(120px + env(safe-area-i
 
 /* leave type chips: printed label colours */
 .chip{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 6px;border-radius:var(--r1);color:#1d2422;font-size:12px;font-weight:750;font-stretch:85%;flex:none;letter-spacing:.02em}
-.t-annual{background:#e9c46a}.t-emergency{background:#9ccc87}.t-sick{background:#7dd0bd}.t-hosp{background:#f1a46b}.t-maternity{background:#efa7c3}.t-paternity{background:#b2adf2}.t-unpaid,.t-off{background:#b9c2c8}
+.t-annual{background:#e9c46a}.t-emergency{background:#9ccc87}.t-sick{background:#7dd0bd}.t-hosp{background:#f1a46b}.t-maternity{background:#efa7c3}.t-paternity{background:#b2adf2}.t-unpaid,.t-off{background:#b9c2c8}.t-replace{background:#8fc1e8}.t-festive{background:#d9b8f0}
 
 /* ---------- today ---------- */
 .today{padding-top:8px}
@@ -84,8 +84,8 @@ main{max-width:640px;margin:0 auto;padding:8px 16px calc(120px + env(safe-area-i
 /* the day strip: clinic hours 8am–11pm */
 .strip{margin:18px 0 6px}
 .track{position:relative;height:30px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--sunk) 0 calc(100%/15 - 1px),var(--line) calc(100%/15 - 1px) calc(100%/15))}
-.seg{position:absolute;top:4px;bottom:4px;border-radius:5px;background:var(--green)}
-.seg.live{background:repeating-linear-gradient(-45deg,var(--green) 0 6px,color-mix(in srgb,var(--green) 72%,var(--surface)) 6px 12px)}
+.wseg{position:absolute;top:4px;bottom:4px;border-radius:5px;background:var(--green)}
+.wseg.live{background:repeating-linear-gradient(-45deg,var(--green) 0 6px,color-mix(in srgb,var(--green) 72%,var(--surface)) 6px 12px)}
 .shift{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink2);opacity:.5}
 .now{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--berry);border-radius:2px}
 .now::before{content:"";position:absolute;top:-4px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--berry)}
@@ -358,3 +358,5 @@ button.mi{border:0;background:none;width:100%;text-align:start;font:inherit;curs
 .addr{font-variant-numeric:tabular-nums;word-break:break-all;font-size:14px}
 .nethere .addr{font-size:17px;font-weight:650;margin:2px 0 4px}
 .hol b .addr{display:block;font-weight:400;color:var(--ink2)}
+
+.dc.peak{box-shadow:inset 0 -3px 0 var(--amber)}

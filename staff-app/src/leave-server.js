@@ -1,10 +1,10 @@
 // src/leave-api.js
 var LEAVE_TYPES = {
   annual: "work", emergency: "work", sick: "work", hosp: "work",
-  maternity: "cal", paternity: "cal", unpaid: "work"
+  maternity: "cal", paternity: "cal", unpaid: "work", festive: "work", replace: "work"
 };
 var LEAVE_TYPE_NAMES = {
-  annual: "Annual leave", emergency: "Emergency leave", sick: "Medical leave", hosp: "Hospitalisation leave", maternity: "Maternity leave", paternity: "Paternity leave", unpaid: "Unpaid leave"
+  annual: "Annual leave", emergency: "Emergency leave", sick: "Medical leave", hosp: "Hospitalisation leave", maternity: "Maternity leave", paternity: "Paternity leave", unpaid: "Unpaid leave", festive: "Festive leave", replace: "Replacement leave"
 };
 var LEAVE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS leave_req (id TEXT PRIMARY KEY, staff_id INTEGER NOT NULL, type TEXT NOT NULL, dates TEXT NOT NULL,
@@ -25,7 +25,7 @@ async function ensureLeave(env) {
   leaveReady = true;
 }
 __name(ensureLeave, "ensureLeave");
-var LEAVE_CFG = { approver: "", workdays: [1, 2, 3, 4, 5], holidays: [], defaults: {} };
+var LEAVE_CFG = { approver: "", workdays: [1, 2, 3, 4, 5], holidays: [], defaults: {}, notice: 0, peaks: [] };
 function leaveCfg(settings) {
   try {
     const c = JSON.parse(settings.leave_cfg || "{}");
@@ -35,6 +35,16 @@ function leaveCfg(settings) {
   }
 }
 __name(leaveCfg, "leaveCfg");
+async function phWorked(env, cfg, staffId) {
+  const days = (cfg.holidays || []).map((h) => h.date).filter(isDay);
+  if (!days.length) return {};
+  const q = "SELECT DISTINCT staff_id, day FROM punches WHERE voided = 0 AND type = 'in' AND day IN (" + days.map(() => "?").join(",") + ")" + (staffId ? " AND staff_id = ?" : "");
+  const { results } = await env.DB.prepare(q).bind(...days, ...(staffId ? [staffId] : [])).all();
+  const out = {};
+  for (const r of results) (out[r.staff_id] = out[r.staff_id] || []).push(r.day);
+  return out;
+}
+__name(phWorked, "phWorked");
 var parseJson = /* @__PURE__ */ __name((s, d) => { try { const v = JSON.parse(s); return v && typeof v === "object" ? v : d; } catch { return d; } }, "parseJson");
 var dayAdd = /* @__PURE__ */ __name((d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10), "dayAdd");
 var dowOf = /* @__PURE__ */ __name((d) => new Date(d + "T00:00:00Z").getUTCDay(), "dowOf");
@@ -92,7 +102,8 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
       now, today,
       me: { id: staff.id, name: staff.name, code: staff.code, role: staff.role },
       staff: all.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, role: s.role })),
-      cfg: { approver: cfg.approver, workdays: cfg.workdays, holidays: cfg.holidays, defaults: cfg.defaults },
+      cfg: { approver: cfg.approver, workdays: cfg.workdays, holidays: cfg.holidays, defaults: cfg.defaults, notice: cfg.notice || 0, peaks: cfg.peaks || [] },
+      phw: (await phWorked(env, cfg, staff.id))[staff.id] || [],
       profile: { join: prof ? prof.join_date : "", ent: parseJson(prof && prof.ent, {}), adj: parseJson(prof && prof.adj, {}) },
       mine: mine.map((r) => leaveOut(r, true)),
       docs,
@@ -118,6 +129,9 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     if (dates[0] < dayAdd(today, -60) || dates[dates.length - 1] > dayAdd(today, 400)) return fail("Those dates are too far away.");
     const urgent = !!body.urgent;
     if (urgent && (dates.length !== 1 || dates[0] !== today)) return fail("Urgent leave is for today only.");
+    const notice = Math.max(0, parseInt(cfg.notice, 10) || 0);
+    if (type === "annual" && !urgent && notice && dates[0] < dayAdd(today, notice))
+      return fail(`Annual leave needs ${notice} days' notice. The earliest date is ${new Date(dayAdd(today, notice) + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })}. For something sudden, use emergency leave.`);
     const half = LEAVE_TYPES[type] === "work" && dates.length === 1 && (body.half === "am" || body.half === "pm") ? body.half : "";
     const days = countLeave(type, dates, half, cfg);
     if (!days) return fail("Those dates fall on rest days or public holidays only.");
@@ -199,6 +213,7 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     const docs = (await env.DB.prepare("SELECT id, req_id, staff_id, name, mime, size, created_at FROM leave_doc ORDER BY created_at").all()).results;
     return json({
       now, today, staff, cfg, docs,
+      phw: await phWorked(env, cfg, 0),
       reqs: reqs.map((r) => leaveOut(r, true)),
       profiles: Object.fromEntries(profs.map((p) => [p.staff_id, { join: p.join_date || "", ent: parseJson(p.ent, {}), adj: parseJson(p.adj, {}) }]))
     });
@@ -262,7 +277,12 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
       const v = body.defaults && body.defaults[k];
       if (v !== undefined && v !== null && v !== "" && Number.isFinite(Number(v))) defaults[k] = Math.min(400, Math.max(0, Number(v)));
     }
-    const out = { approver: clean(body.approver, 80), workdays, holidays, defaults };
+    const notice = Math.min(60, Math.max(0, parseInt(body.notice, 10) || 0));
+    const peaks = (Array.isArray(body.peaks) ? body.peaks : [])
+      .filter((p) => p && isDay(p.start) && isDay(p.end) && p.end >= p.start).slice(0, 30)
+      .map((p) => ({ start: p.start, end: p.end, name: clean(p.name, 60) || "Peak period" }))
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const out = { approver: clean(body.approver, 80), workdays, holidays, defaults, notice, peaks };
     await saveSetting(env, "leave_cfg", JSON.stringify(out));
     await audit(env, "admin", "tetapan cuti", `${holidays.length} cuti umum, hari kerja ${workdays.join(",")}`);
     return json({ ok: true });
