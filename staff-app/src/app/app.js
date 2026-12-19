@@ -190,6 +190,7 @@ ${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.d
   }
   h+=installCard();
   h+=pushAsk();
+  h+=privAsk();
   if(S.admin)h+=mgrBlock();
   if(S.me)h+=`<div class="sec"><h2 class="h2">Leave left in ${YEAR}</h2><a class="lnk" href="#me">Details</a></div><div class="ledger">${balCards()}</div>`;
   return h+holCard();
@@ -741,7 +742,7 @@ async function pinSave(id,b){b.disabled=true;const v=await call('/api/admin/staf
 
 /* ---------- clinic settings (manager) ---------- */
 let CS={set:null,dev:null,msg:''};
-async function loadCs(){const [a,b,c]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null),call('/api/admin/ops/docs').catch(()=>null)]);CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];CS.docs=c&&!c.error?c:null;if(S.view==='csettings')draw(1)}
+async function loadCs(){const [a,b,c,p]=await Promise.all([call('/api/admin/settings').catch(()=>null),call('/api/admin/ops/devices').catch(()=>null),call('/api/admin/ops/docs').catch(()=>null),call('/api/admin/privacy/state').catch(()=>null)]);CS.priv=p&&!p.error?p:null;CS.set=a&&!a.error?a:{};CS.dev=b&&b.devices||[];CS.docs=c&&!c.error?c:null;if(S.view==='csettings')draw(1)}
 function vClinicSet(){
   if(!S.admin)return mgrOnly('Clinic settings');
   if(!CS.set){loadCs();return `<h1 class="h1">Clinic settings</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
@@ -757,8 +758,19 @@ function vClinicSet(){
 <div class="card"><h2 class="h18">Manager password</h2><input type="text" name="username" autocomplete="username" value="admin" hidden><label class="lbl f" for="cpC">Current password</label><input class="fi" type="password" id="cpC" autocomplete="current-password"><label class="lbl" for="cpN">New password (at least 10 characters)</label><input class="fi" type="password" id="cpN" autocomplete="new-password" minlength="10"><p class="mu">Changing it logs out the manager on every other device.</p><p class="msg" id="cpM" role="status"></p><div class="btns mb0"><button class="btn p" data-act="cpw">Change password</button></div></div>
 <div class="card"><h2 class="h18">Devices signed in as manager</h2><p class="mu">You get an email whenever a new device signs in.</p>${(CS.dev||[]).slice().reverse().map(d=>`<div class="hol"><b>${esc(ua(d.ua))}${d.me?' <span class="st approved">This device</span>':''}</b><span>Last used ${esc(fts(d.last))}</span></div>`).join('')||'<p class="empty">No devices recorded yet.</p>'}<div class="btns mb0"><button class="btn" data-act="call">Log out all other devices</button></div></div>
 ${CS.docs?`<div class="card"><h2 class="h18">Document storage</h2><p class="mu">${CS.docs.in_db+CS.docs.in_r2} staff documents, ${esc((CS.docs.bytes/1048576).toFixed(1))} MB. ${CS.docs.connected?`File storage (R2) is connected: new uploads go there and can be up to 8 MB. ${CS.docs.in_db?`${CS.docs.in_db} older document${CS.docs.in_db>1?'s are':' is'} still in the database and will move tonight.`:'All documents are in file storage.'}`:'Documents are kept in the database, up to 1.5 MB each. Connect Cloudflare file storage (R2) to store them separately and allow larger files.'}</p>${CS.docs.connected&&CS.docs.in_db?`<div class="btns mb0"><button class="btn" data-act="cdocs">Move them now</button></div>`:''}</div>`:''}
+${CS.priv?privCard():''}
 <div class="card"><h2 class="h18">Backups</h2><p class="mu">Every night at about 3am, a backup of all staff, attendance, leave, payslips and the activity log is emailed to dr.albaghdadigroup@gmail.com, with that day's new documents. Keep those emails. They contain salaries and IC numbers, so don't forward them.</p><div class="btns mb0"><button class="btn" data-act="cbak">${ic('dl',18)}Download a full backup now</button></div></div>`;
 }
+const PVK={documents:'documents',leave:'leave requests',clock:'clock records',payslips:'payslips',roster:'roster changes',drafts:'payroll drafts',log:'activity log entries',locations:'clock-in locations'};
+function privCard(){
+  const p=CS.priv,c=p.cfg,pr=p.preview,due=Object.entries(pr.counts).filter(([,n])=>n);
+  return `<div class="card"><h2 class="h18">Records and privacy</h2><p class="mu">Old records are deleted automatically each night, after the backup. The Employment Act asks for attendance and pay records to be kept at least 6 years; 7 also covers income tax.</p>
+<div class="two"><div><label class="lbl f" for="prY">Keep records for (years)</label><input class="fi" type="number" id="prY" min="6" max="20" value="${esc(c.keep_years)}"></div><div><label class="lbl f" for="prM">Keep clock-in location for (months)</label><input class="fi" type="number" id="prM" min="3" max="60" value="${esc(c.loc_months)}"></div></div>
+<p class="hint2">Records from before ${esc(fdy(pr.cutoffs.keep))} are deleted; location, network and phone details from before ${esc(fdy(pr.cutoffs.loc))} are cleared (the times stay). ${due.length?`Tonight: ${esc(due.map(([k,n])=>n+' '+(PVK[k]||k)).join(', '))}.`:'Nothing is due to be deleted yet.'}</p>
+<p class="msg" id="prMsg" role="status"></p><div class="btns mb0"><button class="btn" data-act="prsave">Save</button><a class="lnk" href="#privacy">Read the staff notice</a></div>
+<h3 class="h18 mt16">Privacy notice read by</h3>${p.acks.map(a=>`<div class="mo"><div class="t"><b>${esc(tc(a.name))}</b><span class="mu">${esc(a.code)}</span></div>${a.at?`<span>${esc(fts(a.at))}</span>`:'<span class="warn">Not yet</span>'}</div>`).join('')}</div>`;
+}
+async function prSave(b){b.disabled=true;const v=await call('/api/admin/privacy/cfg',{keep_years:$('prY').value,loc_months:$('prM').value}).catch(()=>({error:'No connection.'}));b.disabled=false;$('prMsg').className=v.error?'msg':'okmsg';$('prMsg').textContent=v.error||'Saved.';if(!v.error){CS.set=null;loadCs()}}
 async function csetSave(b){b.disabled=true;const v=await call('/api/admin/settings',{geofence:$('csG').checked,clinic_lat:$('csLa').value,clinic_lng:$('csLo').value,radius_m:$('csR').value,max_acc:$('csA').value,grace_min:$('csL').value}).catch(()=>({error:'No connection.'}));b.disabled=false;$('csM').className=v.error?'msg':'okmsg';$('csM').textContent=v.error||'Saved.';if(!v.error)CS.set=null}
 function csHere(){if(!navigator.geolocation)return flash("This browser can't share location.");flash('Getting your location…');navigator.geolocation.getCurrentPosition(p=>{$('csLa').value=p.coords.latitude.toFixed(7);$('csLo').value=p.coords.longitude.toFixed(7);flash('Filled in (±'+Math.round(p.coords.accuracy)+' m). Press Save.')},()=>flash("Couldn't get your location. Allow location and try again."),{enableHighAccuracy:true,timeout:2e4,maximumAge:0})}
 async function cpwSave(b){b.disabled=true;const v=await call('/api/admin/password',{current:$('cpC').value,password:$('cpN').value}).catch(()=>({error:'No connection.'}));b.disabled=false;$('cpM').className=v.error?'msg':'okmsg';$('cpM').textContent=v.error||'Password changed. Other devices are logged out.';if(!v.error){$('cpC').value=$('cpN').value=''}}
@@ -889,6 +901,43 @@ function vPayroll(){
 ${sh.length?`<div class="psum"><div><span>Payslips</span><b>${sh.length}</b></div><div><span>Gross</span><b>RM ${esc(rm(sum('gross')))}</b></div><div><span>Net paid</span><b>RM ${esc(rm(sum('net')))}</b></div><div><span>EPF (staff + clinic)</span><b>RM ${esc(rm(sum('epf')+sum('epf_er')))}</b></div><div><span>SOCSO + EIS (staff + clinic)</span><b>RM ${esc(rm(sum('socso')+sum('socso_er')+sum('eis')+sum('eis_er')))}</b></div><div><span>Expense claims</span><b>RM ${esc(rm(sum('claims')))}</b></div></div>
 <div class="btns mb0"><button class="btn" data-act="payall">${ic('prn',18)}Print all ${sh.length} shown</button></div>`:''}</div>
 ${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Gross RM ${esc(rm(v.gross))}</span><span>Net <b>RM ${esc(rm(v.net))}</b></span><span class="pa"><button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published for this choice.</p></div>'}`;
+  return h;
+}
+
+/* ---------- privacy notice (PDPA) ---------- */
+let PV={d:null,busy:false,lang:'en'};
+async function loadPriv(){if(PV.busy)return;PV.busy=true;const r=await call('/api/privacy/state').catch(()=>null);PV.busy=false;PV.d=r&&!r.error?r:{cfg:{keep_years:7,loc_months:12},read_at:null};if(S.view==='privacy'||S.view==='home')draw(1)}
+function privAsk(){
+  if(!S.me)return '';if(!PV.d){loadPriv();return ''}if(PV.d.read_at)return '';
+  return `<div class="card pask">${ic('shd',22)}<div><b>How your data is used</b><p class="mu">What this app records about you, why, and how long it's kept. Notis privasi dalam Bahasa Melayu juga ada.</p><div class="btns mb0"><a class="btn p" href="#privacy">Read it</a></div></div></div>`;
+}
+function privText(lang,c){
+  const ky=c.keep_years,lm=c.loc_months;
+  if(lang==='ms')return [
+   ['Siapa kami','Klinik Dr. Al Baghdadi (klinik) menggunakan app ini untuk mengurus kehadiran, cuti dan gaji staff. Hubungi: dr.albaghdadigroup@gmail.com atau pengurus klinik.'],
+   ['Apa yang direkodkan',['Nama, kod staff, jawatan, tarikh mula kerja, jam kontrak dan kelayakan cuti anda. Nombor IC anda tertera pada slip gaji.','Setiap clock in dan clock out: masa, lokasi telefon anda (pada saat itu sahaja, bukan sepanjang masa), rangkaian internet yang digunakan, dan telefon serta pelayar yang digunakan.','Permohonan cuti dan dokumen yang anda lampirkan, seperti slip MC. Slip MC mungkin mengandungi maklumat kesihatan.','Slip gaji anda: gaji, elaun, KWSP, PERKESO dan SIP.','Jadual syif anda.','Alamat e-mel anda jika anda memberinya untuk kod log masuk, dan tetapan notifikasi telefon jika anda menghidupkan notifikasi.','Log tindakan dalam app (log masuk, permohonan, kelulusan).']],
+   ['Kenapa','Untuk merekod kehadiran dan jam kerja, mengira gaji dan cuti, meluluskan cuti, memastikan clock in dibuat di klinik oleh orang yang betul, dan menyimpan rekod yang dikehendaki oleh undang-undang.'],
+   ['Siapa boleh lihat','Anda boleh lihat rekod anda sendiri. Pengurus klinik boleh lihat rekod semua staff. Data anda tidak dijual atau dikongsi dengan pihak lain, kecuali apabila dikehendaki oleh undang-undang (contohnya LHDN, KWSP, PERKESO atau Jabatan Tenaga Kerja).'],
+   ['Di mana disimpan','Di pelayan Cloudflare yang menjalankan app ini, dan dalam salinan sandaran setiap malam yang dihantar ke akaun Gmail klinik.'],
+   ['Berapa lama',`Rekod kehadiran, cuti, slip gaji, dokumen dan log disimpan selama ${ky} tahun, kemudian dipadam secara automatik. Butiran lokasi, rangkaian dan telefon bagi setiap clock in dipadam selepas ${lm} bulan; masanya kekal.`],
+   ['Wajib atau tidak','Lokasi dan rangkaian semasa clock in diperlukan untuk merekod kehadiran; tanpanya clock in boleh ditanda atau ditolak. E-mel dan notifikasi adalah pilihan.'],
+   ['Hak anda','Di bawah Akta Perlindungan Data Peribadi 2010, anda boleh meminta untuk melihat data tentang anda dan membetulkan apa-apa yang salah. Minta daripada pengurus klinik, secara bersemuka atau melalui e-mel.']];
+  return [
+   ['Who we are','Klinik Dr. Al Baghdadi (the clinic) runs this app to manage staff attendance, leave and pay. Contact: dr.albaghdadigroup@gmail.com or the clinic manager.'],
+   ['What is recorded',['Your name, staff code, position, start date, contract hours and leave entitlements. Your IC number is on your payslips.','Each clock-in and clock-out: the time, your phone\'s location (at that moment only, never in between), the internet network you were on, and which phone and browser you used.','Leave requests and the documents you attach, such as MC slips. MC slips can contain health information.','Your payslips: salary, allowances, EPF, SOCSO and EIS.','Your shift roster.','Your email address, if you give it for sign-in codes, and your phone\'s notification settings, if you turn notifications on.','A log of actions in the app (log-ins, requests, approvals).']],
+   ['Why','To record attendance and working hours, work out pay and leave, approve leave, check that clock-ins are made at the clinic by the right person, and keep the records the law requires.'],
+   ['Who can see it','You see your own records. The clinic manager sees everyone\'s. Your data isn\'t sold or shared with anyone else, except where the law requires it (for example LHDN, EPF, SOCSO or the Labour Department).'],
+   ['Where it\'s kept','On the Cloudflare servers that run this app, and in a nightly backup emailed to the clinic\'s Gmail account.'],
+   ['How long',`Attendance, leave, payslips, documents and the activity log are kept for ${ky} years, then deleted automatically. The location, network and phone details of each clock-in are deleted after ${lm} months; the times stay.`],
+   ['Do you have to give it','Location and network at clock-in are needed to record attendance; without them a clock-in can be flagged or refused. Email and notifications are optional.'],
+   ['Your rights','Under the Personal Data Protection Act 2010 you can ask to see the data held about you and to have anything wrong corrected. Ask the clinic manager, in person or by email.']];
+}
+function vPrivacy(){
+  if(!PV.d){loadPriv();return `<h1 class="h1">Your data & privacy</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  const ms=PV.lang==='ms',sec=privText(PV.lang,PV.d.cfg);
+  let h=`<h1 class="h1">${ms?'Data & privasi anda':'Your data & privacy'}</h1><div class="seg2 mt12" role="group" aria-label="Language"><button type="button" data-act="pvlang" data-l="en" aria-pressed="${!ms}">English</button><button type="button" data-act="pvlang" data-l="ms" aria-pressed="${ms}">Bahasa Melayu</button></div>`;
+  h+=`<div class="card mt16 pvn">${sec.map(([t,b])=>`<h2 class="h18">${esc(t)}</h2>${Array.isArray(b)?`<ul>${b.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:`<p>${esc(b)}</p>`}`).join('')}</div>`;
+  if(S.me)h+=PV.d.read_at?`<p class="nw nwok">${ic('chk',16)}${ms?'Anda telah membaca notis ini pada ':'You read this on '}${esc(fts(PV.d.read_at))}.</p>`:`<div class="btns"><button class="btn p" data-act="pvack">${ms?'Saya telah membaca notis ini':"I've read this"}</button></div>`;
   return h;
 }
 
@@ -1057,7 +1106,7 @@ ${it('home','home',x('Utama','Home'))}
 ${S.me?`<p class="mg">${x('CUTI SAYA','MY LEAVE')}</p>${it('apply','plus',x('Mohon cuti','Apply for leave'))}${it('requests','list',x('Permohonan saya','My requests'))}${it('documents','doc',x('Dokumen saya','My documents'))}`:''}
 <p class="mg">${x('PASUKAN','TEAM')}</p>${it('calendar','cal',x('Kalendar pasukan','Team calendar'))}
 ${S.admin?`<p class="mg">${x('PENGURUS','MANAGER')}</p>${it('approvals','shd',x('Kelulusan','Approvals'))}${it('attendance','clock','Attendance')}${it('roster','cal','Roster')}${it('report','chart',x('Laporan bulanan','Monthly report'))}${it('balances','list','Leave balances')}${it('payroll','pay','Payslips')}${it('sdocs','doc','Staff documents')}${it('log','shd','Activity log')}<p class="mg">SETTINGS</p>${it('people','ppl','Staff & PINs')}${it('staff','ppl',x('Cuti staff','Staff leave'))}${it('settings','set',x('Tetapan cuti','Leave settings'))}${it('wifi','wifi','Clinic Wi-Fi')}${it('csettings','key','Clinic settings')}`:''}
-<p class="mg">${x('SAYA','ME')}</p>${S.me?it('payslips','pay','My payslips')+it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('help','help',x('Bantuan','Help'))}
+<p class="mg">${x('SAYA','ME')}</p>${S.me?it('payslips','pay','My payslips')+it('me','user',x('Profil & PIN','Profile & PIN')):''}${isStandalone()?'':`<button class="mi" data-act="install">${ic('phone')}${x('Pasang di telefon','Install on your phone')}</button>`}${it('privacy','shd','Your data & privacy')}${it('help','help',x('Bantuan','Help'))}
 <div class="foot"><b>${esc(S.me?nm(S.me):x('Pengurus klinik','Clinic manager'))}</b><div class="mu">${esc(me?(me.role||'Staff')+' · '+(me.code||S.code||''):'Admin')}</div>${S.me?`<button class="btn block" data-act="logout">${ic('out',18)}${x('Log keluar','Log out')}</button>`:`<button class="btn block" data-act="showlogin">${x('Log masuk staff','Staff log in')}</button>`}${S.admin?`<button class="btn block mt8" data-act="mlogout">${ic('out',18)}Log out of manager</button>`:''}</div>`,true);
 }
 
@@ -1122,7 +1171,7 @@ document.addEventListener('pointerdown',e=>{
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });
 /* ---------- shell ---------- */
-const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,roster:vRoster,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
+const VIEWS={privacy:vPrivacy,home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,roster:vRoster,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -1263,6 +1312,9 @@ document.addEventListener('click',e=>{
     case 'repmail':b.disabled=true;call('/api/admin/report/email',{month:REP.month}).then(v=>{b.disabled=false;flash(v.error||'Report for '+monthName(REP.month)+' emailed to '+v.to+'.')}).catch(()=>{b.disabled=false;flash('No connection. Try again.')});break;
     case 'paydback':PADM.view=null;PADM.all=null;draw(1);break;
     case 'ppback':location.hash='#payroll';break;
+    case 'pvlang':PV.lang=d.l;draw(1);break;
+    case 'pvack':b.disabled=true;call('/api/privacy/ack',{}).then(v=>{b.disabled=false;if(v.error)return flash(v.error);PV.d.read_at=v.read_at;flash(PV.lang==='ms'?'Terima kasih.':'Thank you.');draw(1)});break;
+    case 'prsave':prSave(b);break;
     case 'kpair':kioskPairHere(b);break;
     case 'kreset':armed(b,'Tap again to turn them off',()=>call('/api/admin/sec/kiosk-reset',{}).then(v=>{flash(v.error||'Reception screens turned off. Set one up again to use codes.');loadSec()}));break;
     case 'strustn':b.disabled=true;call('/api/admin/sec/trust',{net:d.net,label:'Clinic Wi-Fi'}).then(v=>{b.disabled=false;flash(v.error||`Trusted. ${v.cleared} flag${v.cleared===1?'':'s'} cleared.`);loadSec()});break;

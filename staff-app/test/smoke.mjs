@@ -111,6 +111,12 @@ async function main() {
   ok((await req("/api/admin/ops/docs", { who: "a" }))._status === 200, "document storage status");
   r = await req("/api/admin/log", { who: "a" }); ok(r._status === 200, "activity log", r._status);
 
+  console.log("Privacy");
+  r = await req("/api/privacy/state", { who: "s" }); ok(r.cfg && r.cfg.keep_years >= 6, "staff privacy notice settings", r);
+  r = await req("/api/privacy/ack", { who: "s", body: {} }); ok(r.ok && r.read_at, "staff marks the notice as read", r);
+  r = await req("/api/admin/privacy/state", { who: "a" }); ok(r.preview && (r.acks || []).some((a) => a.code === "T01" && a.at), "manager sees who read it and what is due for deletion", r);
+  r = await req("/api/admin/privacy/cfg", { who: "a", body: { keep_years: 3, loc_months: 12 } }); ok(r._status === 400, "keeping records under 6 years is refused", r);
+
   console.log("Scheduled jobs");
   for (const c of ["17 19 * * *", "30 14 * * *", "7 1 1 * *"]) {
     const s = await req("/__scheduled?cron=" + encodeURIComponent(c), { raw: true }); ok(s.status === 200, "job " + c + " runs", s.status);
