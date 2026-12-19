@@ -427,3 +427,14 @@ button.mi{border:0;background:none;width:100%;text-align:start;font:inherit;curs
 .sdoc .sdm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:14px}
 .sdoc .sdm b{flex:1 1 100%}
 .sdoc .sdm .lnk{margin-left:auto}
+
+/* activity log */
+.lg{padding:2px 16px}
+.le{display:grid;grid-template-columns:44px 1fr auto;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px;align-items:start}
+.le:first-child{border-top:0}
+.le time{font-variant-numeric:tabular-nums;color:var(--ink2);font-weight:600;padding-top:1px}
+.le small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
+.le em{display:inline-block;margin:4px 6px 0 0;padding:1px 8px;border-radius:99px;background:var(--berry2);color:var(--berry);font-style:normal;font-size:12px;font-weight:600}
+.le .lk{font-size:11.5px;color:var(--ink2);white-space:nowrap;padding-top:2px}
+.le.bad time{color:var(--berry)}
+@media (max-width:420px){.le .lk{display:none}.le{grid-template-columns:44px 1fr}}

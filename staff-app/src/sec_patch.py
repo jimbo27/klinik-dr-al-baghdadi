@@ -24,3 +24,7 @@ P('.pill.warn{background:var(--orange-50);color:#a6501c}', '.pill.warn{backgroun
 P('var SESSION_HOURS = 12;', 'var SESSION_HOURS = 720;')
 P('var SESSION_DAYS = 60;', 'var SESSION_DAYS = 365;')
 P('    return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, staff2) });', '    return await staffLoginDone(env, settings, staff2, ip, request);')
+
+# activity log: record staff log-outs
+P('  if (path === "logout" && method === "POST")\n    return json({ ok: true }, 200, { "Set-Cookie": cookie("sa_s", "", 0) });',
+  '  if (path === "logout" && method === "POST") {\n    const who = await currentStaff(request, env, settings);\n    if (who) await audit(env, who.code, "log keluar", "IP " + ip);\n    return json({ ok: true }, 200, { "Set-Cookie": cookie("sa_s", "", 0) });\n  }')

@@ -19,7 +19,10 @@ __name(staffEmailOf, "staffEmailOf");
 // Called after a correct staff code + PIN. Without an email on file, signs in as before.
 async function staffLoginDone(env, settings, staff, ip, request) {
   const email = await staffEmailOf(env, staff.id);
-  if (!email) return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, staff) });
+  if (!email) {
+    await audit(env, staff.code, "log masuk", "IP " + ip);
+    return json({ ok: true }, 200, { "Set-Cookie": await staffCookie(settings, staff) });
+  }
   const mailer = env.STAFF_MAIL;
   if (!mailer) return fail("Sign-in codes can't be emailed right now. Ask the clinic manager.", 503);
   const sendLimits = [["osd:" + staff.code, 6, HOUR], ["osi:" + ip, 12, HOUR]];
