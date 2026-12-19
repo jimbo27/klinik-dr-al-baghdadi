@@ -26,7 +26,7 @@ function chrome(){
   $('brandSub').textContent=S.admin&&!S.me?'Manager':'Staff';
   $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent='Apply';$('n4').textContent=x('Kalendar','Calendar');
   $('lgT').textContent=x('Log masuk staff','Staff log in');$('lgS').textContent=x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');$('lgC').textContent=x('Kod staff','Staff code');$('lgB').textContent=x('Log masuk','Log in');
-  $('lgM').innerHTML='Clinic manager? <button class="lnk" type="button" id="mgrT">Log in as manager</button>';$('mgrT').onclick=()=>mgrMode(true);$('lgF').textContent=x('Sambungan selamat · Klinik Dr. Al Baghdadi','Secure connection · Klinik Dr. Al Baghdadi');
+  $('lgM').innerHTML='Clinic manager? <button class="lnk" type="button" id="mgrT">Log in as manager</button>';$('mgrT').onclick=()=>mgrMode(true);$('lgFt').textContent=x('Sambungan anda ke klinik disulitkan.','Your connection to the clinic is encrypted.');
 }
 
 function showLogin(){closeSheet();$('view').hidden=true;$('nav').hidden=true;$('login').hidden=false;mgrMode(/^\/admin/.test(location.pathname)&&!MGRT);setTimeout(()=>{const f=$(MGRON?'mpw':'code');if(f)f.focus()},50)}
