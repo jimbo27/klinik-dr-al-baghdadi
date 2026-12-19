@@ -127,17 +127,35 @@ function greet(){const h=myNow().getHours();return LANG==='en'?(h<12?'Good morni
 
 /* ---------- home ---------- */
 function clockCard(){
-  const a=S.att;if(!a)return `<div class="card clockc"><p class="mu">${x('Memuatkan kehadiran…','Loading attendance…')}</p></div>`;
+  const a=S.att;if(!a)return `<div class="shiftc"><p class="mu">Loading attendance…</p></div>`;
   const on=a.status==='in',done=!on&&a.today.length;
   const dayMs=a.today_ms+(on?Math.max(0,Date.now()+SKEW-a.since):0);
-  return `<div class="card clockc"><div class="when" id="clk">${esc(clockText())}</div><div class="date">${esc(fdl(TODAY))}</div>
-<div class="state${on?' in':done?' done':''}"><i></i>${on?x('Bertugas sejak ','On duty since ')+esc(hm(a.since)):done?x('Selesai bertugas ','Finished at ')+esc(hm(a.since)):x('Belum clock in hari ini','Not clocked in yet today')}</div>
-<button class="punch${on?' out':''}${PUNCH.arm?' arm':''}" data-act="punch" type="button" ${PUNCH.busy?'disabled':''}><span>${ic(on?'out':'clock',30)}<b>${on?'CLOCK OUT':'CLOCK IN'}</b><small>${PUNCH.busy?x('Menghantar…','Sending…'):PUNCH.arm?x('Tekan sekali lagi untuk sahkan','Tap again to confirm'):on?x('Tekan bila balik / rehat','Tap when leaving'):x('Tekan bila sampai','Tap when you arrive')}</small></span></button>
-${a.geofence?`<p class="hint">${ic('info',14)} ${x('Hidupkan lokasi (GPS). Mesti dalam '+esc(a.radius)+' m dari klinik.','Turn on location (GPS). You must be within '+esc(a.radius)+' m of the clinic.')}</p>`:''}
+  const st=on?`On duty since ${esc(hm(a.since))}`:done?`Clocked out at ${esc(hm(a.since))}`:'Not clocked in yet';
+  return `<div class="shiftc${on?' on':''}">
+<div class="dtop"><p class="tm"><span id="clk">${esc(clockText().slice(0,5))}</span><span class="ss" id="clks">${esc(clockText().slice(5))}</span></p><p class="dst"><i></i>${st}</p></div>
+${dayStrip(a)}
+<p class="worked"><b>${esc(hrs(dayMs))}</b> worked today${a.shift_start?`, shift starts ${esc(a.shift_start)}`:''}</p>
+${slider(on)}
+${a.geofence?`<p class="hint">Location must be on. You need to be within ${esc(a.radius)} m of the clinic.</p>`:''}
 <p class="${PUNCH.ok?'okmsg':'msg'}" role="status">${esc(PUNCH.msg)}</p>
-${a.today.length?`<div class="punches">${a.today.map(p=>`<span class="${p.voided?'v':''} ${p.type}">${p.type==='in'?'↓ '+x('Masuk','In'):'↑ '+x('Keluar','Out')} ${esc(hm(p.ts))}${p.manual?' · manual':''}</span>`).join('')}</div>`:''}
-<div class="stats"><div><b>${esc(hrs(dayMs))}</b><span>${x('Jam hari ini','Hours today')}</span></div><div><b>${esc(a.month.days)}</b><span>${x('Hadir bulan ini','Days this month')}</span></div><div class="${a.month.lates?'lt':''}"><b>${esc(a.month.lates)}</b><span>${x('Lewat bulan ini','Late this month')}</span></div></div>
-<p class="hint">${x('Mula syif ','Shift starts ')}${esc(a.shift_start)}</p></div>`;
+</div>`;
+}
+const MYM=ts=>{const d=new Date(ts+8*36e5);return d.getUTCHours()*60+d.getUTCMinutes()};
+function dayStrip(a){
+  const S0=8*60,S1=23*60,span=S1-S0,pc=m=>Math.max(0,Math.min(100,(m-S0)/span*100));
+  const now=MYM(Date.now()+SKEW);
+  const segs=[];let open=null;
+  for(const p of [...a.today].filter(p=>!p.voided).sort((x,y)=>x.ts-y.ts)){if(p.type==='in'&&open===null)open=MYM(p.ts);else if(p.type==='out'&&open!==null){segs.push([open,MYM(p.ts),0]);open=null}}
+  if(open!==null)segs.push([open,now,1]);
+  const ss=a.shift_start&&/^\d\d:\d\d$/.test(a.shift_start)?(+a.shift_start.slice(0,2))*60+(+a.shift_start.slice(3)):null;
+  const ticks=[8,10,12,14,16,18,20,22];
+  return `<div class="strip" role="img" aria-label="Today's shift from 8am to 11pm. ${segs.length?'Worked '+segs.map(g=>pad(Math.floor(g[0]/60))+':'+pad(g[0]%60)+' to '+(g[2]?'now':pad(Math.floor(g[1]/60))+':'+pad(g[1]%60))).join(', '):'Nothing recorded yet'}.">
+<div class="track">${ss!==null?`<span class="shift" data-l="${pc(ss).toFixed(2)}"></span>`:''}${segs.map(g=>`<span class="seg${g[2]?' live':''}" data-l="${pc(g[0]).toFixed(2)}" data-w="${Math.max(.8,pc(g[1])-pc(g[0])).toFixed(2)}"></span>`).join('')}${now>=S0&&now<=S1?`<span class="now" data-l="${pc(now).toFixed(2)}"></span>`:''}</div>
+<div class="ticks">${ticks.map(h=>`<span data-l="${pc(h*60).toFixed(2)}">${h>12?h-12:h}${h>=12?'pm':'am'}</span>`).join('')}</div></div>`;
+}
+function slider(on){
+  const busy=PUNCH.busy;
+  return `<div class="slide${on?' out':''}${busy?' busy':''}" id="slide"><span class="sl-fill"></span><span class="sl-text">${busy?'Sending…':PUNCH.arm?'Press again to confirm':on?'Slide to clock out':'Slide to clock in'}</span><button class="knob" type="button" data-act="punch" aria-label="${on?'Clock out':'Clock in'}. Slide right, or press twice." ${busy?'disabled':''}>${ic(on?'out':'clock',24)}</button></div>`;
 }
 const clockText=()=>{const d=myNow();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 function installCard(){
@@ -148,36 +166,45 @@ function installCard(){
 }
 function vHome(){
   const me=S.staff.find(s=>s.id===S.me)||{};
-  let h=`<section class="hero"><p class="hd">${esc(fdl(TODAY))}</p><h1>${esc(greet())},<br>${esc(S.me?first(nm(S.me)):x('Pengurus','Manager'))}</h1><p class="hs">${S.me?esc(me.role||'Staff')+' · '+esc(S.code||''):x('Pengurus klinik','Clinic manager')}</p></section>`;
+  let h='';
   if(S.me){
-    h+=`<div class="lift">${clockCard()}</div>`;
-    h+=`<div class="tiles"><a href="#apply" class="tl t1"><i>${ic('plus',22)}</i>${x('Mohon cuti','Apply leave')}</a><a href="#urgent" class="tl t2"><i>${ic('th',22)}</i>${x('Cuti segera','Urgent leave')}</a><a href="#requests" class="tl t3"><i>${ic('list',22)}</i>${x('Permohonan','My requests')}</a><a href="#calendar" class="tl t4"><i>${ic('cal',22)}</i>${x('Kalendar','Calendar')}</a></div>`;
+    const a=S.att,mo=myNow().toLocaleDateString('en-GB',{month:'long'});
+    h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}, ${esc(first(nm(S.me)))}</h1>
+${clockCard()}
+${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.days==1?'day':'days'} present, <b class="${a.month.lates?'late':''}">${esc(a.month.lates)}</b> late, <b>${esc(Math.round(a.month.ms/36e5))}h</b> worked.</p>`:''}
+<a class="urg" href="#urgent">${ic('th',18)}<span>Can't come in today? <u>Send urgent leave</u></span></a></section>`;
     h+=nextLeave();
+  }else{
+    h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}</h1><p class="mu">Clinic manager</p></section>`;
   }
   h+=installCard();
   if(S.admin)h+=mgrBlock();
-  if(S.me){
-    h+=`<div class="sec"><h2 class="h2">${x('Baki cuti saya ','My leave balance ')}${YEAR}</h2><a class="lnk" href="#me">${x('Butiran','Details')}</a></div><div class="bals">${balCards()}</div>`;
-  }
+  if(S.me)h+=`<div class="sec"><h2 class="h2">Leave left in ${YEAR}</h2><a class="lnk" href="#me">Details</a></div><div class="ledger">${balCards()}</div>`;
   return h+holCard();
 }
 function nextLeave(){
   const up=S.myReq.filter(r=>{const s=status(r);return (live(s)||s==='pending')&&(datesOf(r).slice(-1)[0]||'')>=TODAY}).sort((a,b)=>(datesOf(a)[0]||'').localeCompare(datesOf(b)[0]||''));
   if(!up.length)return '';
   const r=up[0],s=status(r),d0=datesOf(r)[0],days=Math.round((pd(d0)-pd(TODAY))/864e5);
-  const when=d0<=TODAY?x('Sedang bercuti','On leave now'):days===1?x('Esok','Tomorrow'):x('Dalam '+days+' hari','In '+days+' days');
-  return `<button class="card nextl" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><small>${x('Cuti seterusnya','Your next leave')} · ${esc(when)}</small><b>${esc(tn(r.type))}</b><span class="mu">${esc(rRange(r))} · ${esc(dl(countDays(r)))}</span></span><span class="st ${s}">${stl(s)}</span></button>`;
+  const when=d0<=TODAY?'On leave now':days===1?'Starts tomorrow':`Starts in ${days} days`;
+  return `<div class="sec"><h2 class="h2">Your next leave</h2></div>${ticket(r,s,when)}`;
+}
+function ticket(r,s,extra){
+  const d0=datesOf(r)[0]||TODAY,dd=pd(d0);
+  return `<button class="rq s-${s}" data-act="req" data-id="${esc(r.id)}"><span class="stub t-${(T[r.type]||T.annual).k}"><b>${dd.getDate()}</b><small>${esc(dd.toLocaleDateString('en-GB',{month:'short'}))}</small></span><span class="t"><b>${esc(tn(r.type))}${r.urgent?', urgent':''}</b><span class="mu">${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''}, ${esc(dl(countDays(r)))}</span>${extra?`<span class="ex">${esc(extra)}</span>`:''}</span><span class="st ${s}">${stl(s)}</span></button>`;
 }
 function balCards(){
   const u=usage(S.myReq);
-  const ring=(pct,k)=>`<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="rb" cx="18" cy="18" r="15.9"/><circle class="rf t-${k}s" cx="18" cy="18" r="15.9" stroke-dasharray="${Math.max(0,Math.min(100,pct)).toFixed(1)} 100" transform="rotate(-90 18 18)"/></svg>`;
   return TYPES.filter(t=>!t.from).map(t=>{
-    const x1=u[t.k];
-    if(t.k==='unpaid'){if(!x1.used&&!x1.pend)return '';return `<div class="card bal"><div class="rw">${ring(0,t.k)}<b class="num">${esc(nf(x1.used))}</b></div><div class="bn">${esc(tn(t.k))}</div><div class="mu">${x('hari diambil','days taken')}</div></div>`}
-    if((t.k==='maternity'||t.k==='paternity'||t.k==='hosp')&&!x1.used&&!x1.pend)return '';
+    const v=u[t.k];
+    if(t.k==='unpaid'){if(!v.used&&!v.pend)return '';return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv"><b>${esc(nf(v.used))}</b> taken</span></div></div>`}
+    if((t.k==='maternity'||t.k==='paternity'||t.k==='hosp')&&!v.used&&!v.pend)return '';
     const e=ent(S.me,t.k)+(t.k==='annual'?adj(S.me,'annual'):0),a=avail(S.me,u,t.k);
-    const pend=t.k==='annual'?x1.pend+u.emergency.pend:x1.pend;
-    return `<div class="card bal"><div class="rw">${ring(e?a/e*100:0,t.k)}<b class="num">${esc(nf(a))}</b></div><div class="bn">${chip(t.k)} ${esc(tn(t.k))}</div><div class="mu">${x('baki daripada ','left of ')}${esc(nf(e))}${pend?'<br><span class="pd">'+esc(nf(pend))+x(' menunggu',' pending')+'</span>':''}</div></div>`;
+    const used=t.k==='annual'?v.used+u.emergency.used:v.used,pend=t.k==='annual'?v.pend+u.emergency.pend:v.pend;
+    let viz;
+    if(e>0&&e<=24){const c=[],av=Math.max(0,e-used-pend);for(let i=0;i<Math.ceil(e);i++){const k=i+1;c.push(k<=Math.floor(av)?'a':k-.5===av?'h':k<=Math.ceil(av+pend)?'p':'u')}viz=`<div class="cells" aria-hidden="true">${c.map(k=>`<i class="${k}"></i>`).join('')}</div>`}
+    else viz=`<div class="lbar" aria-hidden="true"><i data-w="${e?Math.max(0,Math.min(100,(e-used-pend)/e*100)).toFixed(1):0}"></i><u data-w="${e?Math.min(100,pend/e*100).toFixed(1):0}"></u></div>`;
+    return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv"><b>${esc(nf(a))}</b> of ${esc(nf(e))} left</span></div>${viz}${pend?`<p class="lp">${esc(nf(pend))} ${pend==1?'day':'days'} waiting for approval</p>`:''}</div>`;
   }).join('');
 }
 function holCard(){
@@ -211,7 +238,7 @@ function vRequests(){
   const l=myList(),nF=F.types.length+F.sts.length+(F.year?1:0)+(F.sort!=='new'?1:0);
   return `<h1 class="h1">${x('Permohonan saya','My requests')}</h1><p class="sub">${x('Permohonan cuti ','Leave requests in ')}${YEAR}: ${S.myReq.filter(r=>datesOf(r).some(d=>d.startsWith(String(YEAR)))).length}</p>
 <div class="btns"><button class="btn" data-act="filter">${ic('flt',18)}${x('Tapis','Filter')}${nF?` (${nF})`:''}</button><a class="btn p" href="#apply">${ic('plus',18)}${x('Mohon cuti','Apply for leave')}</a></div>
-${l.length?l.map(({r,s})=>`<button class="rq s-${s}" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><b>${esc(tn(r.type))}${r.urgent?' · '+x('segera','urgent'):''}</b><span class="mu">${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''} · ${esc(dl(countDays(r)))}</span></span><span class="st ${s}">${stl(s)}</span></button>`).join(''):`<div class="card emp"><i>${ic('list',28)}</i><b>${S.myReq.length?x('Tiada yang sepadan','Nothing matches'):x('Belum ada permohonan','No requests yet')}</b><p class="mu">${S.myReq.length?x('Cuba tukar tapisan.','Try changing the filter.'):x('Tekan butang + untuk mohon cuti pertama anda.','Tap the + button to apply for your first leave.')}</p></div>`}`;
+${l.length?l.map(({r,s})=>ticket(r,s,'')).join(''):`<div class="card emp"><i>${ic('list',28)}</i><b>${S.myReq.length?x('Tiada yang sepadan','Nothing matches'):x('Belum ada permohonan','No requests yet')}</b><p class="mu">${S.myReq.length?x('Cuba tukar tapisan.','Try changing the filter.'):x('Tekan butang + untuk mohon cuti pertama anda.','Tap the + button to apply for your first leave.')}</p></div>`}`;
 }
 function filterSheet(){
   const yrs=[...new Set(S.myReq.flatMap(r=>datesOf(r).map(d=>d.slice(0,4))))].sort().reverse();
@@ -549,10 +576,10 @@ function deviceId(){let n=null;try{n=localStorage.getItem('sa_device')}catch(e){
 function geo(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no({code:0});navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:2e4,maximumAge:0})})}
 const geoErr=e=>e&&e.code===1?x('Akses lokasi ditolak. Buka tetapan pelayar → Lokasi → Benarkan untuk staff.klinikalbaghdadi.com, kemudian cuba lagi.','Location access was denied. Open browser settings → Location → Allow for staff.klinikalbaghdadi.com, then try again.'):e&&e.code===3?x('Lokasi ambil masa terlalu lama. Pastikan GPS hidup dan cuba lagi.','Getting your location took too long. Make sure GPS is on and try again.'):x('Tidak dapat lokasi. Pastikan GPS/Location hidup.',"Couldn't get your location. Make sure GPS/Location is on.");
 async function loadAtt(){const a=await call('/api/me').catch(()=>null);if(a&&!a.error){S.att=a;SKEW=a.now-Date.now();if(S.view==='home')draw()}}
-async function punch(){
+async function punch(confirmed){
   const a=S.att;if(!a||PUNCH.busy)return;
   const type=a.status==='in'?'out':'in';
-  if(type==='out'&&!(PUNCH.arm&&Date.now()-PUNCH.arm<4e3)){PUNCH.arm=Date.now();PUNCH.msg='';draw(1);setTimeout(()=>{if(PUNCH.arm&&Date.now()-PUNCH.arm>=4e3){PUNCH.arm=0;draw()}},4100);return}
+  if(!confirmed&&!(PUNCH.arm&&Date.now()-PUNCH.arm<4e3)){PUNCH.arm=Date.now();PUNCH.msg='';draw(1);setTimeout(()=>{if(PUNCH.arm&&Date.now()-PUNCH.arm>=4e3){PUNCH.arm=0;draw()}},4100);return}
   PUNCH={busy:true,arm:0,msg:'',ok:false};draw(1);
   try{
     let c=null;if(a.geofence){try{c=(await geo()).coords}catch(e){throw{geo:geoErr(e)}}}
@@ -575,6 +602,21 @@ document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[
   if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.4)return;
   const n=dx<0?1:-1;if(k==='cal')calNav(n);else if(k==='pick')pickNav(n);
   if(navigator.vibrate)navigator.vibrate(8)},{passive:true});
+
+/* ---------- slide to clock ---------- */
+const DRAG={on:false,end:0};
+document.addEventListener('pointerdown',e=>{
+  const k=e.target.closest('.knob');if(!k||k.disabled)return;
+  const sl=$('slide');if(!sl)return;
+  const r=sl.getBoundingClientRect(),kr=k.getBoundingClientRect(),max=r.width-kr.width-8;
+  DRAG.on=true;DRAG.x0=e.clientX;DRAG.max=max;DRAG.dx=0;DRAG.moved=false;k.setPointerCapture(e.pointerId);sl.classList.add('drag');
+  const mv=ev=>{DRAG.dx=Math.max(0,Math.min(max,ev.clientX-DRAG.x0));if(DRAG.dx>6)DRAG.moved=true;k.style.transform=`translateX(${DRAG.dx}px)`;sl.style.setProperty('--p',(DRAG.dx/max).toFixed(3))};
+  const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);sl.classList.remove('drag');DRAG.on=false;
+    if(DRAG.moved)DRAG.end=Date.now();
+    if(DRAG.dx>=max*.85){k.style.transform=`translateX(${max}px)`;if(navigator.vibrate)navigator.vibrate(20);punch(true)}
+    else{k.style.transform='';sl.style.setProperty('--p',0)}};
+  k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
+});
 /* ---------- shell ---------- */
 const VIEWS={home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
@@ -587,6 +629,7 @@ function draw(force){
   held=false;
   $('view').innerHTML=(VIEWS[S.view]||vHome)();
   $('view').querySelectorAll('[data-w]').forEach(e=>{e.style.width=e.dataset.w+'%'});
+  $('view').querySelectorAll('[data-l]').forEach(e=>{e.style.left=e.dataset.l+'%'});
   document.querySelectorAll('.nav [data-n]').forEach(n=>n.dataset.n===S.view?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
   const p=S.admin?pendList().length:0;$('bb').hidden=!p;$('bb').textContent=p;
 }
@@ -599,8 +642,8 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=docume
 function flash(t){const el=$('toast');if(!el)return;el.textContent=t||'';el.classList.toggle('on',!!t);clearTimeout(flash.t);if(t)flash.t=setTimeout(()=>el.classList.remove('on'),3500)}
 function chrome(){
   document.documentElement.lang='en';
-  $('brandSub').textContent=S.admin&&!S.me?x('Portal Pengurus','Manager Portal'):x('Portal Staff','Staff Portal');
-  $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent=x('Mohon','Apply');$('n4').textContent=x('Kalendar','Calendar');
+  $('brandSub').textContent=S.admin&&!S.me?'Manager':'Staff';
+  $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent='Apply';$('n4').textContent=x('Kalendar','Calendar');
   $('lgT').textContent=x('Log masuk staff','Staff log in');$('lgS').textContent=x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');$('lgC').textContent=x('Kod staff','Staff code');$('lgB').textContent=x('Log masuk','Log in');
   $('lgM').innerHTML=x('Pengurus klinik? <a class="lnk" href="/admin">Log masuk admin</a>','Clinic manager? <a class="lnk" href="/admin">Log in to admin</a>');$('lgF').textContent=x('Sambungan selamat · Klinik Dr. Al Baghdadi','Secure connection · Klinik Dr. Al Baghdadi');
 }
@@ -632,7 +675,7 @@ document.addEventListener('click',e=>{
     case 'showlogin':showLogin();break;
     case 'install':closeSheet();doInstall();break;
     case 'noinstall':try{localStorage.setItem('noInstall','1')}catch(err){}draw(1);break;
-    case 'punch':punch();break;
+    case 'punch':if(Date.now()-DRAG.end>400)punch(false);break;
     case 'logout':call('/api/logout',{}).then(()=>{S.me=null;S.att=null;closeSheet();location.hash='#home';load(true)});break;
     case 'filter':filterSheet();break;
     case 'fshow':F={sort:$('fs').value,types:[...document.querySelectorAll('[name=ft]:checked')].map(v=>v.value),sts:[...document.querySelectorAll('[name=fst]:checked')].map(v=>v.value),year:$('fy').value};closeSheet();draw(1);break;
@@ -691,7 +734,7 @@ $('loginForm').addEventListener('submit',e=>{
 addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.loaded)load()});
 setInterval(()=>{if(!document.hidden&&S.loaded)load()},90000);
-setInterval(()=>{const c=$('clk');if(c)c.textContent=clockText()},1000);
+let LASTMIN='';setInterval(()=>{const t=clockText(),c=$('clk'),k=$('clks');if(c)c.textContent=t.slice(0,5);if(k)k.textContent=t.slice(5);const m=t.slice(0,5);if(m!==LASTMIN){const first=!LASTMIN;LASTMIN=m;if(!first&&S.view==='home'&&!DRAG.on)draw()}},1000);
 (function ver(){const t=document.querySelector('meta[name=app-version]'),v=t&&t.content;if(!v)return;let c=0;const o=()=>{if(document.hidden||Date.now()-c<6e4)return;c=Date.now();fetch('/api/version',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v&&j.v!==v&&!$('sheet').classList.contains('on')&&S.view!=='apply')location.reload()}).catch(()=>{})};document.addEventListener('visibilitychange',o);setInterval(o,3e5)})();
 chrome();
 S.view=(location.hash.slice(1)||'home');

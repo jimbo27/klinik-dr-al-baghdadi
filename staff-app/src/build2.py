@@ -5,6 +5,8 @@ NEW=time.strftime('%Y%m%d%H%M%S',time.gmtime())
 s=src.replace(OLD,NEW)
 s='import { EmailMessage } from "cloudflare:email";\n'+s
 J=json.dumps
+s=s.replace("style-src 'self';","style-src 'self'; font-src 'self';",1)
+assert "font-src 'self'" in s
 # admin page: forgot-password link + 2-step login redirect + link to staff app
 a='<div id="authMsg" class="msg err" hidden></div></form></div>'
 assert s.count(a)==1
@@ -26,8 +28,11 @@ mani={"name":"Staff · Klinik Dr. Al Baghdadi","short_name":"Staff Klinik","desc
 i=s.find('"manifest.webmanifest": \'');j=s.find('}\' };',i)
 assert i>0 and j>i
 s=s[:i]+'"manifest.webmanifest": '+J(json.dumps(mani,ensure_ascii=False))+' };'+s[j+5:]
+import base64
+font=base64.b64encode(open('/home/claude/fonts/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2','rb').read()).decode()
+fontjs='ASSETS["archivo.woff2"] = Uint8Array.from(atob("%s"), (c) => c.charCodeAt(0));\n'%font
 extra={'app.css':open('app/app.css').read(),'sw.js':open('app/sw.js').read(),'reset.html':open('reset/reset.html').read(),'reset.js':open('reset/reset.js').read(),'verify.html':open('verify/verify.html').read(),'verify.js':open('verify/verify.js').read()}
-add=''.join('ASSETS[%s] = %s;\n'%(J(k),J(v)) for k,v in extra.items())+'\n'
+add=fontjs+''.join('ASSETS[%s] = %s;\n'%(J(k),J(v)) for k,v in extra.items())+'\n'
 a='// src/shared/time.js'
 assert s.count(a)==1
 s=s.replace(a,add+a)
@@ -44,7 +49,8 @@ s=s.replace(a,'''  "/icon.svg": ["icon.svg", "image/svg+xml", "max-age=86400"],
   "/admin/reset": ["reset.html", "text/html; charset=utf-8"],
   "/reset.js": ["reset.js", "text/javascript; charset=utf-8"],
   "/admin/verify": ["verify.html", "text/html; charset=utf-8"],
-  "/verify.js": ["verify.js", "text/javascript; charset=utf-8"]
+  "/verify.js": ["verify.js", "text/javascript; charset=utf-8"],
+  "/fonts/archivo.woff2": ["archivo.woff2", "font/woff2", "public, max-age=31536000, immutable"]
 ''')
 a='  const ctx = { request, env, settings, method, url, body, ip };\n'
 assert a in s
