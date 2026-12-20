@@ -59,5 +59,4 @@ const myDocs=id=>S.docs.filter(d=>d.req_id===id);
 const docUrl=d=>(S.admin&&d.staff_id!==undefined&&d.staff_id!==S.me?'/api/admin/leave/doc/':'/api/leave/doc/')+encodeURIComponent(d.id);
 const docRow=d=>`<div class="fil">${ic('doc',18)}<a href="${docUrl(d)}" target="_blank" rel="noopener">${esc(d.name||x('Dokumen','Document'))}</a><span class="mu">${esc(fts(d.created_at))}</span></div>`;
 const half=h=>h==='am'?x('pagi','morning'):x('petang','afternoon');
-function greet(){const h=myNow().getHours();return LANG==='en'?(h<12?'Good morning':h<18?'Good afternoon':'Good evening'):(h<12?'Selamat pagi':h<14?'Selamat tengah hari':h<19?'Selamat petang':'Selamat malam')}
 
