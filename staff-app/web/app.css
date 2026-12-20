@@ -474,7 +474,7 @@ em.mn{background:var(--amber2);color:var(--amber)}
 .rcd:first-child{border-top:0}
 .rcd time{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1.35}
 .rcd small{display:block;color:var(--ink2);font-size:12.5px}
-.rcd.vd{opacity:.55}.rcd.vd b,.rcd.vd span{text-decoration:line-through}
+.rcd.vd{opacity:1;color:var(--ink2)}.vd *{color:var(--ink2)!important}.rcd.vd b,.rcd.vd span{text-decoration:line-through}
 .pp.off{opacity:.65}
 .pa2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .cb{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
@@ -730,3 +730,8 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
 .msub{margin:4px 2px 16px}
 @media (max-width:350px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .sheet.mnu .mh{touch-action:none;cursor:grab}
+
+/* long names and details wrap instead of pushing the page sideways */
+.hol b{flex:1 1 0}.hol span{flex:none}
+.le small{overflow-wrap:anywhere}
+.le>div{min-width:0}

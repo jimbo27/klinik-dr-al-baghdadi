@@ -1,5 +1,8 @@
 /* ---------- maths ---------- */
-const hols=()=>new Map((S.cfg.holidays||[]).filter(h=>okd(h.date)).map(h=>[h.date,h.name||x('Cuti umum','Public holiday')]));
+// Malaysian holiday names in Bahasa Melayu; anything else is shown as typed
+const HOL_MS={"New Year's Day":'Tahun Baharu',"Israk and Mikraj":'Israk dan Mikraj',"Thaipusam":'Thaipusam',"Chinese New Year":'Tahun Baharu Cina',"Labour Day":'Hari Pekerja',"Wesak Day":'Hari Wesak',"Hari Raya Aidilfitri":'Hari Raya Aidilfitri',"Hari Raya Haji":'Hari Raya Haji',"Awal Muharram":'Awal Muharram',"Maulidur Rasul":'Maulidur Rasul',"National Day":'Hari Kebangsaan',"Malaysia Day":'Hari Malaysia',"Deepavali":'Deepavali',"Christmas Day":'Hari Krismas',"Nuzul Al-Quran":'Nuzul Al-Quran',"Birthday of Yang di-Pertuan Agong":'Hari Keputeraan Yang di-Pertuan Agong',"Birthday of the Yang di-Pertuan Agong":'Hari Keputeraan Yang di-Pertuan Agong',"Birthday of Yang di-Pertuan Besar Negeri Sembilan":'Hari Keputeraan Yang di-Pertuan Besar Negeri Sembilan'};
+function holName(n){if(LANG!=='ms'||!n)return n;const m=String(n).match(/^(.*?)( holiday)?( \((2nd day|replacement)\))?$/),base=HOL_MS[m[1]];if(!base)return /^Clinic closed/.test(n)?n.replace(/^Clinic closed/,'Klinik tutup'):n;return base+(m[3]?(m[4]==='2nd day'?' (hari kedua)':' (ganti)'):'')}
+const hols=()=>new Map((S.cfg.holidays||[]).filter(h=>okd(h.date)).map(h=>[h.date,holName(h.name)||x('Cuti umum','Public holiday')]));
 const isWork=s=>(S.cfg.workdays||[1,2,3,4,5]).includes(pd(s).getDay())&&!hols().has(s);
 const datesOf=r=>(r.dates||[]).filter(okd);
 const covers=(r,s)=>datesOf(r).includes(s);

@@ -22,7 +22,7 @@ function setLang(l,quiet){
   if(S.me&&!quiet)call('/api/prefs',{lang:LANG}).then(v=>{if(!v.error)PRS.d=v});
   chrome();draw(1);
 }
-const segP=(name,cur,opts)=>`<div class="seg m0 n${opts.length}" role="radiogroup" aria-label="${esc(name)}">${opts.map(([v,l])=>`<button type="button" role="radio" data-act="prefset" data-k="${name}" data-v="${v}" aria-checked="${cur===v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+const segP=(name,cur,opts)=>`<div class="seg m0 n${opts.length}" role="group" aria-label="${esc(name)}">${opts.map(([v,l])=>`<button type="button" data-act="prefset" data-k="${name}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
 const swP=(k,on,title,sub)=>`<label class="swr"><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" role="switch" data-pref="${k}" ${on?'checked':''}></label>`;
 function vPrefs(){
   const th=PREF.get('theme')||'auto',sz=PREF.get('size')||'m';
