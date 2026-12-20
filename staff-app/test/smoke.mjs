@@ -162,6 +162,7 @@ async function main() {
   const bk = await req("/api/admin/ops/backup", { who: "a", raw: true }); ok(bk.status === 200 && bk.buf[0] === 0x1f && bk.buf[1] === 0x8b, "backup downloads", bk.status);
   if (bk.status === 200) (await import("node:fs")).writeFileSync(new URL("./.state/backup.json.gz", import.meta.url), bk.buf);
   r = await req("/api/admin/ops/backup-status", { who: "a" }); ok(r._status === 200, "backup status", r);
+  for (const f of ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"]) { const ic = await req(f, { raw: true }); ok(ic.status === 200 && ic.buf[1] === 0x50 && ic.buf[2] === 0x4e, "home-screen icon " + f, ic.status); }
   const pk = await req("/api/push/key"); ok(pk._status === 200 && pk.key && pk.key.length > 60, "notification key", pk);
   ok((await req("/api/admin/ops/docs", { who: "a" }))._status === 200, "document storage status");
   r = await req("/api/admin/log", { who: "a" }); ok(r._status === 200, "activity log", r._status);

@@ -15,7 +15,7 @@ const appJs = fs.readdirSync(path.join(here, "web/app")).filter((f) => f.endsWit
 const keys = JSON.parse(rd("web/assets.json"));
 const entries = [], binary = [];
 for (const k of keys) {
-  if (k.endsWith(".woff2")) { binary.push(`ASSETS[${JSON.stringify(k)}] = Uint8Array.from(atob(${JSON.stringify(rd("web/" + k).toString("base64"))}), (c) => c.charCodeAt(0));`); continue; }
+  if (k.endsWith(".woff2") || k.endsWith(".png")) { binary.push(`ASSETS[${JSON.stringify(k)}] = Uint8Array.from(atob(${JSON.stringify(rd("web/" + k).toString("base64"))}), (c) => c.charCodeAt(0));`); continue; }
   const text = k === "app.js" ? appJs : rd("web/" + k).toString("utf8");
   entries.push(`${JSON.stringify(k)}: ${JSON.stringify(text.split("__VERSION__").join(version))}`);
 }

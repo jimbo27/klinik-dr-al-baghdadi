@@ -9,7 +9,7 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Notifications from the clinic (leave decisions, payslips, manager alerts)
-const ICON = 'https://klinikalbaghdadi.com/img/apple-touch-icon.png';
+const ICON = '/icon-192.png';
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
