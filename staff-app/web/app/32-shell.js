@@ -158,11 +158,11 @@ document.addEventListener('click',e=>{
     case 'roset':roSet(d.m,b);break;
     case 'ppuse':{const id=+d.id;PP2.inp[id].extra_hours=+d.h;const f=$('pi'+id+'extra_hours');if(f)f.value=d.h;prRefresh(id);break}
     case 'ppsave':ppSave(b);break;
-    case 'pppub':armed(b,'Tap again to publish to staff',()=>ppPub(b));break;
+    case 'pppub':signSheet(`Publish ${monthName(PP2.month)} payslips`,(p,btn)=>ppPub(btn,p));break;
     case 'pprules':ppRules(b);break;
-    case 'payall':{const st=PADM.state,cfg=st.cfg||{};PADM.all=payShown().slice().sort((a,b)=>a.code.localeCompare(b.code)||a.month.localeCompare(b.month)).map(v=>({month:v.month,data:v.data,cfg,code:v.code,who:(cfg.staff||{})[v.code]||{name:v.name}}));draw(1);window.scrollTo(0,0);break}
+    case 'payall':{const st=PADM.state,cfg=st.cfg||{};PADM.all=payShown().slice().sort((a,b)=>a.code.localeCompare(b.code)||a.month.localeCompare(b.month)).map(v=>({month:v.month,data:v.data,cfg,code:v.code,who:(cfg.staff||{})[v.code]||{name:v.name},sig:v.sig_id&&(st.sigs||{})[v.sig_id]?{...st.sigs[v.sig_id],at:v.signed_at}:null}));draw(1);window.scrollTo(0,0);break}
     case 'payprint':window.print();break;
-    case 'paypub':{const im=PADM.imp;if(!im||!im.rows)break;const rows=(d.m==='all'?im.rows:im.rows.filter(r=>r.month===d.m)).map(r=>({code:r.code,month:r.month,data:r.data}));b.disabled=true;call('/api/admin/pay/import',{rows}).then(v=>{b.disabled=false;if(v.error)return flash(v.error);flash(`Published ${v.published} payslip${v.published==1?'':'s'}.`+(v.skipped&&v.skipped.length?' Not matched: '+v.skipped.join(', '):''));PADM.imp=null;loadPayAdmin()});break}
+    case 'paypub':{const im=PADM.imp;if(!im||!im.rows)break;const rows=(d.m==='all'?im.rows:im.rows.filter(r=>r.month===d.m)).map(r=>({code:r.code,month:r.month,data:r.data}));signSheet(d.m==='all'?`Publish all ${rows.length} payslips`:`Publish ${monthName(d.m)} payslips`,(p,btn)=>call('/api/admin/pay/import',{rows,...p}).then(v=>{btn.disabled=false;if(v.error||!v.ok)return sigMsg(v.error||"Couldn't publish. Try again.");closeSheet();if(p.sig)SIG.cur=undefined;flash(`Published ${v.published} payslip${v.published==1?'':'s'}.`+(v.skipped&&v.skipped.length?' Not matched: '+v.skipped.join(', '):''));PADM.imp=null;loadPayAdmin()}).catch(()=>{btn.disabled=false;sigMsg('No connection. Try again.')}));break}
     case 'payview':call('/api/admin/pay/slip?staff='+d.id+'&month='+d.m).then(v=>{if(v.error)return flash(v.error);PADM.view={...v,code:d.c};draw(1);window.scrollTo(0,0)});break;
     case 'paydel':if(b.dataset.armed){call('/api/admin/pay/delete',{staff_id:+d.id,month:d.m}).then(v=>{if(v.error)return flash(v.error);flash('Removed.');loadPayAdmin()})}else{b.dataset.armed='1';b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Remove'}},4e3)}break;
   }

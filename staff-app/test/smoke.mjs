@@ -119,6 +119,18 @@ async function main() {
     const slip = await req("/api/pay/slip", { who: "s", body: { month, pin: "4826" } });
     ok(slip.data && Math.abs(slip.data.net - want) < 0.01, `payslip net is right (${wd} days, ${xh} h)`, { got: slip.data && slip.data.net, want });
     ok((await req("/api/pay/slip", { who: "s", body: { month, pin: "1111" } }))._status === 401, "payslip needs the right PIN");
+    // signing on publish
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    ok(!slip.sig, "a payslip published without signing has no signature", slip.sig);
+    r = await req("/api/admin/pay/sig", { who: "a" }); ok(r._status === 200 && r.sig === null, "no saved signature yet", r);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest }], sig: { png: "data:image/jpeg;base64,AAAA" } } }); ok(r._status === 400, "a signature that isn't a drawn PNG is refused", r);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest }], sig: { png: PNG } } }); ok(r.ok, "sign and publish", r);
+    const sg = await req("/api/admin/pay/sig", { who: "a" }); ok(sg.sig && sg.sig.png === PNG && sg.sig.id, "the signature is saved for next time", sg);
+    const ss = await req("/api/pay/slip", { who: "s", body: { month, pin: "4826" } }); ok(ss.sig && ss.sig.png === PNG && ss.sig.at > 0, "staff see the signature and date on their payslip", ss.sig);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest }], sig_id: 99999 } }); ok(r._status === 400, "an unknown saved signature is refused", r);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest }], sig_id: sg.sig.id } }); ok(r.ok, "publish again with the saved signature", r);
+    const st2 = await req("/api/admin/pay/state", { who: "a" }); const mine = (st2.slips || []).find((v) => v.code === "T01" && v.month === month);
+    ok(mine && mine.signed_at && st2.sigs && st2.sigs[mine.sig_id], "the manager's list shows it signed, ready to print all", mine);
     // keeping payslips in step: a closure after publishing marks the payslip out of date until it's fixed
     let wd0 = null; for (let i = 1; i <= 28; i++) { const d = month + "-" + String(i).padStart(2, "0"); if (![0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay())) { wd0 = d; break; } }
     r = await req("/api/admin/roster/close", { who: "a", body: { day: wd0, reason: "sync test" } }); ok(r.ok, "close the clinic on " + wd0 + " after publishing", r);
