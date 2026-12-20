@@ -47,6 +47,7 @@ function vHome(){
 ${clockCard()}
 ${a?`<p class="month">${esc(mo)} ${x('setakat ini','so far')}: <b>${esc(a.month.days)}</b> ${x('hari hadir',a.month.days==1?'day present':'days present')}, <b class="${a.month.lates?'late':''}">${esc(a.month.lates)}</b> ${x('lewat','late')}, <b>${esc(Math.round(a.month.ms/36e5))}${x('j','h')}</b> ${x('bekerja','worked')}.</p>`:''}
 <a class="urg" href="#urgent">${ic('th',18)}<span>${x('Tak dapat datang hari ini? <u>Hantar cuti segera</u>',"Can't come in today? <u>Send urgent leave</u>")}</span></a></section>`;
+    h+=paySignCard();
     h+=nextLeave();
     h+=myShifts();
   }else{

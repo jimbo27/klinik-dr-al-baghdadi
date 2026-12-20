@@ -1,11 +1,12 @@
 /* ---------- signing payslips when they're published ---------- */
 // The manager signs once with a finger; the signature is kept and offered again next month.
 // Signing again saves a new one; payslips already published keep the signature they went out with.
-let SIG={cur:undefined,redraw:false,go:null,title:''};
+let SIG={cur:undefined,redraw:false,go:null,title:'',staff:false};
 const PAD={strokes:0,box:null};
 function sigMsg(t){const m=$('sgMsg');if(m)m.textContent=t;else flash(t)}
-async function signSheet(title,go){
-  SIG.title=title;SIG.go=go;SIG.redraw=false;
+async function signSheet(title,go,staff){
+  SIG.title=title;SIG.go=go;SIG.redraw=false;SIG.staff=!!staff;
+  if(staff)return staffSignDraw();
   if(SIG.cur===undefined){const r=await call('/api/admin/pay/sig').catch(()=>null);SIG.cur=r&&!r.error?r.sig:null}
   sigDraw();
 }
@@ -18,6 +19,16 @@ ${useSaved?`<div class="sgbox saved"><img src="${esc(c.png)}" alt="Your saved si
 <p class="msg" id="sgMsg" role="status"></p>
 <div class="btns mb0"><button class="btn p" data-act="sggo">${ic('chk',18)}Sign and publish</button></div>`);
   if(!useSaved)setTimeout(padInit,30);
+}
+// staff confirming their payslip: a fresh signature each month, and an explicit agreement
+function staffSignDraw(){
+  openSheet(`<div class="sh"><h2>${x('Tandatangan slip gaji','Sign your payslip')}</h2><button class="x" data-act="close" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
+<p class="mu">${esc(SIG.title)}</p>
+<label class="cb agr"><input type="checkbox" id="sgAgree">${x('Saya telah menerima dan menyemak slip gaji ini, dan saya bersetuju dengannya.',"I've received and checked this payslip, and I agree with it.")}</label>
+<div class="sgbox"><canvas id="sgc" aria-label="${x('Ruang tandatangan. Tandatangan dengan jari anda.','Signature pad. Sign with your finger.')}"></canvas><span class="sgx">${x('Tandatangan di sini','Sign here')}</span></div><p class="hint2"><button class="lnk" type="button" data-act="sgclear">${x('Padam','Clear')}</button></p>
+<p class="msg" id="sgMsg" role="status"></p>
+<div class="btns mb0"><button class="btn p" data-act="sggo">${ic('chk',18)}${x('Tandatangan untuk sahkan','Sign to confirm')}</button></div>`);
+  setTimeout(padInit,30);
 }
 function padInit(){
   const cv=$('sgc');if(!cv)return;
@@ -55,7 +66,9 @@ document.addEventListener('click',e=>{
   if(a==='sgold'){SIG.redraw=false;sigDraw();return}
   if(a==='sgclear'){const box=b.closest('.pn').querySelector('.sgbox');if(box)box.classList.remove('inked');padInit();sigMsg('');return}
   let p;
-  if(SIG.cur&&!SIG.redraw)p={sig_id:SIG.cur.id};
+  if(SIG.staff){const ag=$('sgAgree');if(!ag||!ag.checked)return sigMsg(x('Tandakan kotak untuk sahkan anda bersetuju.','Tick the box to confirm you agree.'));const png=padPng();if(!png)return sigMsg(x('Tandatangan dalam kotak dahulu.','Sign in the box first.'));p={png,agree:true}}
+  else if(SIG.cur&&!SIG.redraw)p={sig_id:SIG.cur.id};
   else{const png=padPng();if(!png)return sigMsg('Sign in the box first.');p={sig:{png}}}
-  b.disabled=true;sigMsg('Publishing…');SIG.go(p,b);
+  b.disabled=true;sigMsg(SIG.staff?x('Menghantar…','Sending…'):'Publishing…');SIG.go(p,b);
 });
+document.addEventListener('change',e=>{if(e.target.id==='sgAgree'&&e.target.checked)sigMsg('')});

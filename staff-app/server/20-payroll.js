@@ -234,7 +234,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
       for (const k of PR_IN_NUM) input[k] = prNum(r[k]);
       const data = payClean({ ...payCalc(rule, input), slip_no: body.month.replace("-", "") + "-" + s.code, notes: clean(r.notes, 600) });
       if (!(data.basic > 0)) { skipped.push(s.name); continue; }
-      await env.DB.prepare("INSERT INTO payslip (staff_id, month, data, published_at, sig_id, signed_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(staff_id, month) DO UPDATE SET data = excluded.data, published_at = excluded.published_at, sig_id = excluded.sig_id, signed_at = excluded.signed_at").bind(s.id, body.month, JSON.stringify(data), now, sg.id || null, sg.id ? now : null).run();
+      await env.DB.prepare("INSERT INTO payslip (staff_id, month, data, published_at, sig_id, signed_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(staff_id, month) DO UPDATE SET data = excluded.data, published_at = excluded.published_at, sig_id = excluded.sig_id, signed_at = excluded.signed_at, ack_png = CASE WHEN payslip.data = excluded.data THEN payslip.ack_png END, ack_at = CASE WHEN payslip.data = excluded.data THEN payslip.ack_at END, query_note = CASE WHEN payslip.data = excluded.data THEN payslip.query_note END, query_at = CASE WHEN payslip.data = excluded.data THEN payslip.query_at END").bind(s.id, body.month, JSON.stringify(data), now, sg.id || null, sg.id ? now : null).run();
       const fs = fresh.staff.find((x) => x.staff_id === s.id);
       if (fs) { const bs = {}; for (const k of PR_AUTO) bs[k] = fs.suggest[k]; await env.DB.prepare("UPDATE payslip SET basis = ? WHERE staff_id = ? AND month = ?").bind(JSON.stringify(bs), s.id, body.month).run(); }
       await env.DB.prepare("DELETE FROM pay_draft WHERE month = ? AND staff_id = ?").bind(body.month, s.id).run();
@@ -245,7 +245,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
     await audit(env, "admin", "terbit slip gaji", `${body.month}: ${done.map((d) => d.s.code + " RM" + d.data.net.toFixed(2)).join(", ")} (dari kehadiran${sg.id ? ", ditandatangan" : ""})`);
     const [y, mo] = body.month.split("-");
     const mname = new Date(Date.UTC(+y, +mo - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
-    for (const d of done) await pushNotify(env, { staff: d.s.id }, { title: "Your payslip is ready", body: `${mname}. Open My payslips and enter your PIN to view or print it.`, url: "/#payslips", tag: "pay-" + body.month, kind: "payslip", ms: { title: "Slip gaji anda sudah sedia", body: `${msMonth(body.month)}. Buka Slip gaji saya dan masukkan PIN untuk lihat atau cetak.` } });
+    for (const d of done) await pushNotify(env, { staff: d.s.id }, { ...payReadyMsg(mname, msMonth(body.month), !!sg.id), url: "/#payslips", tag: "pay-" + body.month, kind: "payslip" });
     return json({ ok: true, published: done.length, skipped, total_net: Math.round(done.reduce((a, d) => a + d.data.net, 0) * 100) / 100 });
   }
   if (path === "rules") {

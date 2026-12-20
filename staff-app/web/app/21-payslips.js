@@ -1,10 +1,17 @@
 /* ---------- payslips ---------- */
-let PAY={list:null,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null,fs:'',fy:'',all:null};
+let PAY={list:null,at:0,busy:false,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null,fs:'',fy:'',all:null};
 const rm=n=>Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const monthName=m=>{const [y,mo]=String(m).split('-');return new Date(+y,+mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
 const monthLoc=m=>{const [y,mo]=String(m).split('-');return new Date(+y,+mo-1,1).toLocaleDateString(LOC(),{month:'long',year:'numeric'})};
 const cap=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
-async function loadPayList(){const r=await call('/api/pay/list').catch(()=>null);PAY.list=r&&r.months||[];if(S.view==='payslips')draw(1)}
+async function loadPayList(){if(PAY.busy)return;PAY.busy=true;const r=await call('/api/pay/list').catch(()=>null);PAY.busy=false;PAY.at=Date.now();PAY.list=r&&r.months||[];if(S.view==='payslips'||S.view==='home')draw()}
+const toSign=()=>(PAY.list||[]).filter(m=>m.signed&&!m.ack_at);
+// on Home: a payslip the clinic has signed and is waiting for theirs
+function paySignCard(){
+  if(!S.me)return '';if(PAY.list===null||Date.now()-PAY.at>3e5){loadPayList();if(PAY.list===null)return ''}
+  const m=toSign()[0];if(!m)return '';
+  return `<div class="card pask">${ic('pay',22)}<div><b>${x(`Slip gaji ${esc(monthLoc(m.month))} sedia untuk ditandatangan`,`Your ${esc(monthLoc(m.month))} payslip is ready to sign`)}</b><p class="mu">${m.query_at?x('Anda telah bertanya kepada klinik tentangnya. Tandatangan bila ia sudah selesai.','You asked the clinic about it. Sign once it’s sorted.'):x('Semak dan tandatangan untuk mengesahkan anda telah menerimanya.','Check it and sign to confirm you received it.')}</p><div class="btns mb0"><button class="btn p" data-act="payopen" data-m="${esc(m.month)}">${x('Buka slip gaji','Open payslip')}</button></div></div></div>`;
+}
 function slipHtml(p){
   const d=p.data||{},c=p.cfg||{},w=p.who||{},xl=cap(w.xlabel||'Extra hours');
   const row=(l,v)=>`<div class="sr"><span>${esc(l)}</span><b>${esc(rm(v))}</b></div>`;
@@ -19,17 +26,26 @@ function slipHtml(p){
 <div class="snet"><span>Net salary (A − B + C)</span><b>RM ${esc(rm(d.net))}</b></div>
 <section class="ser"><h4><span>Employer contributions</span><span>RM</span></h4>${row('EPF (employer)',d.epf_er)}${row('SOCSO (employer)',d.socso_er)}${row('EIS (employer)',d.eis_er)}</section>
 <div class="srem">${d.notes?`<p>Remarks: ${esc(d.notes)}</p>`:''}<p>Unpaid leave deduction = basic salary ÷ working days in the month × unpaid leave days.</p></div>
-<div class="ssig"><div><span>Prepared by</span><i>${p.sig&&p.sig.png?`<img src="${esc(p.sig.png)}" alt="Signature">`:''}</i><b>${esc(c.prepared_by||p.sig&&p.sig.name||'')}</b><small>Date:${p.sig&&p.sig.at?' '+esc(new Date(p.sig.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kuala_Lumpur'})):''}</small></div><div><span>Received by</span><i></i><b>${esc(w.name||'')}</b><small>Date:</small></div></div></article>`;
+<div class="ssig"><div><span>Prepared by</span><i>${p.sig&&p.sig.png?`<img src="${esc(p.sig.png)}" alt="Signature">`:''}</i><b>${esc(c.prepared_by||p.sig&&p.sig.name||'')}</b><small>Date:${p.sig&&p.sig.at?' '+esc(new Date(p.sig.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kuala_Lumpur'})):''}</small></div><div><span>Received by</span><i>${p.ack&&p.ack.png?`<img src="${esc(p.ack.png)}" alt="Signature">`:''}</i><b>${esc(w.name||'')}</b><small>Date:${p.ack&&p.ack.at?' '+esc(new Date(p.ack.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kuala_Lumpur'})):''}</small></div></div></article>`;
 }
 function slipPage(p,back){
-  return `<div class="noprint slipbar"><button class="lnk back" data-act="${back}">${ic('back',18)}${x('Semua slip gaji','All payslips')}</button><button class="btn p" data-act="payprint">${ic('prn',18)}${x('Cetak atau simpan sebagai PDF','Print or save as PDF')}</button></div>${slipHtml(p)}`;
+  return `${back==='payback'?ackPanel(p):adminAckPanel(p)}<div class="noprint slipbar"><button class="lnk back" data-act="${back}">${ic('back',18)}${x('Semua slip gaji','All payslips')}</button><button class="btn p" data-act="payprint">${ic('prn',18)}${x('Cetak atau simpan sebagai PDF','Print or save as PDF')}</button></div>${slipHtml(p)}`;
+}
+function ackPanel(p){
+  if(p.ack)return `<p class="nw nwok noprint">${ic('chk',16)}${x('Anda telah menandatangani slip gaji ini pada ','You signed this payslip on ')}${esc(fdy(ymd(new Date(p.ack.at))))}.</p>`;
+  if(!p.sig)return '';
+  return `<div class="card pask noprint">${ic('pay',22)}<div><b>${x('Tandatangan untuk mengesahkan anda telah menerimanya','Sign to confirm you received it')}</b><p class="mu">${x('Semak angka di bawah. Jika semuanya betul, tandatangan. Jika ada yang tidak kena, beritahu klinik.','Check the figures below. If everything is right, sign it. If something looks wrong, tell the clinic.')}</p>${p.query?`<p class="note">${ic('info',18)}<span>${x('Anda telah memberitahu klinik: ','You told the clinic: ')}“${esc(p.query.note)}”</span></p>`:''}<div class="btns mb0"><button class="btn p" data-act="paysign">${x('Tandatangan slip gaji','Sign payslip')}</button><button class="lnk" data-act="payq">${x('Ada yang tidak kena?',"Something's not right?")}</button></div></div></div>`;
+}
+function adminAckPanel(p){
+  if(!p.sig)return '';
+  return p.ack?`<p class="nw nwok noprint">${ic('chk',16)}Signed by the staff member on ${esc(fdy(ymd(new Date(p.ack.at))))}.</p>`:p.query?`<p class="note warnn noprint">${ic('info',18)}<span>They asked: “${esc(p.query.note)}”</span></p>`:`<p class="note noprint">${ic('info',18)}<span>Waiting for the staff member to sign.</span></p>`;
 }
 function vPayslips(){
   if(!S.me)return needStaff(x('Slip gaji saya','My payslips'));
   if(PAY.list===null){loadPayList();return `<h1 class="h1">${x('Slip gaji saya','My payslips')}</h1><div class="card mt16"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`}
   if(PAY.slip)return slipPage(PAY.slip,'payback');
   return `<h1 class="h1">${x('Slip gaji saya','My payslips')}</h1><p class="sub">${x('Tekan sesuatu bulan dan masukkan PIN untuk membukanya. Anda boleh cetak atau simpan sebagai PDF. Slip gaji dalam Bahasa Inggeris.','Tap a month and enter your PIN to open it. You can print it or save it as a PDF.')}</p>
-<div class="card mt16 plist">${PAY.list.map(m=>`<button class="pm" data-act="payopen" data-m="${esc(m.month)}">${ic('pay',20)}<span><b>${esc(monthLoc(m.month))}</b><small>${x('Slip gaji','Payslip')}</small></span>${ic('r',18)}</button>`).join('')||`<p class="empty">${x('Belum ada slip gaji. Ia akan muncul di sini bila klinik menerbitkannya.','No payslips yet. They show here once the clinic publishes them.')}</p>`}</div>`;
+<div class="card mt16 plist">${PAY.list.map(m=>`<button class="pm" data-act="payopen" data-m="${esc(m.month)}">${ic('pay',20)}<span><b>${esc(monthLoc(m.month))}</b><small>${m.signed&&!m.ack_at?`<em class="tosign">${x('Perlu ditandatangan','Needs your signature')}</em>`:m.ack_at?x('Slip gaji · ditandatangan','Payslip · signed'):x('Slip gaji','Payslip')}</small></span>${ic('r',18)}</button>`).join('')||`<p class="empty">${x('Belum ada slip gaji. Ia akan muncul di sini bila klinik menerbitkannya.','No payslips yet. They show here once the clinic publishes them.')}</p>`}</div>`;
 }
 function payOpen(m){
   PAY.want=m;
@@ -42,7 +58,7 @@ async function payUnlock(){
   const i=$('payPin'),pin=i?i.value:PAY.pin,m=$('payMsg');if(m)m.textContent=x('Membuka…','Opening…');
   const r=await call('/api/pay/slip',{month:PAY.want,pin}).catch(()=>({error:x('Tiada sambungan. Cuba lagi.',"Couldn't connect. Try again.")}));
   if(r.error){PAY.pin='';if(m)m.textContent=r.error;else payOpen(PAY.want);return}
-  PAY.pin=pin;PAY.pinAt=Date.now();PAY.slip={...r,code:S.code};closeSheet();draw(1);window.scrollTo(0,0);
+  PAY.pin=pin;PAY.pinAt=Date.now();PAY.slip={...r,code:S.code};closeSheet();if(S.view!=='payslips')location.hash='#payslips';else draw(1);window.scrollTo(0,0);
 }
 async function loadPayAdmin(){const r=await call('/api/admin/pay/state').catch(()=>null);if(r&&!r.error){PADM.state=r;if(S.view==='payroll')draw(1)}}
 const PAYCOL={'month':'month','staff id':'code','working days':'working_days','unpaid leave (days)':'unpaid_days','allowance (rm)':'allowance','expense claims (rm)':'claims','other deductions (rm)':'other_ded','notes':'notes','name':'name','payslip no.':'slip_no','basic (rm)':'basic','extra hours':'extra_hours','extra rate (rm/hour)':'extra_rate','extra pay (rm)':'extra_pay','unpaid leave deduction (rm)':'unpaid_ded','gross salary (rm)':'gross','epf employee (rm)':'epf','socso employee (rm)':'socso','eis employee (rm)':'eis','total deductions (rm)':'total_ded','net salary (rm)':'net','epf employer (rm)':'epf_er','socso employer (rm)':'socso_er','eis employer (rm)':'eis_er'};
@@ -80,7 +96,7 @@ function vPayroll(){
   h+=`<h2 class="h2">All published payslips</h2><div class="card"><div class="two"><div><label class="lbl f" for="pfS">Staff</label><select class="fi" id="pfS" data-pay="fs"><option value="">Everyone</option>${codes.map(c=>{const v=st.slips.find(x=>x.code===c);return `<option value="${esc(c)}" ${PADM.fs===c?'selected':''}>${esc(c)} ${esc(tc(v.name))}</option>`}).join('')}</select></div><div><label class="lbl f" for="pfY">Year</label><select class="fi" id="pfY" data-pay="fy"><option value="">All years</option>${years.map(y=>`<option ${PADM.fy===y?'selected':''}>${y}</option>`).join('')}</select></div></div>
 ${sh.length?`<div class="psum"><div><span>Payslips</span><b>${sh.length}</b></div><div><span>Gross</span><b>RM ${esc(rm(sum('gross')))}</b></div><div><span>Net paid</span><b>RM ${esc(rm(sum('net')))}</b></div><div><span>EPF (staff + clinic)</span><b>RM ${esc(rm(sum('epf')+sum('epf_er')))}</b></div><div><span>SOCSO + EIS (staff + clinic)</span><b>RM ${esc(rm(sum('socso')+sum('socso_er')+sum('eis')+sum('eis_er')))}</b></div><div><span>Expense claims</span><b>RM ${esc(rm(sum('claims')))}</b></div></div>
 <div class="btns mb0"><button class="btn" data-act="payall">${ic('prn',18)}Print all ${sh.length} shown</button></div>`:''}</div>
-${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Gross RM ${esc(rm(v.gross))}</span><span>Net <b>RM ${esc(rm(v.net))}</b></span>${v.signed_at?'<em class="sgd">Signed</em>':''}<span class="pa"><button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published for this choice.</p></div>'}`;
+${months.map(m=>`<div class="card"><h3 class="h18">${esc(monthName(m))}</h3>${sh.filter(v=>v.month===m).map(v=>`<div class="pr"><b>${esc(v.code)} ${esc(tc(v.name))}</b><span>Gross RM ${esc(rm(v.gross))}</span><span>Net <b>RM ${esc(rm(v.net))}</b></span>${v.ack_at?`<em class="sgd">Staff signed ${esc(fdy(ymd(new Date(v.ack_at))))}</em>`:v.query?`<em class="sgq">Question: “${esc(v.query)}”</em>`:v.signed_at?'<em class="sgw">Waiting for staff to sign</em>':''}<span class="pa">${v.signed_at&&!v.ack_at?`<button class="lnk" data-act="payrem" data-id="${v.staff_id}" data-m="${m}">Remind</button>`:''}<button class="lnk" data-act="payview" data-id="${v.staff_id}" data-m="${m}" data-c="${esc(v.code)}">View</button><button class="lnk" data-act="paydel" data-id="${v.staff_id}" data-m="${m}">Remove</button></span></div>`).join('')}</div>`).join('')||'<div class="card"><p class="empty">Nothing published for this choice.</p></div>'}`;
   return h;
 }
 

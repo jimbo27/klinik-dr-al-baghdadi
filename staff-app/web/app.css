@@ -686,3 +686,8 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
 .ssig i{position:relative}
 .ssig i img{position:absolute;left:0;bottom:-8px;height:60px;max-width:100%;object-fit:contain;object-position:left bottom}
 .pr em.sgd{font-style:normal;font-size:12px;font-weight:600;color:var(--green)}
+.cb.agr{align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--gsunk);font-size:14.5px;line-height:1.45}
+.cb.agr input{margin-top:3px}
+.pm em.tosign{font-style:normal;font-weight:650;color:var(--amber)}
+.pr em.sgw{font-style:normal;font-size:12px;font-weight:600;color:var(--amber)}
+.pr em.sgq{font-style:normal;font-size:12px;font-weight:600;color:var(--berry)}

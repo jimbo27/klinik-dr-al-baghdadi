@@ -131,6 +131,20 @@ async function main() {
     r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest }], sig_id: sg.sig.id } }); ok(r.ok, "publish again with the saved signature", r);
     const st2 = await req("/api/admin/pay/state", { who: "a" }); const mine = (st2.slips || []).find((v) => v.code === "T01" && v.month === month);
     ok(mine && mine.signed_at && st2.sigs && st2.sigs[mine.sig_id], "the manager's list shows it signed, ready to print all", mine);
+    // staff confirm they received it
+    let ls = await req("/api/pay/list", { who: "s" }); ok((ls.months || []).some((m) => m.month === month && m.signed && !m.ack_at), "staff see it needs their signature", ls);
+    r = await req("/api/admin/pay/remind", { who: "a", body: { staff_id: row.staff_id, month } }); ok(r.ok || /notifications on/.test(r.error || ""), "manager can remind them", r);
+    r = await req("/api/pay/query", { who: "s", body: { month, note: "Extra hours look short" } }); ok(r.ok, "staff can say something isn't right", r);
+    let st3 = await req("/api/admin/pay/state", { who: "a" }); ok((st3.slips || []).some((v) => v.code === "T01" && v.month === month && v.query === "Extra hours look short"), "the manager sees the question", st3.slips && st3.slips.length);
+    r = await req("/api/pay/sign", { who: "s", body: { month, pin: "0000", png: PNG, agree: true } }); ok(r._status === 401, "signing needs the right PIN", r);
+    r = await req("/api/pay/sign", { who: "s", body: { month, pin: "4826", png: PNG } }); ok(r._status === 400, "signing needs them to agree", r);
+    r = await req("/api/pay/sign", { who: "s", body: { month, pin: "4826", png: PNG, agree: true } }); ok(r.ok && r.at > 0, "staff sign their payslip", r);
+    const s3 = await req("/api/pay/slip", { who: "s", body: { month, pin: "4826" } }); ok(s3.ack && s3.ack.png === PNG && !s3.query, "their signature is on the payslip and the question is cleared", { ack: !!s3.ack, query: s3.query });
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest }], sig_id: sg.sig.id } }); ok(r.ok, "publishing the same figures again", r);
+    st3 = await req("/api/admin/pay/state", { who: "a" }); ok((st3.slips || []).some((v) => v.code === "T01" && v.month === month && v.ack_at), "keeps the staff signature when nothing changed", null);
+    r = await req("/api/admin/pay/acks", { who: "a" }); ok(r.acks && r.acks[row.staff_id + "|" + month], "staff signatures for printing all", null);
+    r = await req("/api/admin/pay/publish", { who: "a", body: { month, rows: [{ staff_id: row.staff_id, ...row.suggest, allowance: 50 }], sig_id: sg.sig.id } }); ok(r.ok, "publishing changed figures", r);
+    ls = await req("/api/pay/list", { who: "s" }); ok((ls.months || []).some((m) => m.month === month && m.signed && !m.ack_at), "changed figures need signing again", ls);
     // keeping payslips in step: a closure after publishing marks the payslip out of date until it's fixed
     let wd0 = null; for (let i = 1; i <= 28; i++) { const d = month + "-" + String(i).padStart(2, "0"); if (![0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay())) { wd0 = d; break; } }
     r = await req("/api/admin/roster/close", { who: "a", body: { day: wd0, reason: "sync test" } }); ok(r.ok, "close the clinic on " + wd0 + " after publishing", r);
