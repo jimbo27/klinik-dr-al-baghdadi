@@ -8,5 +8,5 @@ document.addEventListener('touchstart',e=>{const z=e.target.closest('[data-swipe
 document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[0],dx=t.clientX-SW.x,dy=t.clientY-SW.y,k=SW.k;SW=null;
   if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.4)return;
   const n=dx<0?1:-1;if(k==='cal')calNav(n);else if(k==='pick')pickNav(n);
-  if(navigator.vibrate)navigator.vibrate(8)},{passive:true});
+  buzz(8)},{passive:true});
 

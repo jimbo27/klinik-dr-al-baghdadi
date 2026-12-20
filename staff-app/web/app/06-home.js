@@ -1,16 +1,16 @@
 /* ---------- home ---------- */
 function clockCard(){
-  const a=S.att;if(!a)return `<div class="shiftc"><p class="mu">Loading attendance…</p></div>`;
+  const a=S.att;if(!a)return `<div class="shiftc"><p class="mu">${x('Memuatkan kehadiran…','Loading attendance…')}</p></div>`;
   const on=a.status==='in',done=!on&&a.today.length;
   const dayMs=a.today_ms+(on?Math.max(0,Date.now()+SKEW-a.since):0);
-  const st=on?`On duty since ${esc(hm(a.since))}`:done?`Clocked out at ${esc(hm(a.since))}`:'Not clocked in yet';
+  const st=on?x('Bertugas sejak ','On duty since ')+esc(hm(a.since)):done?x('Clock out pada ','Clocked out at ')+esc(hm(a.since)):x('Belum clock in','Not clocked in yet');
   return `<div class="shiftc${on?' on':''}">
 <div class="dtop"><p class="tm"><span id="clk">${esc(clockText().slice(0,5))}</span><span class="ss" id="clks">${esc(clockText().slice(5))}</span></p><p class="dst"><i></i>${st}</p></div>
 ${dayStrip(a)}
-<p class="worked"><b>${esc(hrs(dayMs))}</b> worked today${a.shift?(a.shift.leave&&!a.shift.leave.half?', on leave today':a.shift.off?(a.shift.src==='holiday'?', public holiday':', day off'):`, shift ${esc(a.shift.start)}–${esc(a.shift.end)}`):a.shift_start?`, shift starts ${esc(a.shift_start)}`:''}</p>
+<p class="worked"><b>${esc(hrs(dayMs))}</b> ${x('bekerja hari ini','worked today')}${a.shift?(a.shift.leave&&!a.shift.leave.half?x(', bercuti hari ini',', on leave today'):a.shift.off?(a.shift.src==='holiday'?x(', cuti umum',', public holiday'):x(', hari rehat',', day off')):`, ${x('syif','shift')} ${esc(a.shift.start)}–${esc(a.shift.end)}`):a.shift_start?`, ${x('syif bermula','shift starts')} ${esc(a.shift_start)}`:''}</p>
 ${slider(on)}
-${a.net_check?(a.onsite?`<p class="nw nwok">${ic('wifi',16)}On the clinic Wi-Fi</p>`:`<p class="nw nwno">${ic('wifi',16)}<span><b>You're not on the clinic Wi-Fi.</b> Connect to it before you clock ${on?'out':'in'}, or this clock-${on?'out':'in'} will be flagged for your manager to check.</span></p>${a.kiosk?`<div class="kcb"><label class="lbl" for="kcode">Or type the code on the reception screen</label><input class="fi kci" id="kcode" data-kc="1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits" value="${esc(KCODE)}"><p class="hint2">It changes every 30 seconds.</p></div>`:''}`):''}
-${a.geofence?`<p class="hint">Location must be on. You need to be within ${esc(a.radius)} m of the clinic.</p>`:''}
+${a.net_check?(a.onsite?`<p class="nw nwok">${ic('wifi',16)}${x('Di Wi-Fi klinik','On the clinic Wi-Fi')}</p>`:`<p class="nw nwno">${ic('wifi',16)}<span>${x(`<b>Anda tidak di Wi-Fi klinik.</b> Sambung dahulu sebelum clock ${on?'out':'in'}, atau clock ${on?'out':'in'} ini akan ditanda untuk disemak pengurus.`,`<b>You're not on the clinic Wi-Fi.</b> Connect to it before you clock ${on?'out':'in'}, or this clock-${on?'out':'in'} will be flagged for your manager to check.`)}</span></p>${a.kiosk?`<div class="kcb"><label class="lbl" for="kcode">${x('Atau taip kod di skrin kaunter','Or type the code on the reception screen')}</label><input class="fi kci" id="kcode" data-kc="1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="${x('6 digit','6 digits')}" value="${esc(KCODE)}"><p class="hint2">${x('Kod bertukar setiap 30 saat.','It changes every 30 seconds.')}</p></div>`:''}`):''}
+${a.geofence?`<p class="hint">${x(`Lokasi mesti dihidupkan. Anda perlu berada dalam ${esc(a.radius)} m dari klinik.`,`Location must be on. You need to be within ${esc(a.radius)} m of the clinic.`)}</p>`:''}
 <p class="${PUNCH.ok?'okmsg':'msg'}" role="status">${esc(PUNCH.msg)}</p>
 </div>`;
 }
@@ -23,13 +23,13 @@ function dayStrip(a){
   if(open!==null)segs.push([open,now,1]);
   const ss=a.shift_start&&/^\d\d:\d\d$/.test(a.shift_start)?(+a.shift_start.slice(0,2))*60+(+a.shift_start.slice(3)):null;
   const ticks=[8,10,12,14,16,18,20,22];
-  return `<div class="strip" role="img" aria-label="Today's shift from 8am to 11pm. ${segs.length?'Worked '+segs.map(g=>pad(Math.floor(g[0]/60))+':'+pad(g[0]%60)+' to '+(g[2]?'now':pad(Math.floor(g[1]/60))+':'+pad(g[1]%60))).join(', '):'Nothing recorded yet'}.">
+  return `<div class="strip" role="img" aria-label="${x('Hari ini dari 8 pagi hingga 11 malam. ',"Today's shift from 8am to 11pm. ")}${segs.length?x('Bekerja ','Worked ')+segs.map(g=>pad(Math.floor(g[0]/60))+':'+pad(g[0]%60)+x(' hingga ',' to ')+(g[2]?x('sekarang','now'):pad(Math.floor(g[1]/60))+':'+pad(g[1]%60))).join(', '):x('Belum ada rekod','Nothing recorded yet')}.">
 <div class="track">${ss!==null?`<span class="shift" data-l="${pc(ss).toFixed(2)}"></span>`:''}${segs.map(g=>`<span class="wseg${g[2]?' live':''}" data-l="${pc(g[0]).toFixed(2)}" data-w="${Math.max(.8,pc(g[1])-pc(g[0])).toFixed(2)}"></span>`).join('')}${now>=S0&&now<=S1?`<span class="now" data-l="${pc(now).toFixed(2)}"></span>`:''}</div>
 <div class="ticks">${ticks.map(h=>`<span data-l="${pc(h*60).toFixed(2)}">${h>12?h-12:h}${h>=12?'pm':'am'}</span>`).join('')}</div></div>`;
 }
 function slider(on){
   const busy=PUNCH.busy;
-  return `<div class="slide${on?' out':''}${busy?' busy':''}" id="slide"><span class="sl-fill"></span><span class="sl-text">${busy?'Sending…':PUNCH.arm?'Press again to confirm':on?'Slide to clock out':'Slide to clock in'}</span><button class="knob" type="button" data-act="punch" aria-label="${on?'Clock out':'Clock in'}. Slide right, or press twice." ${busy?'disabled':''}>${ic(on?'out':'clock',24)}</button></div>`;
+  return `<div class="slide${on?' out':''}${busy?' busy':''}" id="slide"><span class="sl-fill"></span><span class="sl-text">${busy?x('Menghantar…','Sending…'):PUNCH.arm?x('Tekan sekali lagi untuk sahkan','Press again to confirm'):on?x('Leret untuk clock out','Slide to clock out'):x('Leret untuk clock in','Slide to clock in')}</span><button class="knob" type="button" data-act="punch" aria-label="${on?'Clock out':'Clock in'}. ${x('Leret ke kanan, atau tekan dua kali.','Slide right, or press twice.')}" ${busy?'disabled':''}>${ic(on?'out':'clock',24)}</button></div>`;
 }
 const clockText=()=>{const d=myNow();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 function installCard(){
@@ -42,47 +42,47 @@ function vHome(){
   const me=S.staff.find(s=>s.id===S.me)||{};
   let h='';
   if(S.me){
-    const a=S.att,mo=myNow().toLocaleDateString('en-GB',{month:'long'});
+    const a=S.att,mo=myNow().toLocaleDateString(LOC(),{month:'long'});
     h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}, ${esc(first(nm(S.me)))}</h1>
 ${clockCard()}
-${a?`<p class="month">${esc(mo)} so far: <b>${esc(a.month.days)}</b> ${a.month.days==1?'day':'days'} present, <b class="${a.month.lates?'late':''}">${esc(a.month.lates)}</b> late, <b>${esc(Math.round(a.month.ms/36e5))}h</b> worked.</p>`:''}
-<a class="urg" href="#urgent">${ic('th',18)}<span>Can't come in today? <u>Send urgent leave</u></span></a></section>`;
+${a?`<p class="month">${esc(mo)} ${x('setakat ini','so far')}: <b>${esc(a.month.days)}</b> ${x('hari hadir',a.month.days==1?'day present':'days present')}, <b class="${a.month.lates?'late':''}">${esc(a.month.lates)}</b> ${x('lewat','late')}, <b>${esc(Math.round(a.month.ms/36e5))}${x('j','h')}</b> ${x('bekerja','worked')}.</p>`:''}
+<a class="urg" href="#urgent">${ic('th',18)}<span>${x('Tak dapat datang hari ini? <u>Hantar cuti segera</u>',"Can't come in today? <u>Send urgent leave</u>")}</span></a></section>`;
     h+=nextLeave();
     h+=myShifts();
   }else{
-    h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}</h1><p class="mu">Clinic manager</p></section>`;
+    h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${esc(greet())}</h1><p class="mu">${x('Pengurus klinik','Clinic manager')}</p></section>`;
   }
   h+=installCard();
   h+=pushAsk();
   h+=privAsk();
   if(S.admin)h+=mgrBlock();
-  if(S.me)h+=`<div class="sec"><h2 class="h2">Leave left in ${YEAR}</h2><a class="lnk" href="#me">Details</a></div><div class="ledger">${balCards()}</div>`;
-  if(S.me&&TODAY.slice(5,7)==='12'){const al=avail(S.me,usage(S.myReq),'annual');if(al>0)h+=`<p class="note">${ic('info',18)}<span>You have <b>${esc(nf(al))} ${al==1?'day':'days'}</b> of annual leave left. Unused leave doesn't carry forward to ${YEAR+1}, so apply before 31 December if you want to use it.</span></p>`}
+  if(S.me)h+=`<div class="sec"><h2 class="h2">${x('Baki cuti ','Leave left in ')}${YEAR}</h2><a class="lnk" href="#me">${x('Butiran','Details')}</a></div><div class="ledger">${balCards()}</div>`;
+  if(S.me&&TODAY.slice(5,7)==='12'){const al=avail(S.me,usage(S.myReq),'annual');if(al>0)h+=`<p class="note">${ic('info',18)}<span>${x(`Anda ada baki <b>${esc(nf(al))} hari</b> cuti tahunan. Cuti yang tidak digunakan tidak dibawa ke ${YEAR+1}, jadi mohon sebelum 31 Disember jika mahu gunakannya.`,`You have <b>${esc(nf(al))} ${al==1?'day':'days'}</b> of annual leave left. Unused leave doesn't carry forward to ${YEAR+1}, so apply before 31 December if you want to use it.`)}</span></p>`}
   return h+holCard();
 }
-const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function shText(x){if(x.leave&&!x.leave.half)return tn(x.leave.type);if(x.off)return x.src==='holiday'?(x.note||'Public holiday'):'Off';return x.start+'–'+x.end}
+const DOW=()=>LANG==='ms'?['Ahd','Isn','Sel','Rab','Kha','Jum','Sab']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function shText(x){if(x.leave&&!x.leave.half)return tn(x.leave.type);if(x.off)return x.src==='holiday'?(x.note||(LANG==='ms'?'Cuti umum':'Public holiday')):(LANG==='ms'?'Rehat':'Off');return x.start+'–'+x.end}
 function myShifts(){
   const a=S.att;if(!a||!a.shifts)return '';
   const list=a.shifts.slice(1,8),changed=list.some(x=>x.src==='day');
-  return `<div class="sec"><h2 class="h2">Your shifts this week</h2></div><div class="card shl">${list.map(x=>`<div class="shr${x.off||x.leave&&!x.leave.half?' off':''}${x.src==='day'?' chg':''}"><span>${esc(DOW[pd(x.day).getDay()])} ${esc(pd(x.day).getDate())}</span><b>${esc(shText(x))}</b>${x.note&&x.src==='day'?`<small>${esc(x.note)}</small>`:''}</div>`).join('')}${changed?'<p class="hint2">Highlighted days are changed from your usual week.</p>':''}</div>`;
+  return `<div class="sec"><h2 class="h2">${x('Syif anda minggu ini','Your shifts this week')}</h2></div><div class="card shl">${list.map(x=>`<div class="shr${x.off||x.leave&&!x.leave.half?' off':''}${x.src==='day'?' chg':''}"><span>${esc(DOW()[pd(x.day).getDay()])} ${esc(pd(x.day).getDate())}</span><b>${esc(shText(x))}</b>${x.note&&x.src==='day'?`<small>${esc(x.note)}</small>`:''}</div>`).join('')}${changed?'<p class="hint2">'+(LANG==='ms'?'Hari yang ditanda berbeza daripada minggu biasa anda.':'Highlighted days are changed from your usual week.')+'</p>':''}</div>`;
 }
 function nextLeave(){
   const up=S.myReq.filter(r=>{const s=status(r);return (live(s)||s==='pending')&&(datesOf(r).slice(-1)[0]||'')>=TODAY}).sort((a,b)=>(datesOf(a)[0]||'').localeCompare(datesOf(b)[0]||''));
   if(!up.length)return '';
   const r=up[0],s=status(r),d0=datesOf(r)[0],days=Math.round((pd(d0)-pd(TODAY))/864e5);
-  const when=d0<=TODAY?'On leave now':days===1?'Starts tomorrow':`Starts in ${days} days`;
-  return `<div class="sec"><h2 class="h2">Your next leave</h2></div>${ticket(r,s,when)}`;
+  const when=d0<=TODAY?x('Sedang bercuti','On leave now'):days===1?x('Bermula esok','Starts tomorrow'):x(`Bermula dalam ${days} hari`,`Starts in ${days} days`);
+  return `<div class="sec"><h2 class="h2">${x('Cuti anda seterusnya','Your next leave')}</h2></div>${ticket(r,s,when)}`;
 }
 function ticket(r,s,extra){
   const d0=datesOf(r)[0]||TODAY,dd=pd(d0);
-  return `<button class="rq s-${s}" data-act="req" data-id="${esc(r.id)}"><span class="stub t-${(T[r.type]||T.annual).k}"><b>${dd.getDate()}</b><small>${esc(dd.toLocaleDateString('en-GB',{month:'short'}))}</small></span><span class="t"><b>${esc(tn(r.type))}${r.urgent?', urgent':''}</b><span class="mu">${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''}, ${esc(dl(countDays(r)))}</span>${extra?`<span class="ex">${esc(extra)}</span>`:''}</span><span class="st ${s}">${stl(s)}</span></button>`;
+  return `<button class="rq s-${s}" data-act="req" data-id="${esc(r.id)}"><span class="stub t-${(T[r.type]||T.annual).k}"><b>${dd.getDate()}</b><small>${esc(dd.toLocaleDateString(LOC(),{month:'short'}))}</small></span><span class="t"><b>${esc(tn(r.type))}${r.urgent?x(', segera',', urgent'):''}</b><span class="mu">${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''}, ${esc(dl(countDays(r)))}</span>${extra?`<span class="ex">${esc(extra)}</span>`:''}</span><span class="st ${s}">${stl(s)}</span></button>`;
 }
 function balCards(){
   const u=usage(S.myReq);
   return TYPES.filter(t=>!t.from).map(t=>{
     const v=u[t.k];
-    if(t.k==='unpaid'){if(!v.used&&!v.pend)return '';return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv"><b>${esc(nf(v.used))}</b> taken</span></div></div>`}
+    if(t.k==='unpaid'){if(!v.used&&!v.pend)return '';return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv"><b>${esc(nf(v.used))}</b> ${x('diambil','taken')}</span></div></div>`}
     if((t.k==='maternity'||t.k==='paternity'||t.k==='hosp')&&!v.used&&!v.pend)return '';
     if((t.k==='festive'||t.k==='replace')&&!ent(S.me,t.k)&&!v.used&&!v.pend)return '';
     const e=ent(S.me,t.k)+(t.k==='annual'?adj(S.me,'annual'):0),a=avail(S.me,u,t.k);
@@ -90,7 +90,7 @@ function balCards(){
     let viz;
     if(e>0&&e<=24){const c=[],av=Math.max(0,e-used-pend);for(let i=0;i<Math.ceil(e);i++){const k=i+1;c.push(k<=Math.floor(av)?'a':k-.5===av?'h':k<=Math.ceil(av+pend)?'p':'u')}viz=`<div class="cells" aria-hidden="true">${c.map(k=>`<i class="${k}"></i>`).join('')}</div>`}
     else viz=`<div class="lbar" aria-hidden="true"><i data-w="${e?Math.max(0,Math.min(100,(e-used-pend)/e*100)).toFixed(1):0}"></i><u data-w="${e?Math.min(100,pend/e*100).toFixed(1):0}"></u></div>`;
-    return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv"><b>${esc(nf(a))}</b> of ${esc(nf(e))} left</span></div>${viz}${pend?`<p class="lp">${esc(nf(pend))} ${pend==1?'day':'days'} waiting for approval</p>`:''}</div>`;
+    return `<div class="lrow"><div class="lhead"><span class="chip t-${t.k}">${t.c}</span><span class="ln">${esc(tn(t.k))}</span><span class="lv">${x(`<b>${esc(nf(a))}</b> daripada ${esc(nf(e))} baki`,`<b>${esc(nf(a))}</b> of ${esc(nf(e))} left`)}</span></div>${viz}${pend?`<p class="lp">${esc(nf(pend))} ${x('hari menunggu kelulusan',pend==1?'day waiting for approval':'days waiting for approval')}</p>`:''}</div>`;
   }).join('');
 }
 function holCard(){

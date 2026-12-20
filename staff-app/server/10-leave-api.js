@@ -245,7 +245,7 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
       await env.DB.prepare("UPDATE leave_req SET dates = ?, start = ?, end_day = ?, days = ?, half = '' WHERE id = ?").bind(JSON.stringify(left), left[0], left[left.length - 1], countLeave(r.type, left, "", cfg), r.id).run();
     }
     await audit(env, "admin", "buang hari cuti (bekerja)", `${who ? who.code : r.staff_id} ${LEAVE_TYPE_NAMES[r.type] || r.type} ${day}`);
-    await pushNotify(env, { staff: r.staff_id }, { title: "Leave day given back", body: `You worked on ${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })}, so it no longer counts as ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()}.`, url: "/#requests", tag: "lv-" + r.id });
+    await pushNotify(env, { staff: r.staff_id }, { title: "Leave day given back", body: `You worked on ${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })}, so it no longer counts as ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()}.`, url: "/#requests", tag: "lv-" + r.id, kind: "leave", ms: { title: "Hari cuti dikembalikan", body: `Anda bekerja pada ${msDay(day)}, jadi hari itu tidak lagi dikira sebagai ${msLeaveLow(r.type)}.` } });
     await payStaleAlert(env, settings, [day.slice(0, 7)]);
     return json({ ok: true, cancelled: !left.length });
   }
@@ -259,19 +259,19 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     if ((act === "approved" || act === "rejected") && r.status === "pending") {
       await env.DB.prepare("UPDATE leave_req SET status = ?, note = ?, decided_at = ? WHERE id = ?").bind(act, note, now, r.id).run();
       await audit(env, "admin", act === "approved" ? "lulus cuti" : "tolak cuti", tag); await payStaleAlert(env, settings, parseJson(r.dates, []).map((d) => String(d).slice(0, 7)));
-      await pushNotify(env, { staff: r.staff_id }, { title: act === "approved" ? "Leave approved \u2714" : "Leave not approved", body: `${LEAVE_TYPE_NAMES[r.type] || "Leave"}, ${pushDates(parseJson(r.dates, []))}${note ? ". Note: " + note : ""}`, url: "/#requests", tag: "lv-" + r.id });
+      await pushNotify(env, { staff: r.staff_id }, { title: act === "approved" ? "Leave approved \u2714" : "Leave not approved", body: `${LEAVE_TYPE_NAMES[r.type] || "Leave"}, ${pushDates(parseJson(r.dates, []))}${note ? ". Note: " + note : ""}`, url: "/#requests", tag: "lv-" + r.id, kind: "leave", ms: { title: act === "approved" ? "Cuti diluluskan \u2714" : "Cuti tidak diluluskan", body: `${msLeave(r.type)}, ${pushDatesMs(parseJson(r.dates, []))}${note ? ". Nota: " + note : ""}` } });
       return json({ ok: true });
     }
     if (act === "cancel_ok" && r.status === "approved" && r.cancel_req) {
       await env.DB.prepare("UPDATE leave_req SET status = 'cancelled', cancel_req = 0, note = ?, decided_at = ? WHERE id = ?").bind(note || r.note || "", now, r.id).run();
       await audit(env, "admin", "lulus batal cuti", tag); await payStaleAlert(env, settings, parseJson(r.dates, []).map((d) => String(d).slice(0, 7)));
-      await pushNotify(env, { staff: r.staff_id }, { title: "Leave cancelled", body: `Your ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} on ${pushDates(parseJson(r.dates, []))} is cancelled, as you asked.`, url: "/#requests", tag: "lv-" + r.id });
+      await pushNotify(env, { staff: r.staff_id }, { title: "Leave cancelled", body: `Your ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} on ${pushDates(parseJson(r.dates, []))} is cancelled, as you asked.`, url: "/#requests", tag: "lv-" + r.id, kind: "leave", ms: { title: "Cuti dibatalkan", body: `${msLeave(r.type)} anda pada ${pushDatesMs(parseJson(r.dates, []))} telah dibatalkan, seperti yang anda minta.` } });
       return json({ ok: true });
     }
     if (act === "cancel_no" && r.status === "approved" && r.cancel_req) {
       await env.DB.prepare("UPDATE leave_req SET cancel_req = 0, note = ?, decided_at = ? WHERE id = ?").bind(note || r.note || "", now, r.id).run();
       await audit(env, "admin", "tolak batal cuti", tag); await payStaleAlert(env, settings, parseJson(r.dates, []).map((d) => String(d).slice(0, 7)));
-      await pushNotify(env, { staff: r.staff_id }, { title: "Leave stays booked", body: `Your request to cancel ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} on ${pushDates(parseJson(r.dates, []))} wasn't accepted${note ? ": " + note : "."}`, url: "/#requests", tag: "lv-" + r.id });
+      await pushNotify(env, { staff: r.staff_id }, { title: "Leave stays booked", body: `Your request to cancel ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()} on ${pushDates(parseJson(r.dates, []))} wasn't accepted${note ? ": " + note : "."}`, url: "/#requests", tag: "lv-" + r.id, kind: "leave", ms: { title: "Cuti kekal", body: `Permintaan untuk membatalkan ${msLeaveLow(r.type)} pada ${pushDatesMs(parseJson(r.dates, []))} tidak diterima${note ? ": " + note : "."}` } });
       return json({ ok: true });
     }
     if (act === "undo" && (r.status === "approved" || r.status === "rejected")) {

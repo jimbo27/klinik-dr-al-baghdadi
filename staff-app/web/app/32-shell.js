@@ -1,5 +1,5 @@
 /* ---------- shell ---------- */
-const VIEWS={privacy:vPrivacy,home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,roster:vRoster,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog};
+const VIEWS={privacy:vPrivacy,home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,roster:vRoster,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog,prefs:vPrefs};
 function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
@@ -22,11 +22,11 @@ function route(){
 document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))draw()}},0));
 function flash(t){const el=$('toast');if(!el)return;el.textContent=t||'';el.classList.toggle('on',!!t);clearTimeout(flash.t);if(t)flash.t=setTimeout(()=>el.classList.remove('on'),3500)}
 function chrome(){
-  document.documentElement.lang='en';
-  $('brandSub').textContent=S.admin&&!S.me?'Manager':'Staff';
-  $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent='Apply';$('n4').textContent=x('Kalendar','Calendar');
+  document.documentElement.lang=LANG;
+  $('brandSub').textContent=S.admin&&!S.me?x('Pengurus','Manager'):'Staff';document.querySelector('.lgb small').textContent=x('App staff','Staff app');
+  $('n1').textContent=x('Utama','Home');$('n2').textContent=x('Permohonan','Requests');$('n3').textContent=x('Mohon','Apply');$('n5').textContent='Menu';$('bell').setAttribute('aria-label',x('Notifikasi','Notifications'));$('n4').textContent=x('Kalendar','Calendar');
   $('lgT').textContent=x('Log masuk staff','Staff log in');$('lgS').textContent=x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');$('lgC').textContent=x('Kod staff','Staff code');$('lgB').textContent=x('Log masuk','Log in');
-  $('lgM').innerHTML='Clinic manager? <button class="lnk" type="button" id="mgrT">Log in as manager</button>';$('mgrT').onclick=()=>mgrMode(true);$('lgFt').textContent=x('Sambungan anda ke klinik disulitkan.','Your connection to the clinic is encrypted.');
+  $('lgM').innerHTML=x('Pengurus klinik? <button class="lnk" type="button" id="mgrT">Log masuk sebagai pengurus</button>','Clinic manager? <button class="lnk" type="button" id="mgrT">Log in as manager</button>');$('mgrT').onclick=()=>mgrMode(true);$('lgFt').textContent=x('Sambungan anda ke klinik disulitkan.','Your connection to the clinic is encrypted.');
 }
 
 function showLogin(){closeSheet();$('view').hidden=true;$('nav').hidden=true;$('login').hidden=false;mgrMode(/^\/admin/.test(location.pathname)&&!MGRT);setTimeout(()=>{const f=$(MGRON?'mpw':'code');if(f)f.focus()},50)}
@@ -52,7 +52,7 @@ async function load(force){
   if(!S.me&&!S.admin){S.loaded=false;showLogin();return}
   $('login').hidden=true;$('view').hidden=false;$('nav').hidden=false;
   S.loaded=true;chrome();
-  if(S.me)loadAtt();
+  if(S.me){loadAtt();if(!PRS.d)loadPrefs()}else PRS.d=null;
   draw(force);
 }
 
@@ -112,9 +112,9 @@ document.addEventListener('click',e=>{
     case 'pushon':pushOn();break;
     case 'pushoff':pushOff();break;
     case 'pushno':lsSet('pushAsk','later');draw(1);break;
-    case 'pushtest':b.disabled=true;call('/api/push/test',{role:d.r}).then(v=>{b.disabled=false;flash(v.error||'Test sent. It should appear in a few seconds.')});break;
+    case 'pushtest':b.disabled=true;call('/api/push/test',{role:d.r}).then(v=>{b.disabled=false;flash(v.error||x('Ujian dihantar. Ia patut muncul dalam beberapa saat.','Test sent. It should appear in a few seconds.'))});break;
     case 'mlogout':call('/api/admin/logout',{}).then(()=>{closeSheet();S.admin=false;location.hash='#home';load(true)});break;
-    case 'meall':if(b.dataset.armed){call('/api/logout-all',{}).then(v=>{if(v.error)return flash(v.error);flash('Logged out of all your other devices.');delete b.dataset.armed;b.textContent='Log out all my other devices'})}else{b.dataset.armed='1';b.textContent='Tap again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Log out all my other devices'}},4e3)}break;
+    case 'meall':if(b.dataset.armed){call('/api/logout-all',{}).then(v=>{if(v.error)return flash(v.error);flash(x('Anda telah log keluar dari semua peranti lain.','Logged out of all your other devices.'));delete b.dataset.armed;b.textContent=x('Log keluar semua peranti lain','Log out all my other devices')})}else{b.dataset.armed='1';b.textContent=x('Tekan sekali lagi untuk sahkan','Tap again to confirm');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=x('Log keluar semua peranti lain','Log out all my other devices')}},4e3)}break;
     case 'aday':AT.day=d.d;AT.today=null;loadAtt2();break;
     case 'avoid':attVoid(+d.id);break;
     case 'aman':attManual();break;
@@ -191,10 +191,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('bell').addEventListener('click',()=>{location.hash=S.admin?'#approvals':'#requests'});
 function otpMode(on,mail){
   let w=$('otpW');
-  if(!w){w=document.createElement('div');w.id='otpW';w.hidden=true;w.innerHTML='<p class="note mt12" id="otpT"></p><label class="lbl" for="otp">Code from your email</label><input class="fi" id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"><button class="lnk mt8" type="button" id="otpBack">Use a different staff code</button>';$('lgB').before(w);$('otpBack').addEventListener('click',()=>otpMode(false))}
+  if(!w){w=document.createElement('div');w.id='otpW';w.hidden=true;w.innerHTML='<p class="note mt12" id="otpT"></p><label class="lbl" for="otp">'+x('Kod dari e-mel anda','Code from your email')+'</label><input class="fi" id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"><button class="lnk mt8" type="button" id="otpBack">'+x('Guna kod staff lain','Use a different staff code')+'</button>';$('lgB').before(w);$('otpBack').addEventListener('click',()=>otpMode(false))}
   w.hidden=!on;$('code').closest('form').querySelectorAll('#code,#pin,[for=code],[for=pin],#lgC').forEach(el=>el.hidden=on);
   $('code').required=!on;$('pin').required=!on;$('otp').required=on;
-  if(on){$('otpT').textContent='We emailed a 6-digit code to '+(mail||'your email')+'. It works for 10 minutes. You stay logged in on this phone until you log out.';$('otp').value='';$('lgB').textContent='Verify and log in';setTimeout(()=>$('otp').focus(),50)}
+  if(on){$('otpT').textContent=x('Kami telah e-melkan kod 6 digit ke '+(mail||'e-mel anda')+'. Ia sah selama 10 minit. Anda kekal log masuk di telefon ini sehingga anda log keluar.','We emailed a 6-digit code to '+(mail||'your email')+'. It works for 10 minutes. You stay logged in on this phone until you log out.');$('otp').value='';$('lgB').textContent=x('Sahkan dan log masuk','Verify and log in');setTimeout(()=>$('otp').focus(),50)}
   else{$('lgB').textContent=x('Log masuk','Log in')}
 }
 $('loginForm').addEventListener('submit',e=>{

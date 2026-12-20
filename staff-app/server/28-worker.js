@@ -106,6 +106,12 @@ async function route(request, env) {
     const r = await sendMonthlyReport(env, settings, body.month);
     return r.error ? fail(r.error) : json(r);
   }
+  if (path === "/api/prefs") {
+    const staff = await currentStaff(request, env, settings);
+    if (!staff)
+      return fail("Please log in.", 401);
+    return handlePrefs({ ...ctx, staff });
+  }
   if (path.startsWith("/api/push/"))
     return handlePush({ ...ctx, path: path.slice("/api/push/".length) });
   if (path.startsWith("/api/admin/ops/")) {

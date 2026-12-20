@@ -25,7 +25,7 @@ function vApply(){
 <div class="gr swp${SL()}">${DH().map(d=>`<div class="dh">${d}</div>`).join('')}${monthCells(y,mo-1,s=>{
       const rest=!isWork(s)||tooSoon(W.type,s),cls=['dc',hl.has(s)?'hol':rest?'rest':'',peakOf(s)&&W.type==='annual'?'peak':'',W.dates.includes(s)?'on':'',s===TODAY?'today':''].join(' ');
       return `<button class="${cls}" data-act="wday" data-d="${s}" aria-pressed="${W.dates.includes(s)}" aria-label="${esc(fdw(s))}${hl.has(s)?', '+esc(hl.get(s)):rest?', '+x('hari rehat','rest day'):''}"><span class="n">${+s.slice(8)}</span>${busy.some(e=>covers(e,s))||mineD.has(s)?'<i class="dot"></i>':''}</button>`;
-    })}</div></div>${W.type==='annual'&&NOTICE()?`<p class="mu">Annual leave needs ${NOTICE()} days' notice, so the earliest date is ${esc(fdw(add(TODAY,NOTICE())))}. For something sudden, use emergency leave.</p>`:''}<p class="mu" role="status">${esc(W.msg||'')}</p>`;
+    })}</div></div>${W.type==='annual'&&NOTICE()?`<p class="mu">${x(`Cuti tahunan perlu notis ${NOTICE()} hari, jadi tarikh paling awal ialah ${esc(fdw(add(TODAY,NOTICE())))}. Untuk hal mengejut, guna cuti kecemasan.`,`Annual leave needs ${NOTICE()} days' notice, so the earliest date is ${esc(fdw(add(TODAY,NOTICE())))}. For something sudden, use emergency leave.`)}</p>`:''}<p class="mu" role="status">${esc(W.msg||'')}</p>`;
     if(W.dates.length===1&&!cal&&isWork(W.dates[0]))h+=`<div class="seg" role="group">${[['',x('Sehari penuh','Full day')],['am',x('Pagi','Morning')],['pm',x('Petang','Afternoon')]].map(([v,l])=>`<button data-act="whalf" data-v="${v}" aria-pressed="${W.half===v}">${l}</button>`).join('')}</div>`;
     const r={type:W.type,dates:W.dates,half:W.half};
     if(W.dates.length)h+=`<div class="note">${ic('info',18)}<span>${esc(dl(countDays(r)))} ${x('dipilih','selected')}: ${esc(cal?rRange(r):sumDates(W.dates))}</span></div>`;
@@ -53,7 +53,7 @@ ${peakNote(W.type,W.dates)}${clash?`<div class="note warn">${ic('info',18)}${x('
 }
 function peakNote(type,dates){
   if(type!=='annual')return '';const ps=[...new Set((dates||[]).map(peakOf).filter(Boolean))];if(!ps.length)return '';
-  return `<div class="note warn">${ic('info',18)}<span>${esc(ps.map(p=>p.name).join(', '))} is a peak period. Annual leave then needs ${esc(approver())}'s written approval first.</span></div>`;
+  return `<div class="note warn">${ic('info',18)}<span>${x(`${esc(ps.map(p=>p.name).join(', '))} ialah musim sibuk. Cuti tahunan pada masa itu perlu kelulusan bertulis ${esc(approver())} dahulu.`,`${esc(ps.map(p=>p.name).join(', '))} is a peak period. Annual leave then needs ${esc(approver())}'s written approval first.`)}</span></div>`;
 }
 function wDay(s){
   const t=T[W.type];W.msg='';
@@ -62,7 +62,7 @@ function wDay(s){
     else{const a=W.dates[0];W.dates=[];if(s<a)W.dates.push(s);else for(let v=a;v<=s;v=add(v,1))W.dates.push(v);W._end=true}
   }else{
     if(!isWork(s)){const h=hols().get(s);W.msg=`${fdw(s)}: ${h?h+x(' (cuti umum)',' (public holiday)'):x('Hari rehat','Rest day')}.`}
-    else if(tooSoon(W.type,s)&&!W.dates.includes(s))W.msg=`${fdw(s)} is too soon. Annual leave needs ${NOTICE()} days' notice. Use emergency leave for something sudden.`;
+    else if(tooSoon(W.type,s)&&!W.dates.includes(s))W.msg=x(`${fdw(s)} terlalu awal. Cuti tahunan perlu notis ${NOTICE()} hari. Guna cuti kecemasan untuk hal mengejut.`,`${fdw(s)} is too soon. Annual leave needs ${NOTICE()} days' notice. Use emergency leave for something sudden.`);
     else if(W.dates.includes(s))W.dates=W.dates.filter(d=>d!==s);
     else W.dates=[...W.dates,s].sort();
     if(W.dates.length!==1)W.half='';

@@ -8,7 +8,7 @@ document.addEventListener('pointerdown',e=>{
   const mv=ev=>{DRAG.dx=Math.max(0,Math.min(max,ev.clientX-DRAG.x0));if(DRAG.dx>6)DRAG.moved=true;k.style.transform=`translateX(${DRAG.dx}px)`;sl.style.setProperty('--p',(DRAG.dx/max).toFixed(3))};
   const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);sl.classList.remove('drag');DRAG.on=false;
     if(DRAG.moved)DRAG.end=Date.now();
-    if(DRAG.dx>=max*.85){k.style.transform=`translateX(${max}px)`;if(navigator.vibrate)navigator.vibrate(20);punch(true)}
+    if(DRAG.dx>=max*.85){k.style.transform=`translateX(${max}px)`;buzz(20);punch(true)}
     else{k.style.transform='';sl.style.setProperty('--p',0)}};
   k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);
 });

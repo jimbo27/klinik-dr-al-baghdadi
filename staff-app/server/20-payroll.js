@@ -243,7 +243,7 @@ async function handlePayroll({ env, settings, path, method, body, url }) {
     await audit(env, "admin", "terbit slip gaji", `${body.month}: ${done.map((d) => d.s.code + " RM" + d.data.net.toFixed(2)).join(", ")} (dari kehadiran)`);
     const [y, mo] = body.month.split("-");
     const mname = new Date(Date.UTC(+y, +mo - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
-    for (const d of done) await pushNotify(env, { staff: d.s.id }, { title: "Your payslip is ready", body: `${mname}. Open My payslips and enter your PIN to view or print it.`, url: "/#payslips", tag: "pay-" + body.month });
+    for (const d of done) await pushNotify(env, { staff: d.s.id }, { title: "Your payslip is ready", body: `${mname}. Open My payslips and enter your PIN to view or print it.`, url: "/#payslips", tag: "pay-" + body.month, kind: "payslip", ms: { title: "Slip gaji anda sudah sedia", body: `${msMonth(body.month)}. Buka Slip gaji saya dan masukkan PIN untuk lihat atau cetak.` } });
     return json({ ok: true, published: done.length, skipped, total_net: Math.round(done.reduce((a, d) => a + d.data.net, 0) * 100) / 100 });
   }
   if (path === "rules") {

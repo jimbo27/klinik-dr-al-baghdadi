@@ -105,7 +105,7 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
       await saveSetting(env, "leave_cfg", JSON.stringify({ ...lc, holidays: hols }));
       await audit(env, "admin", "klinik ditutup", `${day}${reason ? " (" + reason + ")" : ""}`);
     await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
-      if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: day === today ? "The clinic is closed today" : `The clinic is closed on ${nice}`, body: `${reason ? reason + ". " : ""}You don't need to come in, and it doesn't use your leave.`, url: "/#calendar", tag: "closed-" + day });
+      if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: day === today ? "The clinic is closed today" : `The clinic is closed on ${nice}`, body: `${reason ? reason + ". " : ""}You don't need to come in, and it doesn't use your leave.`, url: "/#calendar", tag: "closed-" + day, ms: { title: day === today ? "Klinik tutup hari ini" : `Klinik tutup pada ${msDay(day, true)}`, body: `${reason ? reason + ". " : ""}Anda tidak perlu datang, dan ia tidak menggunakan cuti anda.` } });
       return json({ ok: true });
     }
     if (at < 0 || !/^Clinic closed/i.test(hols[at].name)) return fail("The clinic isn't marked closed that day.");
@@ -113,7 +113,7 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
     await saveSetting(env, "leave_cfg", JSON.stringify({ ...lc, holidays: hols }));
     await audit(env, "admin", "klinik dibuka semula", day);
     await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
-    if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: `The clinic is open on ${nice} after all`, body: "Your usual shift applies. Check your shifts in the app.", url: "/#home", tag: "closed-" + day });
+    if (day >= today) for (const s of staff) await pushNotify(env, { staff: s.id }, { title: `The clinic is open on ${nice} after all`, body: "Your usual shift applies. Check your shifts in the app.", url: "/#home", tag: "closed-" + day, ms: { title: `Klinik dibuka pada ${msDay(day, true)}`, body: "Syif biasa anda terpakai. Semak syif anda dalam app." } });
     return json({ ok: true });
   }
   if (path === "set") {
@@ -150,7 +150,7 @@ async function handleRosterAdmin({ env, settings, path, method, body, url }) {
     await audit(env, "admin", "tukar jadual", `${s.code} ${day}: ${off ? "tidak bertugas" : start + "-" + end}${note ? " (" + note + ")" : ""}`);
     await payStaleAlert(env, await loadSettings(env, randomHex), [day.slice(0, 7)]);
     if (day >= workDay(now) && day <= addDays(workDay(now), 14)) {
-      await pushNotify(env, { staff: sid }, { title: "Your shift changed", body: `${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "short" })}: ${off ? "day off" : start + " to " + end}${note ? " (" + note + ")" : ""}.`, url: "/#home", tag: "roster-" + day });
+      await pushNotify(env, { staff: sid }, { title: "Your shift changed", body: `${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "short" })}: ${off ? "day off" : start + " to " + end}${note ? " (" + note + ")" : ""}.`, url: "/#home", tag: "roster-" + day, kind: "shift", ms: { title: "Syif anda bertukar", body: `${msDay(day, true)}: ${off ? "tidak bertugas" : start + " hingga " + end}${note ? " (" + note + ")" : ""}.` } });
     }
     return json({ ok: true });
   }

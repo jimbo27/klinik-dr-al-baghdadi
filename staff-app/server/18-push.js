@@ -78,6 +78,8 @@ async function pushNotify(env, to, msg) {
     const st = env.DB.prepare(q);
     const { results } = await (to.admin ? st : st.bind(to.staff)).all();
     if (!results.length) return 0;
+    msg = to.admin ? { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag } : pushFor(await staffPref(env, to.staff), msg);
+    if (!msg) return 0;
     const settings = null;
     const v = await vapidKeys(env, settings);
     const out = await Promise.all(results.map((s) => pushSendOne(env, v, s, msg)));
@@ -117,7 +119,7 @@ async function handlePush({ request, env, settings, path, method, body }) {
     return json({ ok: true });
   }
   if (path === "test") {
-    const n = await pushNotify(env, role === "admin" ? { admin: true } : { staff: staff.id }, { title: "Notifications are on", body: role === "admin" ? "You'll be told about new leave, urgent leave and flagged clock-ins." : "You'll be told when your leave is decided and when a payslip is ready.", url: "/#home", tag: "test" });
+    const n = await pushNotify(env, role === "admin" ? { admin: true } : { staff: staff.id }, { title: "Notifications are on", body: role === "admin" ? "You'll be told about new leave, urgent leave and flagged clock-ins." : "You'll be told when your leave is decided and when a payslip is ready.", url: "/#home", tag: "test", ms: { title: "Notifikasi dihidupkan", body: "Anda akan dimaklumkan bila cuti anda diputuskan dan bila slip gaji sudah sedia." } });
     return n ? json({ ok: true, sent: n }) : fail("No device is set up for notifications yet.");
   }
   return fail("Not found", 404);

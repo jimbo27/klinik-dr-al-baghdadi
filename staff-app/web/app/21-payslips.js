@@ -2,6 +2,7 @@
 let PAY={list:null,pin:'',pinAt:0,slip:null,want:''},PADM={state:null,imp:null,sel:'',view:null,fs:'',fy:'',all:null};
 const rm=n=>Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const monthName=m=>{const [y,mo]=String(m).split('-');return new Date(+y,+mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
+const monthLoc=m=>{const [y,mo]=String(m).split('-');return new Date(+y,+mo-1,1).toLocaleDateString(LOC(),{month:'long',year:'numeric'})};
 const cap=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 async function loadPayList(){const r=await call('/api/pay/list').catch(()=>null);PAY.list=r&&r.months||[];if(S.view==='payslips')draw(1)}
 function slipHtml(p){
@@ -21,25 +22,25 @@ function slipHtml(p){
 <div class="ssig"><div><span>Prepared by</span><i></i><b>${esc(c.prepared_by||'')}</b><small>Date:</small></div><div><span>Received by</span><i></i><b>${esc(w.name||'')}</b><small>Date:</small></div></div></article>`;
 }
 function slipPage(p,back){
-  return `<div class="noprint slipbar"><button class="lnk back" data-act="${back}">${ic('back',18)}All payslips</button><button class="btn p" data-act="payprint">${ic('prn',18)}Print or save as PDF</button></div>${slipHtml(p)}`;
+  return `<div class="noprint slipbar"><button class="lnk back" data-act="${back}">${ic('back',18)}${x('Semua slip gaji','All payslips')}</button><button class="btn p" data-act="payprint">${ic('prn',18)}${x('Cetak atau simpan sebagai PDF','Print or save as PDF')}</button></div>${slipHtml(p)}`;
 }
 function vPayslips(){
-  if(!S.me)return needStaff('My payslips');
-  if(PAY.list===null){loadPayList();return `<h1 class="h1">My payslips</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
+  if(!S.me)return needStaff(x('Slip gaji saya','My payslips'));
+  if(PAY.list===null){loadPayList();return `<h1 class="h1">${x('Slip gaji saya','My payslips')}</h1><div class="card mt16"><p class="empty">${x('Memuatkan…','Loading…')}</p></div>`}
   if(PAY.slip)return slipPage(PAY.slip,'payback');
-  return `<h1 class="h1">My payslips</h1><p class="sub">Tap a month and enter your PIN to open it. You can print it or save it as a PDF.</p>
-<div class="card mt16 plist">${PAY.list.map(m=>`<button class="pm" data-act="payopen" data-m="${esc(m.month)}">${ic('pay',20)}<span><b>${esc(monthName(m.month))}</b><small>Payslip</small></span>${ic('r',18)}</button>`).join('')||'<p class="empty">No payslips yet. They show here once the clinic publishes them.</p>'}</div>`;
+  return `<h1 class="h1">${x('Slip gaji saya','My payslips')}</h1><p class="sub">${x('Tekan sesuatu bulan dan masukkan PIN untuk membukanya. Anda boleh cetak atau simpan sebagai PDF. Slip gaji dalam Bahasa Inggeris.','Tap a month and enter your PIN to open it. You can print it or save it as a PDF.')}</p>
+<div class="card mt16 plist">${PAY.list.map(m=>`<button class="pm" data-act="payopen" data-m="${esc(m.month)}">${ic('pay',20)}<span><b>${esc(monthLoc(m.month))}</b><small>${x('Slip gaji','Payslip')}</small></span>${ic('r',18)}</button>`).join('')||`<p class="empty">${x('Belum ada slip gaji. Ia akan muncul di sini bila klinik menerbitkannya.','No payslips yet. They show here once the clinic publishes them.')}</p>`}</div>`;
 }
 function payOpen(m){
   PAY.want=m;
   if(PAY.pin&&Date.now()-PAY.pinAt<5*6e4)return payUnlock();
-  openSheet(`<div class="sh"><h2>${esc(monthName(m))}</h2><button class="x" data-act="close" aria-label="Close">${ic('x')}</button></div>
-<form id="payPinF"><p class="mu">Payslips are private. Enter your PIN to open it.</p><label class="lbl f" for="payPin">PIN</label><input class="fi" id="payPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required><p class="msg" id="payMsg" role="status"></p><div class="btns mb0"><button class="btn p" type="submit">Open payslip</button></div></form>`);
+  openSheet(`<div class="sh"><h2>${esc(monthLoc(m))}</h2><button class="x" data-act="close" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
+<form id="payPinF"><p class="mu">${x('Slip gaji adalah peribadi. Masukkan PIN untuk membukanya.','Payslips are private. Enter your PIN to open it.')}</p><label class="lbl f" for="payPin">PIN</label><input class="fi" id="payPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required><p class="msg" id="payMsg" role="status"></p><div class="btns mb0"><button class="btn p" type="submit">${x('Buka slip gaji','Open payslip')}</button></div></form>`);
   setTimeout(()=>{const i=$('payPin');if(i)i.focus()},60);
 }
 async function payUnlock(){
-  const i=$('payPin'),pin=i?i.value:PAY.pin,m=$('payMsg');if(m)m.textContent='Opening…';
-  const r=await call('/api/pay/slip',{month:PAY.want,pin}).catch(()=>({error:"Couldn't connect. Try again."}));
+  const i=$('payPin'),pin=i?i.value:PAY.pin,m=$('payMsg');if(m)m.textContent=x('Membuka…','Opening…');
+  const r=await call('/api/pay/slip',{month:PAY.want,pin}).catch(()=>({error:x('Tiada sambungan. Cuba lagi.',"Couldn't connect. Try again.")}));
   if(r.error){PAY.pin='';if(m)m.textContent=r.error;else payOpen(PAY.want);return}
   PAY.pin=pin;PAY.pinAt=Date.now();PAY.slip={...r,code:S.code};closeSheet();draw(1);window.scrollTo(0,0);
 }

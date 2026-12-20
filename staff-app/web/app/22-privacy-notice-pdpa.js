@@ -1,9 +1,9 @@
 /* ---------- privacy notice (PDPA) ---------- */
-let PV={d:null,busy:false,lang:'en'};
+let PV={d:null,busy:false,lang:LANG};
 async function loadPriv(){if(PV.busy)return;PV.busy=true;const r=await call('/api/privacy/state').catch(()=>null);PV.busy=false;PV.d=r&&!r.error?r:{cfg:{keep_years:7,loc_months:12},read_at:null};if(S.view==='privacy'||S.view==='home')draw(1)}
 function privAsk(){
   if(!S.me)return '';if(!PV.d){loadPriv();return ''}if(PV.d.read_at)return '';
-  return `<div class="card pask">${ic('shd',22)}<div><b>How your data is used</b><p class="mu">What this app records about you, why, and how long it's kept. Notis privasi dalam Bahasa Melayu juga ada.</p><div class="btns mb0"><a class="btn p" href="#privacy">Read it</a></div></div></div>`;
+  return `<div class="card pask">${ic('shd',22)}<div><b>${x('Bagaimana data anda digunakan','How your data is used')}</b><p class="mu">${x('Apa yang app ini rekod tentang anda, kenapa, dan berapa lama ia disimpan.',"What this app records about you, why, and how long it's kept. Notis privasi dalam Bahasa Melayu juga ada.")}</p><div class="btns mb0"><a class="btn p" href="#privacy">${x('Baca','Read it')}</a></div></div></div>`;
 }
 function privText(lang,c){
   const ky=c.keep_years,lm=c.loc_months;

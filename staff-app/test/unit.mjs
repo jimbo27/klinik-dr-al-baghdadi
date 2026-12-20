@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const src = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8")
   .replace(/import \{ EmailMessage \} from "cloudflare:email";?\n/, "class EmailMessage {}\n");
-const names = ["payCalc", "payHours", "rosterHours", "countLeave", "workDay", "calendarDay", "localToTs", "netKey", "kioskCodeAt", "privShift", "pushDates", "isDay", "isTime", "prSame", "payClean", "monthDays"];
+const names = ["pushFor", "prefClean", "msDay", "msMonth", "pushDatesMs", "payCalc", "payHours", "rosterHours", "countLeave", "workDay", "calendarDay", "localToTs", "netKey", "kioskCodeAt", "privShift", "pushDates", "isDay", "isTime", "prSame", "payClean", "monthDays"];
 const file = new URL("./.unit-worker.mjs", import.meta.url);
 fs.writeFileSync(file, src + `\nexport { ${names.join(", ")} };\n`);
 const W = await import(file.href);
@@ -85,4 +85,21 @@ test("month days", () => {
 test("payslip figures are cleaned to numbers with 2 decimals", () => {
   const d = W.payClean({ basic: "10,000.00", net: "9758.349", notes: "x<y" });
   assert.equal(d.basic, 10000); assert.equal(d.net, 9758.35); assert.equal(d.notes, "xy");
+});
+
+test("notification settings: turned-off kinds aren't sent, closures always are, Malay text when chosen", () => {
+  const msg = { title: "Leave approved", body: "Annual leave", url: "/#requests", tag: "lv-1", kind: "leave", ms: { title: "Cuti diluluskan", body: "Cuti tahunan" } };
+  assert.equal(W.pushFor(W.prefClean({ mute: ["leave"] }), msg), null);
+  assert.deepEqual(W.pushFor(W.prefClean({}), msg), { title: "Leave approved", body: "Annual leave", url: "/#requests", tag: "lv-1" });
+  assert.equal(W.pushFor(W.prefClean({ lang: "ms" }), msg).title, "Cuti diluluskan");
+  const closed = { title: "The clinic is closed today", body: "x", ms: { title: "Klinik tutup hari ini" } };
+  assert.equal(W.pushFor(W.prefClean({ lang: "ms", mute: ["leave", "payslip", "shift"] }), closed).title, "Klinik tutup hari ini");
+  assert.deepEqual(W.prefClean({ lang: "fr", mute: '["shift","bogus","shift"]' }), { lang: "en", mute: ["shift"] });
+  assert.deepEqual(W.prefClean(null), { lang: "en", mute: [] });
+});
+test("Malay dates are written out without relying on the runtime's locales", () => {
+  assert.equal(W.msDay("2026-12-21"), "Isn 21 Dis");
+  assert.equal(W.msDay("2026-12-25", true), "Jumaat 25 Disember");
+  assert.equal(W.msMonth("2026-08"), "Ogos 2026");
+  assert.equal(W.pushDatesMs(["2026-12-23", "2026-12-21"]), "Isn 21 Dis \u2013 Rab 23 Dis");
 });

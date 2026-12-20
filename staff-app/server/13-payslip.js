@@ -87,7 +87,7 @@ async function handlePayAdmin({ env, settings, path, method, body, url }) {
     for (const r of rows) { const id = byCode[String(r.code || "").toUpperCase()]; if (id && isMonth(r.month) && (!latest[id] || r.month > latest[id])) latest[id] = r.month; }
     for (const [id, m] of Object.entries(latest)) {
       const [y, mo] = m.split("-");
-      await pushNotify(env, { staff: +id }, { title: "Your payslip is ready", body: `${new Date(Date.UTC(+y, +mo - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" })}. Open My payslips and enter your PIN to view or print it.`, url: "/#payslips", tag: "pay-" + m });
+      await pushNotify(env, { staff: +id }, { title: "Your payslip is ready", body: `${new Date(Date.UTC(+y, +mo - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" })}. Open My payslips and enter your PIN to view or print it.`, url: "/#payslips", tag: "pay-" + m, kind: "payslip", ms: { title: "Slip gaji anda sudah sedia", body: `${msMonth(m)}. Buka Slip gaji saya dan masukkan PIN untuk lihat atau cetak.` } });
     }
     return json({ ok: true, published: n, skipped });
   }

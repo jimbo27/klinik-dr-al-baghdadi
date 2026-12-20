@@ -146,6 +146,15 @@ async function main() {
   r = await req("/api/admin/privacy/state", { who: "a" }); ok(r.preview && (r.acks || []).some((a) => a.code === "T01" && a.at), "manager sees who read it and what is due for deletion", r);
   r = await req("/api/admin/privacy/cfg", { who: "a", body: { keep_years: 3, loc_months: 12 } }); ok(r._status === 400, "keeping records under 6 years is refused", r);
 
+  console.log("App settings");
+  r = await req("/api/prefs", { who: "s" }); ok(r.lang === "en" && Array.isArray(r.mute) && !r.mute.length, "staff settings start in English with every notification on", r);
+  r = await req("/api/prefs", { who: "s", body: { lang: "ms", mute: ["payslip", "shift"] } }); ok(r.lang === "ms" && r.mute.join() === "payslip,shift", "staff choose Bahasa Melayu and turn two notifications off", r);
+  r = await req("/api/prefs", { who: "s", body: { mute: ["closures"] } }); ok(r._status === 400, "clinic closures can't be turned off", r);
+  r = await req("/api/prefs", { who: "s", body: { lang: "fr" } }); ok(r._status === 400, "only English or Bahasa Melayu", r);
+  r = await req("/api/prefs", { who: "s" }); ok(r.lang === "ms" && r.mute.length === 2, "settings are kept", r);
+  r = await req("/api/prefs", { who: "s", body: { lang: "en", mute: [] } }); ok(r.lang === "en" && !r.mute.length, "settings change back", r);
+  r = await req("/api/prefs"); ok(r._status === 401, "settings need a staff log-in", r);
+
   console.log("Scheduled jobs");
   for (const c of ["17 19 * * *", "30 14 * * *", "7 1 1 * *"]) {
     const s = await req("/__scheduled?cron=" + encodeURIComponent(c), { raw: true }); ok(s.status === 200, "job " + c + " runs", s.status);

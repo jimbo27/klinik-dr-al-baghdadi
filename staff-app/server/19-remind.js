@@ -16,7 +16,7 @@ async function clockoutReminder(env) {
   const open = results.filter((r) => r.type === "in");
   let reached = 0;
   for (const r of open) {
-    reached += (await pushNotify(env, { staff: r.staff_id }, { title: "Still clocked in", body: `You clocked in at ${hhmm(r.ts)}. If you've finished for the day, open the app and clock out now.`, url: "/#home", tag: "out-" + day })) ? 1 : 0;
+    reached += (await pushNotify(env, { staff: r.staff_id }, { title: "Still clocked in", body: `You clocked in at ${hhmm(r.ts)}. If you've finished for the day, open the app and clock out now.`, url: "/#home", tag: "out-" + day, ms: { title: "Masih clock in", body: `Anda clock in pada ${hhmm(r.ts)}. Jika sudah habis kerja, buka app dan clock out sekarang.` } })) ? 1 : 0;
   }
   if (open.length) {
     await pushNotify(env, { admin: true }, { title: open.length === 1 ? `${open[0].name} is still clocked in` : `${open.length} staff still clocked in`, body: `${open.map((r) => `${r.name} (since ${hhmm(r.ts)})`).join(", ")}. ${reached ? "They've been sent a reminder." : "They don't have notifications on, so they weren't reminded."}`, url: "/#attendance", tag: "out-" + day });
