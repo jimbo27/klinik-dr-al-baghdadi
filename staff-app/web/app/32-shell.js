@@ -1,6 +1,6 @@
 /* ---------- shell ---------- */
 const VIEWS={privacy:vPrivacy,home:vHome,requests:vRequests,apply:vApply,urgent:vUrgent,calendar:vCalendar,documents:vDocs,me:vMe,help:vHelp,approvals:vApprovals,staff:vStaff,settings:vSettings,report:vReport,wifi:vWifi,roster:vRoster,payprep:vPayPrep,attendance:vAtt,people:vPeople,csettings:vClinicSet,balances:vBalances,payslips:vPayslips,payroll:vPayroll,sdocs:vStaffDocs,log:vLog,prefs:vPrefs};
-function openSheet(html,full){$('sp').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
+function openSheet(html,full,cls){$('sp').innerHTML=html;$('sheet').className='sheet'+(full?' full':'')+(cls?' '+cls:'');$('sheet').classList.add('on');document.body.classList.add('lock');setTimeout(()=>{const b=$('sp').querySelector('.x');if(b)b.focus()},30)}
 function closeSheet(){$('sheet').classList.remove('on');document.body.classList.remove('lock')}
 let held=false;
 function draw(force){
