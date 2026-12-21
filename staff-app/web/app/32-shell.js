@@ -106,6 +106,7 @@ document.addEventListener('click',e=>{
     case 'padd':{const a=$('pk_s').value,b=$('pk_e').value||a;if(!okd(a)||!okd(b)||b<a)return flash('Choose a start and end date.');PK.push({start:a,end:b,name:$('pk_n').value.trim().slice(0,60)||'Peak period'});PK.sort((p,q)=>p.start.localeCompare(q.start));draw(1);break}
     case 'pdel':PK.splice(+d.i,1);draw(1);break;
     case 'byear':BY=+d.v;draw(1);break;
+    case 'ygcell':ygSheet(+d.id,d.m);break;
     case 'brec':{const id=+d.id;BOPEN.has(id)?BOPEN.delete(id):BOPEN.add(id);draw(1);break}
     case 'bcsv':balCsv();break;
     case 'logcsv':logCsv();break;

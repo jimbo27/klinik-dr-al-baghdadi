@@ -30,7 +30,7 @@ function reqSheet(id){
   const r=S.myReq.find(v=>v.id===id)||S.all.find(v=>v.id===id);if(!r)return;
   const mine=S.myReq.includes(r),s=status(r),future=(datesOf(r).slice(-1)[0]||'')>=TODAY,ds=mine?myDocs(r.id):S.adocs.filter(d=>d.req_id===r.id);
   openSheet(`<div class="sh"><h2 class="ttl">${chip(r.type)}${mine?'':esc(tc(nm(r.staff_id)))+', '}${esc(tn(r.type))}</h2><button class="x" data-act="close" aria-label="${x('Tutup','Close')}">${ic('x')}</button></div>
-<span class="st ${s}">${stl(s)}</span>${r.urgent?' <span class="st cancelled">'+x('Segera','Urgent')+'</span>':''}
+${reqSteps(r)}
 <div class="chk"><dl><dt>${x('Tarikh','Dates')}</dt><dd>${esc(rRange(r))}${r.half?` (${half(r.half)})`:''}</dd><dt>${x('Dikira','Counted')}</dt><dd>${esc(dl(countDays(r)))}</dd><dt>${x('Kembali kerja','Back at work')}</dt><dd>${esc(fdw(backAt(r)))}</dd>${r.reason?`<dt>${x('Sebab','Reason')}</dt><dd>${esc(r.reason)}</dd>`:''}${r.standin?`<dt>${x('Pengganti','Stand-in')}</dt><dd>${esc(nm(r.standin))}</dd>`:''}${r.contact?`<dt>${x('Telefon','Contact')}</dt><dd>${esc(r.contact)}</dd>`:''}<dt>${x('Dihantar','Sent')}</dt><dd>${esc(fts(r.created_at))}</dd>${r.note?`<dt>${x('Nota pengurus','Manager\'s note')}</dt><dd>${esc(r.note)}</dd>`:''}</dl></div>
 <p class="lbl">${x('Dokumen','Documents')}</p><div class="files">${ds.map(docRow).join('')||'<p class="empty">'+x('Tiada dokumen.','No documents.')+'</p>'}</div>
 ${mine&&ds.length<5&&s!=='cancelled'?`<label class="up">${ic('clip',18)}${x('Tambah gambar atau PDF','Add a photo or PDF')}<input type="file" accept="image/*,application/pdf" data-file="req" data-id="${esc(r.id)}"></label>`:''}

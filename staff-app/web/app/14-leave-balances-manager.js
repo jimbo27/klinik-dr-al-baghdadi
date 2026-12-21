@@ -19,10 +19,11 @@ function vBalances(){
   const yr=BY||YEAR,ids=staffIds();
   return `<h1 class="h1">Leave balances</h1><p class="sub">What each staff member has left in ${yr}, and every leave record behind it.</p>
 <div class="seg m0 mt16" role="group">${[YEAR-1,YEAR,YEAR+1].map(y=>`<button data-act="byear" data-v="${y}" aria-pressed="${y===yr}">${y}</button>`).join('')}</div>
+${ids.length?yearGrid(ids,yr):''}
 ${ids.map(id=>{const b=balOf(id,yr),recs=recsOf(id,yr),open=BOPEN.has(id),s=S.staff.find(v=>v.id===id)||{};
   const pendN=b.reduce((a,v)=>a+v.pend,0);
-  return `<div class="card bal"><div class="sh m0"><h2 class="h18">${esc(tc(nm(id)))} <span class="mu">${esc(s.code||'')}</span></h2>${pendN?`<span class="st pending">${esc(dl(pendN))} pending</span>`:''}</div>
-<div class="bt">${b.map(v=>`<div class="br"><span class="ttl n">${chip(v.t.k)}${esc(tn(v.t.k))}</span>${v.ent==null?`<span class="bv"><b>${esc(nf(v.used))}</b> taken</span>`:`<span class="bv"><b class="${v.left<0?'warn':''}">${esc(nf(v.left))}</b> of ${esc(nf(v.ent))} left</span>`}${v.ent!=null&&(v.used||v.el)?`<span class="mu bs">${esc(nf(v.used))} used${v.el?` (incl. ${esc(nf(v.el))} emergency)`:''}</span>`:''}</div>`).join('')}</div>
+  return `<div class="card bal"><div class="bhd">${avatar(id)}<span><b>${esc(tc(nm(id)))}</b><small>${esc(s.code||'')}${s.role?' · '+esc(s.role):''}</small></span>${pendN?`<span class="st pending">${esc(dl(pendN))} waiting</span>`:''}</div>
+${balViz(id,yr)}
 <button class="lnk" data-act="brec" data-id="${id}" aria-expanded="${open}">${open?'Hide':'Show'} ${recs.length} ${recs.length===1?'record':'records'}</button>
 ${open?`<div class="recs">${recs.map(r=>{const st=status(r);return `<button class="rr" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><b>${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''}</b><span class="mu">${esc(tn(r.type))}, ${esc(dl(countDays(r,String(yr))))}${r.reason&&r.reason!=='Past leave recorded by admin'?', '+esc(r.reason):''}</span></span><span class="st ${st}">${stl(st)}</span></button>`}).join('')||'<p class="empty">No leave in '+yr+'.</p>'}</div>`:''}</div>`}).join('')||'<div class="card"><p class="empty">No active staff.</p></div>'}
 <div class="btns"><button class="btn" data-act="bcsv">${ic('dl',18)}Download ${yr} records (CSV)</button></div>`;
