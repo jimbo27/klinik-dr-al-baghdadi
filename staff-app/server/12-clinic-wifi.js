@@ -45,6 +45,8 @@ async function secOnsite(env, ip) {
   return { net_check: nets.length > 0, onsite: nets.length === 0 || nets.some((n) => n.net === net) };
 }
 __name(secOnsite, "secOnsite");
+// Demo staff accounts (settings.demo_staff) skip the location and clinic Wi-Fi checks, so the manager can try the app anywhere.
+var demoStaff = /* @__PURE__ */ __name((settings) => { try { const v = JSON.parse(settings.demo_staff || "[]"); return Array.isArray(v) ? v.map(Number) : []; } catch { return []; } }, "demoStaff");
 var SEC_TEXT = {
   wifi: "Not on the clinic Wi-Fi",
   shared: "Done on a phone another staff member used today",
@@ -57,7 +59,7 @@ async function secAfterPunch(env, staff, punchId, o) {
   const flags = [];
   const nets = await secNets(env);
   let via = null;
-  if (nets.length && !nets.some((n) => n.net === net)) {
+  if (nets.length && !o.demo && !nets.some((n) => n.net === net)) {
     if (o.code && o.settings && await kioskCheck(env, o.settings, o.code)) via = "code";
     else flags.push("wifi");
   }

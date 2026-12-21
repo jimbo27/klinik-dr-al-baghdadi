@@ -83,9 +83,10 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
       today: todays.map((p) => ({ type: p.type, ts: p.ts, voided: !!p.voided, manual: p.source === "manual" })),
       today_ms: summariseDay(todays, today, staff.shift_start, settings.grace_min).ms,
       month: { label: month, ms: monthMs, days: daysPresent, lates },
-      geofence: settings.geofence === "1",
+      geofence: settings.geofence === "1" && !demoStaff(settings).includes(staff.id),
+      demo: demoStaff(settings).includes(staff.id),
       radius: +settings.radius_m,
-      ...await secOnsite(env, ip),
+      ...demoStaff(settings).includes(staff.id) ? { net_check: false, onsite: true } : await secOnsite(env, ip),
       kiosk: !!settings.kiosk_key
     });
   }
@@ -105,7 +106,8 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
     const lat = Number(body.lat), lng = Number(body.lng), acc = Number(body.acc);
     const hasFix = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
     const dist = hasFix ? Math.round(distanceM(lat, lng, +settings.clinic_lat, +settings.clinic_lng)) : null;
-    if (settings.geofence === "1") {
+    const demo = demoStaff(settings).includes(staff.id);
+    if (settings.geofence === "1" && !demo) {
       if (!hasFix)
         return fail("Lokasi diperlukan. Benarkan akses lokasi (GPS) untuk laman ini.", 422);
       const accuracy = Number.isFinite(acc) ? acc : 9999;
@@ -146,7 +148,7 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
     ).run();
     if (!res.meta.changes)
       return fail("Rekod sudah dihantar. Tunggu sebentar.", 409);
-    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin, code: body.code, settings, fpFlag: fpc.flag });
+    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin, code: body.code, settings, fpFlag: fpc.flag, demo });
     return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags, via: sec.via, on_leave: sec.on_leave, fp: !!fpc.fp });
   }
   if (path === "pin" && method === "POST") {

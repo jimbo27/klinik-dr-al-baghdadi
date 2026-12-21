@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const src = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8")
   .replace(/import \{ EmailMessage \} from "cloudflare:email";?\n/, "class EmailMessage {}\n");
-const names = ["pushFor", "prefClean", "msDay", "msMonth", "pushDatesMs", "payCalc", "payHours", "rosterHours", "countLeave", "workDay", "calendarDay", "localToTs", "netKey", "kioskCodeAt", "privShift", "pushDates", "isDay", "isTime", "prSame", "payClean", "monthDays", "pkCbor", "pkAuthData", "pkCoseJwk", "pkDerToRaw", "pkClientData", "fpStaff", "pkB64", "pkBytes"];
+const names = ["pushFor", "prefClean", "msDay", "msMonth", "pushDatesMs", "payCalc", "payHours", "rosterHours", "countLeave", "workDay", "calendarDay", "localToTs", "netKey", "kioskCodeAt", "privShift", "pushDates", "isDay", "isTime", "prSame", "payClean", "monthDays", "pkCbor", "pkAuthData", "pkCoseJwk", "pkDerToRaw", "pkClientData", "fpStaff", "demoStaff", "pkB64", "pkBytes"];
 const file = new URL("./.unit-worker.mjs", import.meta.url);
 fs.writeFileSync(file, src + `\nexport { ${names.join(", ")} };\n`);
 const W = await import(file.href);
@@ -141,4 +141,5 @@ test("fingerprint key from setup is read and a clock-in signature verifies; a ch
   data[40] ^= 1;
   assert.ok(!await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, W.pkDerToRaw(toDer(raw)), data));
   assert.deepEqual(W.fpStaff({ fp_staff: "[3]" }), [3]); assert.deepEqual(W.fpStaff({}), []);
+  assert.deepEqual(W.demoStaff({ demo_staff: "[3]" }), [3]); assert.deepEqual(W.demoStaff({ demo_staff: "bad" }), []);
 });
