@@ -6,7 +6,7 @@ let PRS={d:null,busy:false};
 const buzz=ms=>{if(PREF.get('buzz')!=='off'&&navigator.vibrate)navigator.vibrate(ms)};
 function applyLook(){
   const r=document.documentElement,t=PREF.get('theme'),z=PREF.get('size');
-  if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
+  if(t==='light'||t==='dark'||t==='gold')r.dataset.theme=t;else delete r.dataset.theme;
   if(z==='l'||z==='xl')r.dataset.size=z;else delete r.dataset.size;
   const m=document.querySelector('meta[name=theme-color]');
   if(m)requestAnimationFrame(()=>{const c=getComputedStyle(document.body).backgroundColor;if(c)m.content=c});
@@ -28,8 +28,8 @@ function vPrefs(){
   const th=PREF.get('theme')||'auto',sz=PREF.get('size')||'m';
   let h=`<h1 class="h1">${x('Tetapan app','App settings')}</h1><p class="sub">${x('Tema, saiz teks dan getaran hanya untuk telefon ini.','Theme, text size and vibration are for this phone only.')}</p>`;
   h+=`<h2 class="h2">${x('Rupa','Look')}</h2><div class="card prf">
-<p class="lbl f">${x('Tema','Theme')}</p>${segP('theme',th,[['auto',x('Ikut telefon','Automatic')],['light',x('Cerah','Light')],['dark',x('Gelap','Dark')]])}
-<p class="hint2">${x('Ikut telefon bertukar sendiri antara cerah dan gelap mengikut tetapan telefon anda.',"Automatic switches between light and dark with your phone's setting.")}</p>
+<p class="lbl f">${x('Tema','Theme')}</p>${segP('theme',th,[['auto',x('Ikut telefon','Automatic')],['light',x('Cerah','Light')],['dark',x('Gelap','Dark')],['gold',x('Emas','Gold')]])}
+<p class="hint2">${th==='gold'?x('Emas: hitam dan emas, seperti laman web klinik.',"Gold: black and gold, like the clinic's website."):x('Ikut telefon bertukar sendiri antara cerah dan gelap mengikut tetapan telefon anda.',"Automatic switches between light and dark with your phone's setting.")}</p>
 <p class="lbl">${x('Saiz teks','Text size')}</p>${segP('size',sz,[['m',x('Biasa','Standard')],['l',x('Besar','Large')],['xl',x('Lebih besar','Larger')]])}
 <p class="prv">${x('Beginilah rupa teks dalam app.','This is how text looks in the app.')}</p></div>`;
   h+=`<h2 class="h2">${x('Bahasa','Language')}</h2><div class="card prf">${segP('lang',LANG,[['en','English'],['ms','Bahasa Melayu']])}

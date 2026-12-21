@@ -24,7 +24,9 @@ var PAGES = {
   "/reset.js": ["reset.js", "text/javascript; charset=utf-8"],
   "/admin/verify": ["verify.html", "text/html; charset=utf-8"],
   "/verify.js": ["verify.js", "text/javascript; charset=utf-8"],
-  "/fonts/archivo.woff2": ["archivo.woff2", "font/woff2", "public, max-age=31536000, immutable"]
+  "/fonts/archivo.woff2": ["archivo.woff2", "font/woff2", "public, max-age=31536000, immutable"],
+  "/fonts/playfair.woff2": ["playfair.woff2", "font/woff2", "public, max-age=31536000, immutable"],
+  "/fonts/playfair-italic.woff2": ["playfair-italic.woff2", "font/woff2", "public, max-age=31536000, immutable"]
 };
 var worker_default = {
   async scheduled(event, env, ctx) {

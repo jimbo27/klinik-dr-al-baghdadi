@@ -52,7 +52,7 @@ function vHome(){
   let h='';
   if(S.me){
     const a=S.att,mo=myNow().toLocaleDateString(LOC(),{month:'long'});
-    h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${x('Hai','Hello')}, ${esc(nm(S.me))}</h1>
+    h+=`<section class="today"><i class="spot" aria-hidden="true"></i><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${x('Hai','Hello')}, <em>${esc(nm(S.me))}</em></h1>
 ${clockCard()}
 ${a?`<p class="month">${esc(mo)} ${x('setakat ini','so far')}: <b>${esc(a.month.days)}</b> ${x('hari hadir',a.month.days==1?'day present':'days present')}, <b class="${a.month.lates?'late':''}">${esc(a.month.lates)}</b> ${x('lewat','late')}, <b>${esc(Math.round(a.month.ms/36e5))}${x('j','h')}</b> ${x('bekerja','worked')}.</p>`:''}
 <a class="urg" href="#urgent">${ic('th',18)}<span>${x('Tak dapat datang hari ini? <u>Hantar cuti segera</u>',"Can't come in today? <u>Send urgent leave</u>")}</span></a></section>`;
@@ -60,7 +60,7 @@ ${a?`<p class="month">${esc(mo)} ${x('setakat ini','so far')}: <b>${esc(a.month.
     h+=nextLeave();
     h+=myShifts();
   }else{
-    h+=`<section class="today"><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${x('Hai','Hello')}${S.cfg.approver?', '+esc(tc(S.cfg.approver)):''}</h1><p class="mu">${x('Pengurus klinik','Clinic manager')}</p></section>`;
+    h+=`<section class="today"><i class="spot" aria-hidden="true"></i><p class="dline">${esc(fdl(TODAY))}</p><h1 class="hello">${x('Hai','Hello')}${S.cfg.approver?', <em>'+esc(tc(S.cfg.approver))+'</em>':''}</h1><p class="mu">${x('Pengurus klinik','Clinic manager')}</p></section>`;
   }
   h+=installCard();
   h+=pushAsk();

@@ -8,7 +8,13 @@ function draw(force){
   const a=document.activeElement;
   if(!force&&a&&$('view').contains(a)&&a.matches('input,textarea,select')){held=true;return}
   held=false;
-  $('view').innerHTML=(VIEWS[S.view]||vHome)();
+  // A screen you open rises in once. If it redraws while still rising (its data arrived), the new blocks
+  // carry on from the same point instead of starting again: the delay goes negative by the time passed.
+  const vw=$('view');
+  if(S.enter){S.enter=0;draw.at=Date.now();vw.classList.remove('enter');void vw.offsetWidth}
+  vw.innerHTML=(VIEWS[S.view]||vHome)();
+  const el=Date.now()-(draw.at||0);
+  if(el<1300){vw.style.setProperty('--el',-el+'ms');vw.classList.add('enter')}else vw.classList.remove('enter');
   $('view').querySelectorAll('[data-w]').forEach(e=>{e.style.width=e.dataset.w+'%'});
   $('view').querySelectorAll('[data-l]').forEach(e=>{e.style.left=e.dataset.l+'%'});
   document.querySelectorAll('.nav [data-n]').forEach(n=>n.dataset.n===S.view?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
@@ -16,7 +22,7 @@ function draw(force){
 }
 function route(){
   let v=location.hash.slice(1)||'home';if(!VIEWS[v])v='home';
-  if(v!==S.view){if(v==='apply'&&W.step===4)W.step=1;if(v==='settings'){HOL=null;PK=null;CPL=null}window.scrollTo(0,0)}
+  if(v!==S.view){S.enter=1;if(v==='apply'&&W.step===4)W.step=1;if(v==='settings'){HOL=null;PK=null;CPL=null}window.scrollTo(0,0)}
   S.view=v;closeSheet();draw(true);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))draw()}},0));

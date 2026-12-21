@@ -874,3 +874,80 @@ button.ygc:not(:disabled){cursor:pointer}
 @media (prefers-reduced-motion:reduce){.fpw.hold .fpr .pr{animation:none;stroke-dashoffset:40}}
 /* small phones: keep the full month name ("Disember 2026") in the calendar bar */
 @media (max-width:360px){.ctb{gap:0}.ctb h2{font-size:18px}.ctb .ib{width:34px}.ctb .btn{padding:8px 9px;font-size:14px}}
+
+/* ===================== Gold theme: the clinic website's look =====================
+   Black and warm gold, Playfair Display for titles with the name in gold italics, a spotlight over the
+   greeting, a little drifting dust, film grain, and screens that rise in when you open them.
+   Only applies when App settings → Theme → Gold. Motion stops when the phone asks for less motion. */
+@font-face{font-family:"Playfair";src:url(/fonts/playfair.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Playfair";src:url(/fonts/playfair-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+.hello em{font-style:normal}
+.spot{display:none}
+:root[data-theme=gold]{color-scheme:dark;
+--paper:#0a0806;--surface:#15100c;--sunk:#120e0a;
+--ink:#efe6d6;--ink2:rgba(239,230,214,.62);--line:rgba(239,230,214,.09);--line2:rgba(239,230,214,.17);
+--green:#c9a46a;--green-d:#e6c891;--green2:#211a12;--on:#140d05;
+--berry:#f0919c;--berry2:#33171b;--amber:#e3955a;--amber2:#2e1d10;
+--a1:rgba(201,164,106,.13);--a2:#0d0a07;--a3:#120d09;--a4:#0d0a07;
+--glass:rgba(23,17,12,.66);--glass2:rgba(33,25,17,.8);--gsunk:rgba(239,230,214,.045);
+--rim:rgba(230,200,145,.13);--edge:rgba(0,0,0,.55);--shc:rgba(0,0,0,.75);--hi:rgba(230,200,145,.07);--sw:#3b3127;
+--gold:#c9a46a;--gold2:#e6c891;--serif:"Playfair",Georgia,"Times New Roman",serif;
+--r2:8px;--r3:14px}
+:root[data-theme=gold] body::before{background:
+ radial-gradient(60vmax 46vmax at 50% -8%,rgba(201,164,106,.16),transparent 62%),
+ radial-gradient(50vmax 40vmax at 100% 100%,rgba(120,84,40,.10),transparent 70%),var(--paper)}
+/* film grain, like the website */
+:root[data-theme=gold] body::after{content:"";position:fixed;inset:-50%;z-index:60;pointer-events:none;opacity:.07;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ animation:gGrain 1.2s steps(4) infinite}
+@keyframes gGrain{0%{transform:translate(0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(0)}}
+/* titles */
+:root[data-theme=gold] .h1{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.01em;font-stretch:100%}
+:root[data-theme=gold] .h2{font-family:var(--serif);font-weight:400;font-size:21px;letter-spacing:0}
+:root[data-theme=gold] .sh h2,:root[data-theme=gold] .h18,:root[data-theme=gold] .ctb h2{font-family:var(--serif);font-weight:400;font-stretch:100%}
+:root[data-theme=gold] .brand b{font-family:var(--serif);font-weight:400;font-size:15.5px;letter-spacing:.01em}
+/* Home: spotlight over the greeting, gold italic name with a slow shimmer */
+:root[data-theme=gold] .today{position:relative;isolation:isolate}
+:root[data-theme=gold] .spot{display:block;position:absolute;z-index:-1;left:50%;top:-110px;width:min(320px,80vw);height:290px;transform:translateX(-50%);pointer-events:none;
+ background:linear-gradient(180deg,rgba(230,200,145,.20),rgba(230,200,145,0) 85%);clip-path:polygon(41% 0,59% 0,100% 100%,0 100%);filter:blur(6px);opacity:.75;animation:gSpot 1.6s ease-out both}
+:root[data-theme=gold] .spot::after{content:"";position:absolute;inset:0;background-image:
+ radial-gradient(1.4px 1.4px at 30% 40%,#e6c891,transparent),radial-gradient(1px 1px at 62% 28%,#e6c891,transparent),
+ radial-gradient(1.2px 1.2px at 48% 70%,#e6c891,transparent),radial-gradient(1px 1px at 70% 62%,#e6c891,transparent),
+ radial-gradient(1.3px 1.3px at 38% 82%,#e6c891,transparent),radial-gradient(1px 1px at 55% 50%,#e6c891,transparent);
+ animation:gDust 9s ease-in-out infinite alternate}
+@keyframes gSpot{from{opacity:0;transform:translateX(-50%) scaleY(.6)}to{opacity:.75;transform:translateX(-50%) scaleY(1)}}
+@keyframes gDust{from{transform:translateY(0)}to{transform:translateY(-14px)}}
+:root[data-theme=gold] .dline{text-transform:uppercase;letter-spacing:.32em;font-size:10.5px;color:var(--gold)}
+:root[data-theme=gold] .hello{font-family:var(--serif);font-weight:400;font-size:36px;letter-spacing:-.01em;font-stretch:100%;line-height:1.12}
+:root[data-theme=gold] .hello em{font-style:italic;color:var(--gold2);background:linear-gradient(100deg,var(--gold) 20%,#f6e2b8 42%,var(--gold2) 50%,var(--gold) 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gFlow 7s linear infinite}
+@keyframes gFlow{to{background-position:-220% 0}}
+/* the clock in the website's serif */
+:root[data-theme=gold] .tm{font-family:var(--serif);font-weight:400;font-stretch:100%;font-size:62px;letter-spacing:-.01em}
+:root[data-theme=gold] .tm .ss{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold)}
+/* buttons: solid gold, small capitals spaced out */
+:root[data-theme=gold] .btn.p{background:linear-gradient(180deg,#e6c891,#c9a46a);color:#140d05;border-color:transparent;text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:700;box-shadow:0 10px 24px -12px rgba(201,164,106,.55)}
+:root[data-theme=gold] .btn.p:hover{background:linear-gradient(180deg,#f0d6a4,#d4b07a)}
+:root[data-theme=gold] .btn.p .ic{color:#140d05}
+:root[data-theme=gold] .lnk{color:var(--gold2)}
+:root[data-theme=gold] .nav{border-color:rgba(230,200,145,.16)}
+:root[data-theme=gold] .nav .fab i{background:linear-gradient(180deg,#e6c891,#c9a46a);box-shadow:0 8px 18px -8px rgba(201,164,106,.7)}
+:root[data-theme=gold] .nav [aria-current]:not(.fab)::before{background:rgba(201,164,106,.13)}
+:root[data-theme=gold] .card,:root[data-theme=gold] .shiftc{box-shadow:inset 0 1px 0 var(--hi),0 0 0 .5px var(--edge),0 24px 50px -30px rgba(0,0,0,.8)}
+/* fingerprint and slider in gold; clock-out stays rose so it can't be mistaken */
+:root[data-theme=gold] .fpw{--fc:var(--gold);--fbg:rgba(201,164,106,.1)}
+:root[data-theme=gold] .fpw.out{--fc:var(--berry);--fbg:rgba(240,145,156,.09)}
+:root[data-theme=gold] .fpw.did .fp{color:#140d05}
+:root[data-theme=gold] .fpl{font-family:var(--serif);font-weight:400;font-size:18px}
+:root[data-theme=gold] .fpw:not(.out):not(.did):not(.setup) .fp{animation:gGlow 3.2s ease-in-out infinite}
+@keyframes gGlow{50%{box-shadow:0 0 0 10px rgba(201,164,106,.05),0 0 40px rgba(201,164,106,.18)}}
+/* screens rise in when you open them, one block after another */
+:root[data-theme=gold] #view.enter>*{--d:0s;animation:gUp .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--el,0ms) + var(--d))}
+:root[data-theme=gold] #view.enter>:nth-child(2){--d:.07s}
+:root[data-theme=gold] #view.enter>:nth-child(3){--d:.14s}
+:root[data-theme=gold] #view.enter>:nth-child(4){--d:.21s}
+:root[data-theme=gold] #view.enter>:nth-child(5){--d:.28s}
+:root[data-theme=gold] #view.enter>:nth-child(n+6){--d:.35s}
+@keyframes gUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+ :root[data-theme=gold] body::after,:root[data-theme=gold] .spot,:root[data-theme=gold] .spot::after,:root[data-theme=gold] .hello em,:root[data-theme=gold] .fp,:root[data-theme=gold] #view.enter>*{animation:none!important}}
+.seg.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.n4 button{font-size:13px;padding:0 2px}
