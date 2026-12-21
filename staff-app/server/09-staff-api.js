@@ -69,6 +69,7 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
     return json({
       now,
       day: today,
+      cash: cashStaff(settings).includes(staff.id),
       name: staff.name,
       code: staff.code,
       role: staff.role,

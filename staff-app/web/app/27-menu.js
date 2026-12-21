@@ -4,7 +4,7 @@
 const MI={ // icon tint for each destination
   approvals:'g',attendance:'b',roster:'v',report:'a',balances:'b',payroll:'g',sdocs:'s',log:'s',
   people:'v',staff:'g',settings:'a',wifi:'b',csettings:'s',
-  documents:'s',payslips:'g',me:'b',prefs:'v',privacy:'s',help:'a',install:'b',setup:'s'};
+  cashbook:'a',cash:'a',documents:'s',payslips:'g',me:'b',prefs:'v',privacy:'s',help:'a',install:'b',setup:'s'};
 const initials=s=>String(s||'').replace(/^dr\.?\s+/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
 function menu(sub){
   const me=S.staff.find(s=>s.id===S.me);
@@ -23,12 +23,12 @@ function menu(sub){
   if(S.admin){
     const pend=pendList().length,chk=S.sec?((S.sec.flagged||[]).length+(S.sec.missing||[]).length):0;
     const tile=(v,i,l,n)=>`<a class="mtile" href="#${v}" ${S.view===v?'aria-current="page"':''}><span class="mt t-${MI[v]}">${ic(i,20)}</span><span>${l}</span>${badge(n)}</a>`;
-    h+=`<p class="mg2">${x('Pengurus','Manager')}</p><div class="mgrid">${tile('approvals','shd',x('Kelulusan','Approvals'),pend)}${tile('attendance','clock','Attendance',chk)}${tile('roster','cal','Roster')}${tile('payroll','pay','Payslips')}${tile('report','chart',x('Laporan','Report'))}${tile('balances','list','Balances')}${tile('sdocs','doc','Documents')}${tile('log','shd','Activity')}</div>
+    h+=`<p class="mg2">${x('Pengurus','Manager')}</p><div class="mgrid">${tile('approvals','shd',x('Kelulusan','Approvals'),pend)}${tile('attendance','clock','Attendance',chk)}${tile('roster','cal','Roster')}${tile('payroll','pay','Payslips')}${tile('report','chart',x('Laporan','Report'))}${tile('balances','list','Balances')}${tile('sdocs','doc','Documents')}${tile('log','shd','Activity')}${tile('cashbook','pay','Cash')}</div>
 <div class="mgrp">${btnRow('msetup','set','setup','Clinic setup','<span class="mhint">Staff, leave, Wi-Fi</span>')}</div>`;
   }
   if(S.me){
     const sign=typeof toSign==='function'?toSign().length:0;
-    h+=`<p class="mg2">${x('Saya','You')}</p><div class="mgrp">${row('payslips','pay',x('Slip gaji saya','My payslips'),badge(sign))}${row('documents','doc',x('Dokumen saya','My documents'))}${row('me','user',x('Profil & PIN','Profile & PIN'))}</div>`;
+    h+=`<p class="mg2">${x('Saya','You')}</p><div class="mgrp">${canCash()?row('cash','pay',x('Tunai klinik','Clinic cash')):''}${row('payslips','pay',x('Slip gaji saya','My payslips'),badge(sign))}${row('documents','doc',x('Dokumen saya','My documents'))}${row('me','user',x('Profil & PIN','Profile & PIN'))}</div>`;
   }
   h+=`<div class="mgrp">${row('prefs','set',x('Tetapan app','App settings'))}${isStandalone()?'':btnRow('install','phone','install',x('Pasang di telefon','Install on your phone'))}${row('privacy','shd',x('Data & privasi','Data & privacy'))}${row('help','help',x('Bantuan','Help'))}</div>`;
   h+=`<div class="mgrp mout">${S.me?`<button class="mr" type="button" data-act="logout"><span class="ml">${x('Log keluar','Log out')}</span></button>`:`<button class="mr" type="button" data-act="showlogin"><span class="ml g">${x('Log masuk staff','Staff log in')}</span></button>`}${S.admin?`<button class="mr" type="button" data-act="mlogout"><span class="ml">Log out of manager</span></button>`:''}</div>

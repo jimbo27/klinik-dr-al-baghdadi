@@ -202,6 +202,29 @@ async function main() {
     await req("/api/admin/leave/cfg", { who: "a", body: { ...cfg, cp: [] } });
   }
 
+  console.log("Clinic cash");
+  {
+    const JPG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==";
+    ok((await req("/api/cash", { who: "s" }))._status === 403, "clinic cash is closed to staff who aren't switched on", null);
+    const sid = ((await req("/api/admin/staff", { who: "a" })).rows || []).find((v) => v.code === "T01").id;
+    r = await req("/api/admin/cash/staff", { who: "a", body: { ids: [sid] } }); ok(r.ok, "manager switches clinic cash on for the front desk", r);
+    ok((await req("/api/me", { who: "s" })).cash === true, "the app knows to show Clinic cash to them", null);
+    r = await req("/api/cash/add", { who: "s", body: { amount: "abc", item: "Panadol" } }); ok(r._status === 400, "an amount is needed", r);
+    r = await req("/api/cash/add", { who: "s", body: { amount: "45.90", item: "Panadol 2 boxes", category: "medicine", vendor: "Farmasi Nilai", receipt: { mime: "image/jpeg", data: JPG } } });
+    ok(r.ok && r.balance === -4590, "staff record a payment with a receipt; the drawer goes down by RM45.90", r);
+    const cid = r.id;
+    const st = await req("/api/cash", { who: "s" }); ok(st.rows.length === 1 && st.rows[0].receipt && st.rows[0].category === "medicine", "staff see it in the list", st.rows && st.rows[0]);
+    const rc = await req("/api/cash/receipt/" + cid, { who: "s", raw: true }); ok(rc.status === 200 && rc.buf[0] === 0xff && rc.buf[1] === 0xd8, "the receipt photo opens", rc.status);
+    r = await req("/api/admin/cash/topup", { who: "a", body: { amount: "500" } }); ok(r.ok && r.balance === 45410, "manager adds RM500; RM454.10 should be in the drawer", r);
+    r = await req("/api/cash/add", { who: "s", body: { amount: "12", item: "Mineral water", category: "food" } }); const c2 = r.id;
+    r = await req("/api/cash/cancel", { who: "s", body: { id: c2 } }); ok(r.ok && r.balance === 45410, "staff can cancel their own entry the same day", r);
+    r = await req("/api/admin/cash/check", { who: "a", body: { id: cid } }); ok(r.ok, "manager marks an entry checked", r);
+    r = await req("/api/cash/cancel", { who: "s", body: { id: cid } }); ok(r._status === 400, "a checked entry can't be cancelled by staff", r);
+    const mb = await req("/api/admin/cash?month=" + myToday().slice(0, 7), { who: "a" }); ok(mb.rows.length === 3 && mb.balance === 45410 && mb.rows.some((v) => v.checked), "the manager's cash book has every entry and the balance", { n: mb.rows && mb.rows.length, b: mb.balance });
+    const xl = await req("/api/admin/cash/export.xlsx?month=" + myToday().slice(0, 7), { who: "a", raw: true }); ok(xl.status === 200 && xl.buf[0] === 0x50 && xl.buf.toString("latin1").includes("Cash book"), "the cash book downloads as Excel", xl.status);
+    ok((await req("/api/admin/cash"))._status === 401, "the cash book needs the manager", null);
+  }
+
   console.log("App settings");
   r = await req("/api/prefs", { who: "s" }); ok(r.lang === "en" && Array.isArray(r.mute) && !r.mute.length, "staff settings start in English with every notification on", r);
   r = await req("/api/prefs", { who: "s", body: { lang: "ms", mute: ["payslip", "shift"] } }); ok(r.lang === "ms" && r.mute.join() === "payslip,shift", "staff choose Bahasa Melayu and turn two notifications off", r);

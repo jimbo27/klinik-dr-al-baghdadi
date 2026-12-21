@@ -134,6 +134,17 @@ async function route(request, env) {
       return fail("Sila log masuk sebagai admin.", 401);
     return handleLogAdmin(ctx);
   }
+  if (path === "/api/admin/cash" || path.startsWith("/api/admin/cash/")) {
+    if (!await isAdmin(request, settings))
+      return fail("Sila log masuk sebagai admin.", 401);
+    return handleCashAdmin({ ...ctx, path: path.slice("/api/admin/cash".length).replace(/^\//, "") });
+  }
+  if (path === "/api/cash" || path.startsWith("/api/cash/")) {
+    const staff = await currentStaff(request, env, settings);
+    if (!staff)
+      return fail("Please log in.", 401);
+    return handleCash({ ...ctx, staff, path: path.slice("/api/cash".length).replace(/^\//, "") });
+  }
   if (path.startsWith("/api/admin/pay/")) {
     if (!await isAdmin(request, settings))
       return fail("Sila log masuk sebagai admin.", 401);
