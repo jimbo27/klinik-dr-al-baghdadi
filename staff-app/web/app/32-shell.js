@@ -93,6 +93,9 @@ document.addEventListener('click',e=>{
     case 'cmonth':C.view='month';C.cur=d.d;C.sel=d.d.slice(0,7)===TODAY.slice(0,7)?TODAY:d.d;draw(1);break;
     case 'capply':W=blankW();W.dates=[d.d];W.m=d.d.slice(0,8)+'01';FILES=[];location.hash='#apply';break;
     case 'dec':{const r=PEND[+d.i];const n=$('note'+d.i);if(r)decide(r,d.v,n?n.value:'',b);break}
+    case 'aptab':AP.tab=d.v;AP.more=12;draw(1);window.scrollTo(0,0);break;
+    case 'apwho':AP.who=+d.v;AP.more=12;draw(1);break;
+    case 'apmore':AP.more+=12;draw(1);break;
     case 'undo':{const r=HIST[+d.i];if(r)decide(r,'undo','',b);break}
     case 'ssave':sSave(+d.id,b);break;
     case 'sreview':b.disabled=true;call('/api/admin/sec/review',{id:+d.id}).then(v=>{if(v.error){flash(v.error);b.disabled=false;return}flash('Marked as checked.');loadSec()});break;

@@ -798,3 +798,17 @@ button.ygc:not(:disabled){cursor:pointer}
 .steps2 .s-next i{border-color:var(--green)}
 .steps2 b{display:block;font-weight:650;font-size:15px}.steps2 small{display:block;color:var(--ink2);font-size:13px;margin-top:1px}
 .steps2 .ic{width:12px;height:12px}
+
+/* approvals: waiting / decided */
+.aptabs .mb{margin-left:4px;vertical-align:1px}
+.chips2{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.chips2 button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--rim);background:var(--glass2);box-shadow:0 0 0 .5px var(--edge);color:var(--ink);font-size:14px;font-weight:600}
+.chips2 button b{color:var(--ink2);font-weight:600}
+.chips2 button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}.chips2 button[aria-pressed=true] b{color:inherit;opacity:.8}
+.chips2 .av.sm{width:26px;height:26px;font-size:11px}
+.dsum{display:flex;gap:16px;margin:14px 4px 2px;font-size:13.5px;color:var(--ink2)}.dsum b{font-size:17px;color:var(--ink)}.dsum b.g{color:var(--green)}.dsum b.r{color:var(--berry)}
+.dmo{margin-top:18px}
+.rq.dq .dundo{align-self:center;margin-right:12px;font-size:13.5px}
+.chips2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));overflow:visible}
+.chips2 button{flex-direction:column;justify-content:center;gap:2px;padding:8px 6px;border-radius:14px;text-align:center;line-height:1.2;font-size:13.5px}
+.chips2 button b{font-size:12.5px}

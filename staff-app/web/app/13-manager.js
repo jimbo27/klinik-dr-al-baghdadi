@@ -5,9 +5,11 @@ const mgrOnly=t=>`<h1 class="h1">${t}</h1><div class="card mt16"><p class="empty
 function vApprovals(){
   if(!S.admin)return mgrOnly(x('Kelulusan','Approvals'));
   PEND=pendList();
-  HIST=S.all.filter(r=>r.decided_at&&r.status!=='pending').sort((a,b)=>b.decided_at-a.decided_at).slice(0,40);
+  HIST=S.all.filter(r=>r.decided_at&&r.status!=='pending').sort((a,b)=>b.decided_at-a.decided_at);
   const ents=teamEntries();
-  return `<h1 class="h1">${x('Kelulusan','Approvals')}</h1><p class="sub">${PEND.length?PEND.length+x(' menunggu',' waiting for you'):x('Tiada yang menunggu','Nothing waiting')}</p>${apFlow()}<div class="mt16">
+  const tabs=`<div class="seg m0 mt16 aptabs" role="group" aria-label="Approvals"><button data-act="aptab" data-v="wait" aria-pressed="${AP.tab==='wait'}">${x('Menunggu','Waiting')}${PEND.length?` <span class="mb">${PEND.length}</span>`:''}</button><button data-act="aptab" data-v="done" aria-pressed="${AP.tab==='done'}">${x('Sudah diputuskan','Decided')}</button></div>`;
+  if(AP.tab==='done')return `<h1 class="h1">${x('Kelulusan','Approvals')}</h1><p class="sub">${PEND.length?PEND.length+x(' menunggu',' waiting for you'):x('Tiada yang menunggu','Nothing waiting')}</p>${tabs}${apDecided()}`;
+  return `<h1 class="h1">${x('Kelulusan','Approvals')}</h1><p class="sub">${PEND.length?PEND.length+x(' menunggu',' waiting for you'):x('Tiada yang menunggu','Nothing waiting')}</p>${tabs}${apFlow()}<div class="mt16">
 ${PEND.map((r,i)=>{
     const s=status(r),u=usage(reqsOf(r.staff_id)),k=T[r.type].from||r.type,a=avail(r.staff_id,u,r.type),n=countDays(r);
     const also=[...new Set(ents.filter(e=>e.staff_id!==r.staff_id&&live(e.st)&&datesOf(r).some(d=>covers(e,d))).map(e=>first(nm(e.staff_id))))];
@@ -19,7 +21,21 @@ ${s==='pending'?apBalance(r):''}${apCover(r,ents)}
 ${ds.length?`<div class="files">${ds.map(docRow).join('')}</div>`:''}
 <div class="act"><input class="fi" id="note${i}" placeholder="${x('Nota kepada ','Note to ')}${esc(first(nm(r.staff_id)))} (${x('pilihan','optional')})" aria-label="${x('Nota','Note')}" maxlength="300">${s==='cancelreq'?`<button class="btn p" data-act="dec" data-i="${i}" data-v="cancel_ok">${x('Batalkan cuti','Cancel the leave')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="cancel_no">${x('Kekalkan','Keep it')}</button>`:`<button class="btn p" data-act="dec" data-i="${i}" data-v="approved">${x('Lulus','Approve')}</button><button class="btn" data-act="dec" data-i="${i}" data-v="rejected">${x('Tolak','Reject')}</button>`}</div></div>`;
   }).join('')||'<div class="card"><p class="empty">'+x('Permohonan baharu akan muncul di sini.','New requests appear here.')+'</p></div>'}</div>
-<h2 class="h2">${x('Keputusan terkini','Recent decisions')}</h2>${HIST.map((r,i)=>{const s=status(r);return `<div class="rq">${chip(r.type)}<span class="t"><b>${esc(nm(r.staff_id))}</b><span class="mu">${esc(rRange(r))} · ${esc(dl(countDays(r)))}${r.note?' · '+esc(r.note):''}</span></span><span class="st ${s}">${stl(s)}</span>${r.status==='approved'||r.status==='rejected'?`<button class="btn d" data-act="undo" data-i="${i}">${x('Buat asal','Undo')}</button>`:''}</div>`}).join('')||'<p class="empty">'+x('Belum ada keputusan.','No decisions yet.')+'</p>'}`;
+${HIST.length?`<button class="lnk mt16" data-act="aptab" data-v="done">${x('Lihat keputusan terdahulu','See past decisions')} (${HIST.length})</button>`:''}`;
+}
+// past decisions: pick a person, grouped by month, a page at a time
+let AP={tab:'wait',who:0,more:12};
+function apDecided(){
+  const ids=[...new Set(HIST.map(r=>r.staff_id))].sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const list=HIST.map((r,i)=>({r,i})).filter(v=>!AP.who||v.r.staff_id===AP.who).sort((a,b)=>(datesOf(b.r)[0]||'').localeCompare(datesOf(a.r)[0]||'')||b.r.decided_at-a.r.decided_at);
+  const shown=list.slice(0,AP.more),cnt=k=>list.filter(v=>status(v.r)===k).length;
+  let h=`<div class="chips2 mt12" role="group" aria-label="Staff"><button data-act="apwho" data-v="0" aria-pressed="${!AP.who}">${x('Semua','Everyone')} <b>${HIST.length}</b></button>${ids.map(id=>`<button data-act="apwho" data-v="${id}" aria-pressed="${AP.who===id}">${esc(tc(nm(id)))} <b>${HIST.filter(r=>r.staff_id===id).length}</b></button>`).join('')}</div>`;
+  h+=`<div class="dsum"><span><b class="g">${cnt('approved')+cnt('cancelreq')}</b> ${x('diluluskan','approved')}</span><span><b class="r">${cnt('rejected')}</b> ${x('tidak diluluskan','not approved')}</span><span><b>${cnt('cancelled')}</b> ${x('dibatalkan','cancelled')}</span></div>`;
+  let mo='';
+  h+=shown.map(({r,i})=>{const s=status(r),m=(datesOf(r)[0]||'').slice(0,7),head=m!==mo?`<p class="mg2 dmo">${esc(new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString(LOC(),{month:'long',year:'numeric'}))}</p>`:'';mo=m;
+    return `${head}<div class="rq dq">${chip(r.type)}<span class="t"><b>${AP.who?esc(rRange(r)):esc(tc(nm(r.staff_id)))}</b><span class="mu">${AP.who?esc(tn(r.type))+' · ':esc(rRange(r))+' · '}${esc(dl(countDays(r)))}${r.note?' · '+esc(r.note):''}</span></span><span class="st ${s}">${stl(s)}</span>${r.status==='approved'||r.status==='rejected'?`<button class="lnk dundo" data-act="undo" data-i="${i}">${x('Buat asal','Undo')}</button>`:''}</div>`}).join('')||`<div class="card"><p class="empty">${x('Belum ada keputusan.','No decisions yet.')}</p></div>`;
+  if(list.length>shown.length)h+=`<div class="btns"><button class="btn" data-act="apmore">${x('Tunjuk lagi','Show more')} (${list.length-shown.length})</button></div>`;
+  return h;
 }
 async function decide(r,act,note,btn){
   if(btn)btn.disabled=true;
