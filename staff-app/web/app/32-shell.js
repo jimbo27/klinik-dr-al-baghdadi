@@ -122,6 +122,7 @@ document.addEventListener('click',e=>{
     case 'mofix':attManual({staff:d.s,type:'out',day:d.d,inTs:+d.i,note:'Forgot to clock out'});setTimeout(()=>{const t=$('mpT');if(t)t.focus()},60);break;
     case 'amansave':attManualSave(b);break;
     case 'avoidsave':attVoidSave(+d.id,b);break;
+    case 'axlsx':{const a=document.createElement('a');a.href='/api/admin/export.xlsx?from='+encodeURIComponent(AT.from)+'&to='+encodeURIComponent(AT.to)+'&staff='+encodeURIComponent(AT.who||'');document.body.appendChild(a);a.click();a.remove();break}
     case 'acsv':{const a=document.createElement('a');a.href='/api/admin/export.csv?from='+encodeURIComponent(AT.from)+'&to='+encodeURIComponent(AT.to);document.body.appendChild(a);a.click();a.remove();break}
     case 'pnew':peopleForm(null);break;
     case 'pedit':peopleForm(+d.id);break;

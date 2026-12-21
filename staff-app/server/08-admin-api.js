@@ -145,6 +145,21 @@ async function handleAdmin({ request, env, settings, path, method, url, body, ip
     }
     return json({ month, rows });
   }
+  if (path === "export.xlsx" && method === "GET") {
+    let from = isDay(q.get("from")) ? q.get("from") : today, to = isDay(q.get("to")) ? q.get("to") : from;
+    if (to < from) [from, to] = [to, from];
+    if (Date.parse(to) - Date.parse(from) > 92 * 864e5) return fail("Choose up to 3 months at a time.");
+    const staffId = parseInt(q.get("staff") || "0", 10) || 0;
+    const file = await attendanceXlsx(env, settings, from, to, staffId, today);
+    await audit(env, "admin", "eksport Excel kehadiran", from + " hingga " + to);
+    return new Response(file, {
+      headers: securityHeaders(new Headers({
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Cache-Control": "no-store",
+        "Content-Disposition": `attachment; filename="attendance-${from}-to-${to}.xlsx"`
+      }))
+    });
+  }
   if (path === "export.csv" && method === "GET") {
     const from = isDay(q.get("from")) ? q.get("from") : today;
     const to = isDay(q.get("to")) ? q.get("to") : from;
@@ -152,20 +167,19 @@ async function handleAdmin({ request, env, settings, path, method, url, body, ip
       "SELECT p.*, s.code, s.name FROM punches p JOIN staff s ON s.id = p.staff_id WHERE p.day BETWEEN ? AND ? ORDER BY p.ts"
     ).bind(from, to).all();
     const lines = [
-      csvRow(["Tarikh", "Masa", "Kod", "Nama", "Jenis", "Jarak (m)", "Ketepatan GPS (m)", "Peranti sama", "Sumber", "Nota", "Dibatalkan", "Sebab batal"]),
+      csvRow(["Date", "Time", "Code", "Name", "Record", "Distance from clinic (m)", "Recorded by", "Note", "Cancelled", "Why cancelled"]),
       ...results.map(
         (p) => csvRow([
-          p.day,
+          // written out so spreadsheet apps keep it as text instead of a too-narrow date (######)
+          new Date(p.day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }),
           hhmm(p.ts),
           p.code,
-          p.name,
-          p.type === "in" ? "Masuk" : "Keluar",
-          p.dist,
-          p.acc,
-          p.device_ok ? "Ya" : "Tidak",
-          p.source,
+          tcName(p.name),
+          p.type === "in" ? "Clock in" : "Clock out",
+          p.dist != null ? Math.round(p.dist) : "",
+          p.via === "code" ? "Reception code" : p.source === "manual" ? "Manual (manager)" : "App",
           p.note,
-          p.voided ? "Ya" : "",
+          p.voided ? "Cancelled" : "",
           p.void_note
         ])
       )
@@ -176,7 +190,7 @@ async function handleAdmin({ request, env, settings, path, method, url, body, ip
         new Headers({
           "Content-Type": "text/csv; charset=utf-8",
           "Cache-Control": "no-store",
-          "Content-Disposition": `attachment; filename="kehadiran-${from}-${to}.csv"`
+          "Content-Disposition": `attachment; filename="attendance-${from}-to-${to}.csv"`
         })
       )
     });

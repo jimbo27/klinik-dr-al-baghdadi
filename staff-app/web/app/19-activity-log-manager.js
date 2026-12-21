@@ -24,7 +24,7 @@ ${days.map(dy=>`<h2 class="h2">${esc(fdw(dy))}</h2><div class="card lg">${ev.fil
 function logCsv(){
   const q=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=[['Date','Time','Staff code','Name','Type','Activity','Details','Flags']];
-  for(const e of logShown()){const t=new Date(e.ts+8*36e5).toISOString();rows.push([t.slice(0,10),t.slice(11,16),e.who==='admin'?'':e.who,e.who==='admin'?'Manager':e.name,LOGK[e.kind]||'',e.text,logDetail(e.detail),(e.flags||[]).join(' ')])}
+  for(const e of logShown()){const t=new Date(e.ts+8*36e5).toISOString();rows.push([csvDay(t.slice(0,10)),t.slice(11,16),e.who==='admin'?'':e.who,e.who==='admin'?'Manager':e.name,LOGK[e.kind]||'',e.text,logDetail(e.detail),(e.flags||[]).join(' ')])}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='activity-log-'+LG.from+'-to-'+LG.to+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 

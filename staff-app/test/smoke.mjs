@@ -173,6 +173,20 @@ async function main() {
   r = await req("/api/admin/privacy/state", { who: "a" }); ok(r.preview && (r.acks || []).some((a) => a.code === "T01" && a.at), "manager sees who read it and what is due for deletion", r);
   r = await req("/api/admin/privacy/cfg", { who: "a", body: { keep_years: 3, loc_months: 12 } }); ok(r._status === 400, "keeping records under 6 years is refused", r);
 
+  console.log("Attendance report");
+  {
+    const to = myToday(), from = new Date(Date.parse(to) - 6 * 864e5).toISOString().slice(0, 10);
+    const x = await req(`/api/admin/export.xlsx?from=${from}&to=${to}`, { who: "a", raw: true });
+    ok(x.status === 200 && /spreadsheetml/.test(x.type) && x.buf[0] === 0x50 && x.buf[1] === 0x4b, "attendance report downloads as an Excel file", x.status);
+    const txt = x.buf.toString("latin1");
+    ok(["xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml", "Summary", "Daily", "All records"].every((k) => txt.includes(k)), "it has the Summary, Daily and All records tabs", null);
+    const c = await req(`/api/admin/export.csv?from=${from}&to=${to}`, { who: "a", raw: true });
+    const head = c.buf.toString("utf8").replace(/^\uFEFF/, "").split("\r\n")[0];
+    ok(c.status === 200 && head.startsWith("Date,Time,Code,Name,Record"), "the CSV has English headings", head);
+    ok((await req(`/api/admin/export.xlsx?from=2026-01-01&to=2026-12-31`, { who: "a" }))._status === 400, "a report longer than 3 months is refused", null);
+    ok((await req(`/api/admin/export.xlsx?from=${from}&to=${to}`, { raw: true })).status === 401, "the report needs the manager", null);
+  }
+
   console.log("App settings");
   r = await req("/api/prefs", { who: "s" }); ok(r.lang === "en" && Array.isArray(r.mute) && !r.mute.length, "staff settings start in English with every notification on", r);
   r = await req("/api/prefs", { who: "s", body: { lang: "ms", mute: ["payslip", "shift"] } }); ok(r.lang === "ms" && r.mute.join() === "payslip,shift", "staff choose Bahasa Melayu and turn two notifications off", r);

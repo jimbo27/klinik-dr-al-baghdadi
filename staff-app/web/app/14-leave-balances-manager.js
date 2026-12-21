@@ -31,7 +31,7 @@ ${open?`<div class="recs">${recs.map(r=>{const st=status(r);return `<button clas
 function balCsv(){
   const yr=BY||YEAR,q=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=[['Code','Name','Leave type','From','To','Dates','Days counted in '+yr,'Status','Reason','Manager note']];
-  for(const id of staffIds()){const s=S.staff.find(v=>v.id===id)||{};for(const r of recsOf(id,yr).reverse()){const d=datesOf(r);rows.push([s.code,tc(nm(id)),tn(r.type),d[0],d[d.length-1],d.join(' '),countDays(r,String(yr)),stl(status(r)),r.reason,r.note])}}
+  for(const id of staffIds()){const s=S.staff.find(v=>v.id===id)||{};for(const r of recsOf(id,yr).reverse()){const d=datesOf(r);rows.push([s.code,tc(nm(id)),tn(r.type),csvDay(d[0]),csvDay(d[d.length-1]),d.map(v=>csvDay(v).replace(/^\w+, /,'').replace(/ \d{4}$/,'')).join('; '),countDays(r,String(yr)),stl(status(r)),r.reason,r.note])}}
   rows.push([]);rows.push(['Code','Name','Leave type','Entitlement','Used','Pending','Left']);
   for(const id of staffIds()){const s=S.staff.find(v=>v.id===id)||{};for(const v of balOf(id,yr))rows.push([s.code,tc(nm(id)),tn(v.t.k),v.ent??'',v.used,v.pend,v.left??''])}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='leave-'+yr+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);

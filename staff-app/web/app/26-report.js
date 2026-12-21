@@ -22,8 +22,8 @@ ${REP.data&&REP.data.error?`<div class="card"><p class="msg">${esc(REP.data.erro
 }
 function repCsv(){
   const q=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
-  const rows=[['Kod','Nama','Hari hadir','Jam','Kali lewat','Minit lewat','Tiada clock out','AL','EL','MC','Hospital','Lain-lain','Tanpa gaji']];
+  const rows=[['Code','Name','Days present','Hours worked','Times late','Minutes late','Forgot to clock out','Annual leave','Emergency leave','Medical leave (MC)','Hospital leave','Other leave','Unpaid leave']];
   for(const v of repRows())rows.push([v.r.code,tc(v.r.name),v.r.days,(v.r.ms/36e5).toFixed(2),v.r.lates,v.r.lateMin,v.r.missing,v.al,v.el,v.mc,v.hosp,v.other,v.ul]);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='laporan-staff-'+REP.month+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='staff-report-'+REP.month+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 

@@ -63,3 +63,6 @@ const docUrl=d=>(S.admin&&d.staff_id!==undefined&&d.staff_id!==S.me?'/api/admin/
 const docRow=d=>`<div class="fil">${ic('doc',18)}<a href="${docUrl(d)}" target="_blank" rel="noopener">${esc(d.name||x('Dokumen','Document'))}</a><span class="mu">${esc(fts(d.created_at))}</span></div>`;
 const half=h=>h==='am'?x('pagi','morning'):x('petang','afternoon');
 
+
+// dates in CSV files are written out ("Mon, 21 Dec 2026") so spreadsheet apps keep them as text instead of showing ######
+const csvDay=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
