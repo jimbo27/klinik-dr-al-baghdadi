@@ -24,6 +24,8 @@ async function ensureLeave(env) {
   await env.DB.batch(LEAVE_SCHEMA.map((sql) => env.DB.prepare(sql)));
   try { await env.DB.prepare("ALTER TABLE leave_staff ADD COLUMN gender TEXT DEFAULT ''").run(); } catch (e) { }
   try { await env.DB.prepare("ALTER TABLE leave_staff ADD COLUMN email TEXT DEFAULT ''").run(); } catch (e) { }
+  // count_all = 1: every listed day counts, even a weekend or holiday (past records from when the clinic opened those days)
+  try { await env.DB.prepare("ALTER TABLE leave_req ADD COLUMN count_all INTEGER DEFAULT 0").run(); } catch (e) { }
   leaveReady = true;
 }
 __name(ensureLeave, "ensureLeave");
@@ -50,17 +52,17 @@ __name(phWorked, "phWorked");
 var parseJson = /* @__PURE__ */ __name((s, d) => { try { const v = JSON.parse(s); return v && typeof v === "object" ? v : d; } catch { return d; } }, "parseJson");
 var dayAdd = /* @__PURE__ */ __name((d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10), "dayAdd");
 var dowOf = /* @__PURE__ */ __name((d) => new Date(d + "T00:00:00Z").getUTCDay(), "dowOf");
-function countLeave(type, dates, half, cfg) {
+function countLeave(type, dates, half, cfg, all) {
   const hol = new Set((cfg.holidays || []).map((h) => h.date));
   const wd = cfg.workdays || [1, 2, 3, 4, 5];
-  const n = LEAVE_TYPES[type] === "cal" ? dates.length : dates.filter((d) => wd.includes(dowOf(d)) && !hol.has(d)).length;
+  const n = LEAVE_TYPES[type] === "cal" || all ? dates.length : dates.filter((d) => wd.includes(dowOf(d)) && !hol.has(d)).length;
   return half && n ? 0.5 : n;
 }
 __name(countLeave, "countLeave");
 function leaveOut(r, full) {
   const o = {
     id: r.id, staff_id: r.staff_id, type: r.type, dates: parseJson(r.dates, []), start: r.start, end: r.end_day,
-    half: r.half || "", days: r.days, urgent: !!r.urgent, status: r.status, cancel_req: !!r.cancel_req,
+    half: r.half || "", days: r.days, count_all: !!r.count_all, urgent: !!r.urgent, status: r.status, cancel_req: !!r.cancel_req,
     created_at: r.created_at, decided_at: r.decided_at || null
   };
   if (full) Object.assign(o, { reason: r.reason || "", standin: r.standin || null, contact: r.contact || "", note: r.note || "" });
@@ -98,7 +100,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
     const mine = (await env.DB.prepare("SELECT * FROM leave_req WHERE staff_id = ? ORDER BY start DESC LIMIT 500").bind(staff.id).all()).results;
     const docs = (await env.DB.prepare("SELECT id, req_id, name, mime, size, created_at FROM leave_doc WHERE staff_id = ? ORDER BY created_at").bind(staff.id).all()).results;
     const team = (await env.DB.prepare(
-      "SELECT staff_id, dates, half FROM leave_req WHERE staff_id <> ? AND status = 'approved' AND end_day >= ?"
+      "SELECT staff_id, dates, half, count_all FROM leave_req WHERE staff_id <> ? AND status = 'approved' AND end_day >= ?"
     ).bind(staff.id, dayAdd(today, -400)).all()).results;
     return json({
       now, today,
@@ -109,7 +111,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
       profile: { join: prof ? prof.join_date : "", gender: prof && prof.gender || "", ent: parseJson(prof && prof.ent, {}), adj: parseJson(prof && prof.adj, {}) },
       mine: mine.map((r) => leaveOut(r, true)),
       docs,
-      team: team.map((t) => ({ staff_id: t.staff_id, dates: parseJson(t.dates, []), half: t.half || "" }))
+      team: team.map((t) => ({ staff_id: t.staff_id, dates: parseJson(t.dates, []), half: t.half || "", count_all: !!t.count_all }))
     });
   }
   if (path === "request" && method === "POST") {
@@ -242,7 +244,7 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
     if (!left.length) {
       await env.DB.prepare("UPDATE leave_req SET status = 'cancelled', cancel_req = 0, note = ?, decided_at = ? WHERE id = ?").bind(clean("Worked that day, leave cancelled", 300), now, r.id).run();
     } else {
-      await env.DB.prepare("UPDATE leave_req SET dates = ?, start = ?, end_day = ?, days = ?, half = '' WHERE id = ?").bind(JSON.stringify(left), left[0], left[left.length - 1], countLeave(r.type, left, "", cfg), r.id).run();
+      await env.DB.prepare("UPDATE leave_req SET dates = ?, start = ?, end_day = ?, days = ?, half = '' WHERE id = ?").bind(JSON.stringify(left), left[0], left[left.length - 1], countLeave(r.type, left, "", cfg, r.count_all), r.id).run();
     }
     await audit(env, "admin", "buang hari cuti (bekerja)", `${who ? who.code : r.staff_id} ${LEAVE_TYPE_NAMES[r.type] || r.type} ${day}`);
     await pushNotify(env, { staff: r.staff_id }, { title: "Leave day given back", body: `You worked on ${new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })}, so it no longer counts as ${(LEAVE_TYPE_NAMES[r.type] || "leave").toLowerCase()}.`, url: "/#requests", tag: "lv-" + r.id, kind: "leave", ms: { title: "Hari cuti dikembalikan", body: `Anda bekerja pada ${msDay(day)}, jadi hari itu tidak lagi dikira sebagai ${msLeaveLow(r.type)}.` } });

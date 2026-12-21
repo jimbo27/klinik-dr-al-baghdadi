@@ -61,7 +61,7 @@ async function payrollMonth(env, settings, month) {
   const { results: staff } = await env.DB.prepare("SELECT id, code, name, shift_start, active FROM staff ORDER BY code").all();
   const { results: punches } = await env.DB.prepare("SELECT staff_id, type, ts, day, voided, source, device_ok FROM punches WHERE day >= ? AND day <= ?").bind(days[0], days[days.length - 1]).all();
   const first = await env.DB.prepare("SELECT MIN(day) AS d FROM punches WHERE voided = 0").first();
-  const { results: leave } = await env.DB.prepare("SELECT staff_id, type, dates, half FROM leave_req WHERE status = 'approved' AND start <= ? AND end_day >= ?").bind(days[days.length - 1], days[0]).all();
+  const { results: leave } = await env.DB.prepare("SELECT staff_id, type, dates, half, count_all FROM leave_req WHERE status = 'approved' AND start <= ? AND end_day >= ?").bind(days[days.length - 1], days[0]).all();
   const { results: pub } = await env.DB.prepare("SELECT staff_id, month, data, published_at, basis FROM payslip ORDER BY month DESC").all();
   const { results: drafts } = await env.DB.prepare("SELECT staff_id, input, updated_at FROM pay_draft WHERE month = ?").bind(month).all();
   const cfg = payCfg(settings);
@@ -86,7 +86,7 @@ async function payrollMonth(env, settings, month) {
     let unpaid = 0;
     for (const q of leave.filter((v) => v.staff_id === s.id)) {
       const ds = parseJson(q.dates, []).filter((d) => d.startsWith(month));
-      const n = countLeave(q.type, ds, q.half, lc);
+      const n = countLeave(q.type, ds, q.half, lc, q.count_all);
       if (!n) continue;
       lv[q.type] = (lv[q.type] || 0) + n;
       if (q.type === "unpaid") unpaid += n;

@@ -8,7 +8,7 @@ function teamEntries(){
 function vCalendar(){
   let ents=teamEntries();if(C.who==='me')ents=ents.filter(e=>e.staff_id===S.me);
   const hl=hols(),seeType=e=>S.admin||e.staff_id===S.me;
-  const at=s=>ents.filter(e=>covers(e,s)&&(T[e.type]&&T[e.type].cnt==='cal'||isWork(s)));
+  const at=s=>ents.filter(e=>covers(e,s)&&(T[e.type]&&T[e.type].cnt==='cal'||e.count_all||isWork(s)));
   let title,body;
   if(C.view==='year'){
     const y=+C.cur.slice(0,4);title=String(y);

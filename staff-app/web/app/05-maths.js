@@ -9,7 +9,7 @@ const covers=(r,s)=>datesOf(r).includes(s);
 function countDays(r,pre){
   const t=T[r.type]||T.annual;
   let ds=datesOf(r);if(pre)ds=ds.filter(d=>d.startsWith(pre));
-  const n=t.cnt==='cal'?ds.length:ds.filter(isWork).length;
+  const n=t.cnt==='cal'||r.count_all?ds.length:ds.filter(isWork).length;
   return r.half&&n?0.5:n;
 }
 const status=r=>r.status==='approved'&&r.cancel_req?'cancelreq':(r.status||'pending');

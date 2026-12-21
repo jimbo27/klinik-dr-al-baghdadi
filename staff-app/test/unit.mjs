@@ -103,3 +103,12 @@ test("Malay dates are written out without relying on the runtime's locales", () 
   assert.equal(W.msMonth("2026-08"), "Ogos 2026");
   assert.equal(W.pushDatesMs(["2026-12-23", "2026-12-21"]), "Isn 21 Dis \u2013 Rab 23 Dis");
 });
+
+test("past leave kept with count_all counts its Sunday; normal leave skips weekends and holidays", () => {
+  const cfg = { workdays: [1, 2, 3, 4, 5], holidays: [{ date: "2026-08-31", name: "National Day" }] };
+  assert.equal(W.countLeave("sick", ["2026-07-05"], "", cfg), 0);
+  assert.equal(W.countLeave("sick", ["2026-07-05"], "", cfg, 1), 1);
+  assert.equal(W.countLeave("annual", ["2026-08-30", "2026-08-31", "2026-09-01"], "", cfg), 1);
+  assert.equal(W.countLeave("annual", ["2026-08-30", "2026-08-31", "2026-09-01"], "", cfg, 1), 3);
+  assert.equal(W.countLeave("annual", ["2026-07-05"], "am", cfg, 1), 0.5);
+});
