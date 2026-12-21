@@ -6,5 +6,6 @@ let C={view:'month',cur:TODAY.slice(0,8)+'01',sel:TODAY,who:'all'};
 let F={sort:'new',types:[],sts:[],year:''};
 let HOL=null,PK=null,CPL=null,REP={month:TODAY.slice(0,7),data:null,busy:false};
 let PUNCH={busy:false,arm:0,msg:'',ok:false};
+let FP={chal:null,at:0,ttl:0,allow:[],scan:false,fail:false,reg:null,keys:null};
 let INSTALL=null;
 

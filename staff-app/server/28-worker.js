@@ -139,6 +139,12 @@ async function route(request, env) {
       return fail("Sila log masuk sebagai admin.", 401);
     return handleCashAdmin({ ...ctx, path: path.slice("/api/admin/cash".length).replace(/^\//, "") });
   }
+  if (path === "/api/passkey" || path.startsWith("/api/passkey/")) {
+    const staff = await currentStaff(request, env, settings);
+    if (!staff)
+      return fail("Please log in.", 401);
+    return handlePasskey({ ...ctx, staff, path: path.slice("/api/passkey".length).replace(/^\//, "") });
+  }
   if (path === "/api/cash" || path.startsWith("/api/cash/")) {
     const staff = await currentStaff(request, env, settings);
     if (!staff)

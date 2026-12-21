@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const src = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8")
   .replace(/import \{ EmailMessage \} from "cloudflare:email";?\n/, "class EmailMessage {}\n");
-const names = ["pushFor", "prefClean", "msDay", "msMonth", "pushDatesMs", "payCalc", "payHours", "rosterHours", "countLeave", "workDay", "calendarDay", "localToTs", "netKey", "kioskCodeAt", "privShift", "pushDates", "isDay", "isTime", "prSame", "payClean", "monthDays"];
+const names = ["pushFor", "prefClean", "msDay", "msMonth", "pushDatesMs", "payCalc", "payHours", "rosterHours", "countLeave", "workDay", "calendarDay", "localToTs", "netKey", "kioskCodeAt", "privShift", "pushDates", "isDay", "isTime", "prSame", "payClean", "monthDays", "pkCbor", "pkAuthData", "pkCoseJwk", "pkDerToRaw", "pkClientData", "fpStaff", "pkB64", "pkBytes"];
 const file = new URL("./.unit-worker.mjs", import.meta.url);
 fs.writeFileSync(file, src + `\nexport { ${names.join(", ")} };\n`);
 const W = await import(file.href);
@@ -111,4 +111,34 @@ test("past leave kept with count_all counts its Sunday; normal leave skips weeke
   assert.equal(W.countLeave("annual", ["2026-08-30", "2026-08-31", "2026-09-01"], "", cfg), 1);
   assert.equal(W.countLeave("annual", ["2026-08-30", "2026-08-31", "2026-09-01"], "", cfg, 1), 3);
   assert.equal(W.countLeave("annual", ["2026-07-05"], "am", cfg, 1), 0.5);
+});
+
+// fingerprint (passkey): a phone's key, as sent at setup, is read correctly, and its signatures check out
+const toDer = (raw) => { const int = (b) => { let i = 0; while (i < b.length - 1 && b[i] === 0) i++; b = b.slice(i); if (b[0] & 128) b = Uint8Array.of(0, ...b); return [2, b.length, ...b]; }; const body = [...int(raw.slice(0, 32)), ...int(raw.slice(32))]; return Uint8Array.from([48, body.length, ...body]); };
+test("fingerprint key from setup is read and a clock-in signature verifies; a changed one fails", async () => {
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const pub = await crypto.subtle.exportKey("jwk", kp.publicKey);
+  const x = W.pkBytes(pub.x), y = W.pkBytes(pub.y);
+  const cose = Uint8Array.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 32, ...x, 0x22, 0x58, 32, ...y]);
+  const rp = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("staff.klinikalbaghdadi.com")));
+  const credId = crypto.getRandomValues(new Uint8Array(16));
+  const regAd = Uint8Array.from([...rp, 0x45, 0, 0, 0, 0, ...new Uint8Array(16), 0, 16, ...credId, ...cose]);
+  const ao = Uint8Array.from([0xa3, 0x63, ...new TextEncoder().encode("fmt"), 0x64, ...new TextEncoder().encode("none"), 0x67, ...new TextEncoder().encode("attStmt"), 0xa0, 0x68, ...new TextEncoder().encode("authData"), 0x59, regAd.length >> 8, regAd.length & 255, ...regAd]);
+  const parsed = W.pkAuthData(W.pkCbor(ao)[0].get("authData"));
+  assert.equal(W.pkB64(parsed.credId), W.pkB64(credId));
+  const { alg, jwk } = W.pkCoseJwk(parsed.cose);
+  assert.equal(alg, -7); assert.equal(jwk.x, pub.x); assert.equal(jwk.y, pub.y);
+  const chal = "abc123";
+  const cd = new TextEncoder().encode(JSON.stringify({ type: "webauthn.get", challenge: chal, origin: "https://staff.klinikalbaghdadi.com" }));
+  assert.ok(W.pkClientData(cd, "webauthn.get", chal, "https://staff.klinikalbaghdadi.com"));
+  assert.ok(!W.pkClientData(cd, "webauthn.get", "other", "https://staff.klinikalbaghdadi.com"));
+  assert.ok(!W.pkClientData(cd, "webauthn.get", chal, "https://evil.example"));
+  const ad = Uint8Array.from([...rp, 0x05, 0, 0, 0, 1]);
+  const data = Uint8Array.from([...ad, ...new Uint8Array(await crypto.subtle.digest("SHA-256", cd))]);
+  const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, kp.privateKey, data));
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+  assert.ok(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, W.pkDerToRaw(toDer(raw)), data));
+  data[40] ^= 1;
+  assert.ok(!await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, W.pkDerToRaw(toDer(raw)), data));
+  assert.deepEqual(W.fpStaff({ fp_staff: "[3]" }), [3]); assert.deepEqual(W.fpStaff({}), []);
 });

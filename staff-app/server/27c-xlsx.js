@@ -66,7 +66,7 @@ function xlsxBuild(sheets) {
 }
 __name(xlsxBuild, "xlsxBuild");
 // The attendance report: a summary per person, a line per person per day, and every clock record.
-var ATT_FLAG = { wifi: "Not on clinic Wi-Fi", shared: "Another staff member's phone", phone: "Not their usual phone", peranti: "Not their usual phone", manual: "Manual record", on_leave: "Clocked in on a leave day" };
+var ATT_FLAG = { wifi: "Not on clinic Wi-Fi", shared: "Another staff member's phone", phone: "Not their usual phone", peranti: "Not their usual phone", manual: "Manual record", nofp: "No fingerprint check", on_leave: "Clocked in on a leave day" };
 async function attendanceXlsx(env, settings, from, to, staffId, today) {
   const { results: staff } = await env.DB.prepare("SELECT id, code, name, role, active FROM staff ORDER BY code").all();
   let pq = "SELECT p.*, s.code, s.name FROM punches p JOIN staff s ON s.id = p.staff_id WHERE p.day BETWEEN ? AND ?";

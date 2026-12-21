@@ -12,7 +12,7 @@ function vLog(){
   if(!LG.data){loadLog();return `<h1 class="h1">Activity log</h1><div class="card mt16"><p class="empty">Loading…</p></div>`}
   const d=LG.data,ev=logShown(),dayOf=ts=>new Date(ts+8*36e5).toISOString().slice(0,10),tm=ts=>new Date(ts+8*36e5).toISOString().slice(11,16);
   const days=[...new Set(ev.map(e=>dayOf(e.ts)))];
-  const FL={wifi:'Not on clinic Wi-Fi',shared:"On another staff member's phone",phone:'Not their usual phone'};
+  const FL={wifi:'Not on clinic Wi-Fi',shared:"On another staff member's phone",phone:'Not their usual phone',nofp:'Without the fingerprint check'};
   return `<h1 class="h1">Activity log</h1><p class="sub">Everything staff and the manager did in the app: clock-ins, leave, documents, payslips and log-ins.</p>
 <div class="card mt16"><div class="two"><div><label class="lbl f" for="lgW">Person</label><select class="fi" id="lgW" data-lg="who"><option value="">Everyone</option>${(d.staff||[]).map(s=>`<option value="${esc(s.code)}" ${LG.who===s.code?'selected':''}>${esc(s.code)} ${esc(tc(s.name))}</option>`).join('')}<option value="admin" ${LG.who==='admin'?'selected':''}>Manager (admin)</option></select></div>
 <div><label class="lbl f" for="lgK">Type</label><select class="fi" id="lgK" data-lg="kind"><option value="">Everything</option>${Object.entries(LOGK).map(([k,v])=>`<option value="${k}" ${LG.kind===k?'selected':''}>${v}</option>`).join('')}</select></div></div>

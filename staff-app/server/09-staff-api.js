@@ -70,6 +70,8 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
       now,
       day: today,
       cash: cashStaff(settings).includes(staff.id),
+      fp: fpStaff(settings).includes(staff.id),
+      fpn: await pkCount(env, settings, staff),
       name: staff.name,
       code: staff.code,
       role: staff.role,
@@ -120,6 +122,9 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
       await env.DB.prepare("UPDATE staff SET device_id = ? WHERE id = ? AND device_id IS NULL").bind(device, staff.id).run();
     else if (staff.device_id !== device)
       deviceOk = 0;
+    const fpc = await pkPunch(env, settings, staff, body, request);
+    if (fpc.error)
+      return fail(fpc.error, 403);
     const res = await env.DB.prepare(
       `INSERT INTO punches (staff_id, type, ts, day, lat, lng, acc, dist, device_ok, ip, ua, source)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'app'
@@ -141,8 +146,8 @@ async function handleStaff({ request, env, settings, path, method, body, ip }) {
     ).run();
     if (!res.meta.changes)
       return fail("Rekod sudah dihantar. Tunggu sebentar.", 409);
-    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin, code: body.code, settings });
-    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags, via: sec.via, on_leave: sec.on_leave });
+    const sec = await secAfterPunch(env, staff, res.meta.last_row_id, { ip, ua: request.headers.get("User-Agent"), device, deviceOk, type, now, day: today, dist, origin: new URL(request.url).origin, code: body.code, settings, fpFlag: fpc.flag });
+    return json({ ok: true, type, ts: now, dist, device_ok: !!deviceOk, flags: sec.flags, via: sec.via, on_leave: sec.on_leave, fp: !!fpc.fp });
   }
   if (path === "pin" && method === "POST") {
     const current = String(body.current || "");

@@ -41,6 +41,7 @@ function vPrefs(){
     h+=`<div class="card prf sws"${dis}>${swP('leave',on('leave'),x('Keputusan cuti','Leave decisions'),x('Diluluskan, tidak diluluskan, dibatalkan, atau hari dikembalikan','Approved, not approved, cancelled, or a day given back'))}${swP('payslip',on('payslip'),x('Slip gaji','Payslips'),x('Bila slip gaji baharu sudah sedia','When a new payslip is ready'))}${swP('shift',on('shift'),x('Perubahan syif','Shift changes'),x('Bila pengurus menukar syif anda dalam dua minggu akan datang','When your manager changes a shift in the next two weeks'))}
 <p class="hint2">${x('Notis klinik tutup dan peringatan clock out pada 10:30 malam sentiasa dihantar.','Clinic closures and the 10:30pm clock-out reminder always come through.')}</p></div>`;
   }
+  h+=fpPrefsCard();
   h+=`<h2 class="h2">${x('Clock in','Clocking in')}</h2><div class="card prf sws">${swP('buzz',PREF.get('buzz')!=='off',x('Getar','Vibrate'),x('Telefon bergetar sedikit bila clock in atau clock out berjaya','A short buzz when a clock-in or clock-out goes through'))}</div>`;
   h+=`<p class="mu center mt16">${x('Versi','Version')} ${esc((document.querySelector('meta[name=app-version]')||{}).content||'')}</p>`;
   return h;

@@ -6,7 +6,7 @@ async function loadAtt2(){
   const [t,r]=await Promise.all([call('/api/admin/today?day='+AT.day).catch(()=>null),call('/api/admin/punches?from='+AT.from+'&to='+AT.to+'&staff='+(AT.who||'')).catch(()=>null)]);
   AT.today=t&&!t.error?t:{rows:[],error:(t&&t.error)||'Couldn\'t load.'};AT.recs=r&&!r.error?r.rows:[];if(S.view==='attendance')draw(1);
 }
-const FLN={wifi:'Not on clinic Wi-Fi',shared:"Another staff member's phone",phone:'Not their usual phone',peranti:'Not their usual phone',manual:'Manual record'};
+const FLN={wifi:'Not on clinic Wi-Fi',shared:"Another staff member's phone",phone:'Not their usual phone',nofp:'Without the fingerprint check',peranti:'Not their usual phone',manual:'Manual record'};
 function vAtt(){
   if(!S.admin)return mgrOnly('Attendance');
   if(!S.sec)loadSec();

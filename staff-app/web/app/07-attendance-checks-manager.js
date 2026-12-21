@@ -1,7 +1,7 @@
 /* ---------- attendance checks (manager) ---------- */
 async function loadSec(){const v=await call('/api/admin/sec/state').catch(()=>null);if(v&&!v.error){S.sec=v;if(S.view==='home'||S.view==='wifi'||S.view==='attendance')draw(1)}}
-const FLAGTXT={wifi:'Not on clinic Wi-Fi',shared:'Shared phone',phone:'Not usual phone'};
-function flagWhy(f){return f.k==='shared'?'Done on '+(f.other?f.other+"'s":"another staff member's")+' phone':f.k==='wifi'?'Sent from a network that is not the clinic Wi-Fi':f.k==='phone'?'Not the phone this staff member normally uses':f.k}
+const FLAGTXT={wifi:'Not on clinic Wi-Fi',shared:'Shared phone',phone:'Not usual phone',nofp:'No fingerprint'};
+function flagWhy(f){return f.k==='shared'?'Done on '+(f.other?f.other+"'s":"another staff member's")+' phone':f.k==='wifi'?'Sent from a network that is not the clinic Wi-Fi':f.k==='phone'?'Not the phone this staff member normally uses':f.k==='nofp'?'Clocked without the fingerprint check (the phone check failed or was skipped)':f.k}
 function flagRow(p){
   const d=new Date(p.ts+8*36e5),when=d.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'})+', '+hm(p.ts);
   const wifi=p.flags.some(f=>f.k==='wifi');

@@ -6,7 +6,7 @@ var rMonth = /* @__PURE__ */ __name((m) => new Date(Date.UTC(+m.slice(0, 4), +m.
 var rTitle = /* @__PURE__ */ __name((s) => String(s || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()), "rTitle");
 var rShift = /* @__PURE__ */ __name((m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); }, "rShift");
 var R_LEAVE = { annual: "Annual", emergency: "Emergency", sick: "Medical (MC)", hosp: "Hospitalisation", maternity: "Maternity", paternity: "Paternity", unpaid: "Unpaid", festive: "Festive", replace: "Replacement" };
-var R_FLAG = { wifi: "not on the clinic Wi-Fi", shared: "on another staff member's phone", phone: "not their usual phone" };
+var R_FLAG = { wifi: "not on the clinic Wi-Fi", shared: "on another staff member's phone", phone: "not their usual phone", nofp: "without the fingerprint check" };
 async function reportData(env, settings, month) {
   const pr = await payrollMonth(env, settings, month);
   const md = monthDays(month), last = md[md.length - 1];

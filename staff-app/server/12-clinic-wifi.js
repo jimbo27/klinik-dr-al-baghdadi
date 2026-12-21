@@ -48,7 +48,8 @@ __name(secOnsite, "secOnsite");
 var SEC_TEXT = {
   wifi: "Not on the clinic Wi-Fi",
   shared: "Done on a phone another staff member used today",
-  phone: "Not this staff member's usual phone"
+  phone: "Not this staff member's usual phone",
+  nofp: "Clocked without the fingerprint check"
 };
 async function secAfterPunch(env, staff, punchId, o) {
   await secEnsure(env);
@@ -76,10 +77,11 @@ async function secAfterPunch(env, staff, punchId, o) {
     other = results.find((r) => o.device && r.dev && r.dev === o.device || String(o.ip).includes(":") && r.ip === o.ip && r.ua === ua && Math.abs(r.ts - o.now) < 3 * HOUR) || null;
   if (other) flags.push("shared:" + other.staff_id);
   if (!o.deviceOk) flags.push("phone");
+  if (o.fpFlag) flags.push(o.fpFlag);
   await env.DB.prepare("UPDATE punches SET flags = ?, dev = ?, net = ?, via = ?, reviewed = 0 WHERE id = ?").bind(flags.join(","), o.device || null, net, via, punchId).run();
   if (flags.includes("wifi")) { try { await secNetChange(env, o, net); } catch (e) { console.error("net change", e && e.stack || e); } }
   if (flags.length) {
-    const why = flags.map((f) => { const k = f.split(":")[0]; return k === "shared" ? (other ? "on " + other.name + "'s phone" : "on another staff member's phone") : k === "wifi" ? "not on the clinic Wi-Fi" : "not their usual phone"; }).join(", ");
+    const why = flags.map((f) => { const k = f.split(":")[0]; return k === "shared" ? (other ? "on " + other.name + "'s phone" : "on another staff member's phone") : k === "wifi" ? "not on the clinic Wi-Fi" : k === "nofp" ? "without the fingerprint check" : "not their usual phone"; }).join(", ");
     await pushNotify(env, { admin: true }, { title: `Flagged clock-${o.type}: ${staff.name}`, body: `${new Date(o.now + TZ_OFFSET_MS).toISOString().slice(11, 16)}, ${why}.`, url: "/#home", tag: "flag-" + punchId });
     try {
       await secMail(env, staff, o, flags, net, other);
