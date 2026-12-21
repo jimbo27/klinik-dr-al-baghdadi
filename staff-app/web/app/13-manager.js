@@ -51,12 +51,12 @@ async function sSave(id,btn){
 }
 function vSettings(){
   if(!S.admin)return mgrOnly(x('Tetapan cuti','Leave settings'));
-  const s=S.cfg;if(!PK)PK=[...(s.peaks||[])];if(!HOL)HOL=[...(s.holidays||[])].filter(h=>okd(h.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  const s=S.cfg;if(!PK)PK=[...(s.peaks||[])];if(!HOL)HOL=[...(s.holidays||[])].filter(h=>okd(h.date)).sort((a,b)=>a.date.localeCompare(b.date));if(!CPL)CPL=[...(s.cp||[])].filter(c=>okd(c.date)).sort((a,b)=>a.date.localeCompare(b.date));
   const DW=LANG==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'];
   return `<h1 class="h1">${x('Tetapan cuti','Leave settings')}</h1>
 <div class="card mt16"><label class="lbl f" for="s_ap">${x('Nama pelulus (dilihat staff)','Approver shown to staff')}</label><input class="fi" id="s_ap" maxlength="80" value="${esc(s.approver||'')}" placeholder="${x('cth. Hafiz (Pengurus klinik)','e.g. Hafiz (Clinic manager)')}">
 <p class="lbl">${x('Hari bekerja','Working days')}</p><div class="wdays">${[1,2,3,4,5,6,0].map(d=>`<label class="cb"><input type="checkbox" id="wd${d}" ${(s.workdays||[]).includes(d)?'checked':''}>${DW[d]}</label>`).join('')}</div>
-<p class="lbl">${x('Kelayakan asal (hari setahun)','Default entitlements (days a year)')}</p><div class="ents">${ENT.map(t=>`<div><label class="lbl" for="df_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="df_${t.k}" value="${esc((s.defaults||{})[t.k]??'')}" placeholder="${t.k==='annual'||t.k==='sick'?x('Ikut khidmat','By service'):esc(t.d)}"></div>`).join('')}</div>
+<p class="lbl">${x('Kelayakan asal (hari setahun)','Default entitlements (days a year)')}</p><div class="ents">${ENT.filter(t=>t.k!=='festive').map(t=>`<div><label class="lbl" for="df_${t.k}">${esc(tn(t.k))}</label><input class="fi" type="number" min="0" step="0.5" inputmode="decimal" id="df_${t.k}" value="${esc((s.defaults||{})[t.k]??'')}" placeholder="${t.k==='annual'||t.k==='sick'?x('Ikut khidmat','By service'):esc(t.d)}"></div>`).join('')}</div>
 <label class="lbl" for="s_nt">Notice needed for annual leave (days)</label><input class="fi" type="number" min="0" max="60" id="s_nt" value="${esc(s.notice||0)}"><p class="mu">0 means no minimum. Emergency and urgent leave aren't affected.</p>
 <div class="btns mb0"><button class="btn p" data-act="setsave">${x('Simpan tetapan','Save settings')}</button><span class="mu" id="s_msg" role="status"></span></div></div>
 <div class="card"><h2 class="h18">Peak periods</h2><p class="mu">Staff are told that annual leave on these dates needs your written approval first. Press Save settings after changes.</p>
@@ -67,13 +67,18 @@ ${PK.map((p,i)=>`<div class="hol"><b>${esc(p.name)}</b><span>${esc(fd(p.start))}
 <div class="card"><h2 class="h18">${x('Cuti umum','Public holidays')}</h2><p class="mu">${x('Tidak dikira sebagai cuti. Tekan Simpan tetapan selepas ubah.','Not counted as leave. Press Save settings after changes.')}</p>
 <div class="two"><div><label class="lbl" for="h_d">${x('Tarikh','Date')}</label><input class="fi" type="date" id="h_d"></div><div><label class="lbl" for="h_n">${x('Nama','Name')}</label><input class="fi" id="h_n" maxlength="60" placeholder="${x('cth. Hari Raya Aidilfitri','e.g. Hari Raya Aidilfitri')}"></div></div>
 <div class="btns"><button class="btn" data-act="hadd">${x('Tambah cuti umum','Add holiday')}</button></div>
-${HOL.map((h,i)=>`<div class="hol"><b>${esc(h.name)}</b><span>${esc(fdw(h.date))} <button class="lnk" data-act="hdel" data-i="${i}">${x('Buang','Remove')}</button></span></div>`).join('')||'<p class="empty">'+x('Belum ada.','None yet.')+'</p>'}</div>`;
+${HOL.map((h,i)=>`<div class="hol"><b>${esc(h.name)}</b><span>${esc(fdw(h.date))} <button class="lnk" data-act="hdel" data-i="${i}">${x('Buang','Remove')}</button></span></div>`).join('')||'<p class="empty">'+x('Belum ada.','None yet.')+'</p>'}</div>
+<div class="card" id="cpcard"><h2 class="h18">Cuti peristiwa announced</h2><p class="mu">When the government announces a cuti peristiwa, add it here. Each one gives every staff member <b>1 day of cuti peristiwa (CP)</b> for that year, if they had started by that date. If the clinic also closes that day, add it to Public holidays too. Press Save settings after changes.</p>
+<div class="two"><div><label class="lbl" for="cp_d">Date announced for</label><input class="fi" type="date" id="cp_d"></div><div><label class="lbl" for="cp_n">Name</label><input class="fi" id="cp_n" maxlength="80" placeholder="e.g. Extra Hari Raya holiday"></div></div>
+<div class="btns"><button class="btn" data-act="cpadd">Add cuti peristiwa</button></div>
+${CPL.map((c,i)=>`<div class="hol"><b>${esc(c.name)}</b><span>${esc(fdw(c.date))} <button class="lnk" data-act="cpdel" data-i="${i}">${x('Buang','Remove')}</button></span></div>`).join('')||'<p class="empty">None yet. Staff have 0 CP days until one is added.</p>'}
+<div class="btns mb0"><button class="btn p" data-act="setsave">Save settings</button></div></div>`;
 }
 async function setSave(){
-  const defs={};ENT.forEach(t=>{const v=$('df_'+t.k).value;if(v!=='')defs[t.k]=Math.max(0,+v)});
+  const defs={};ENT.filter(t=>t.k!=='festive').forEach(t=>{const v=$('df_'+t.k).value;if(v!=='')defs[t.k]=Math.max(0,+v)});
   $('s_msg').textContent=x('Menyimpan…','Saving…');
-  const v=await adm('cfg',{approver:$('s_ap').value.trim(),workdays:[0,1,2,3,4,5,6].filter(d=>$('wd'+d).checked),holidays:HOL||[],defaults:defs,notice:+($('s_nt').value||0),peaks:PK||[]}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
+  const v=await adm('cfg',{approver:$('s_ap').value.trim(),workdays:[0,1,2,3,4,5,6].filter(d=>$('wd'+d).checked),holidays:HOL||[],defaults:defs,notice:+($('s_nt').value||0),peaks:PK||[],cp:CPL||[]}).catch(()=>({error:x('Tidak dapat disimpan.',"Couldn't save.")}));
   if(v.error){$('s_msg').textContent=v.error;return}
-  HOL=null;PK=null;await load(true);const m=$('s_msg');if(m)m.textContent=x('Disimpan.','Saved.');
+  HOL=null;PK=null;CPL=null;await load(true);const m=$('s_msg');if(m)m.textContent=x('Disimpan.','Saved.');
 }
 

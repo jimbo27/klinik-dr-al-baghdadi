@@ -22,6 +22,8 @@ function ent(id,k){
   if(k==='replace')return phw(id).length;
   const p=profOf(id),o=p.ent&&p.ent[k];
   if(o!==undefined&&o!==null&&o!=='')return +o;
+  // cuti peristiwa: one day for each one the government announced that year, if they had started by then
+  if(k==='festive')return cpEarned(p.join).length;
   const df=S.cfg.defaults&&S.cfg.defaults[k];
   let e=(df!==undefined&&df!==null&&df!=='')?+df:autoEnt(p.join,k);
   if(k==='annual'&&e!=null&&okd(p.join)&&+p.join.slice(0,4)===YEAR)e=Math.floor(e*(12-pd(p.join).getMonth())/12*2)/2;
@@ -66,3 +68,4 @@ const half=h=>h==='am'?x('pagi','morning'):x('petang','afternoon');
 
 // dates in CSV files are written out ("Mon, 21 Dec 2026") so spreadsheet apps keep them as text instead of showing ######
 const csvDay=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+const cpEarned=(join,yr)=>(S.cfg.cp||[]).filter(c=>c.date.startsWith(String(yr||YEAR))&&(!okd(join)||join<=c.date));

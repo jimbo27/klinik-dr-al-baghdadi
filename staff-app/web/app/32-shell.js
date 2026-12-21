@@ -16,7 +16,7 @@ function draw(force){
 }
 function route(){
   let v=location.hash.slice(1)||'home';if(!VIEWS[v])v='home';
-  if(v!==S.view){if(v==='apply'&&W.step===4)W.step=1;if(v==='settings'){HOL=null;PK=null}window.scrollTo(0,0)}
+  if(v!==S.view){if(v==='apply'&&W.step===4)W.step=1;if(v==='settings'){HOL=null;PK=null;CPL=null}window.scrollTo(0,0)}
   S.view=v;closeSheet();draw(true);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(held){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))draw()}},0));
@@ -102,6 +102,8 @@ document.addEventListener('click',e=>{
     case 'setsave':setSave();break;
     case 'repcsv':repCsv();break;
     case 'hadd':{const dt=$('h_d').value;if(!okd(dt))return;HOL=HOL.filter(h=>h.date!==dt);HOL.push({date:dt,name:$('h_n').value.trim().slice(0,60)||x('Cuti umum','Public holiday')});HOL.sort((p,q)=>p.date.localeCompare(q.date));draw(1);break}
+    case 'cpadd':{const dt=$('cp_d').value;if(!okd(dt))return flash('Choose the date first.');CPL=CPL.filter(c=>c.date!==dt);CPL.push({date:dt,name:$('cp_n').value.trim().slice(0,80)||'Cuti peristiwa'});CPL.sort((p,q)=>p.date.localeCompare(q.date));draw(1);break}
+    case 'cpdel':CPL.splice(+d.i,1);draw(1);break;
     case 'hdel':HOL.splice(+d.i,1);draw(1);break;
     case 'padd':{const a=$('pk_s').value,b=$('pk_e').value||a;if(!okd(a)||!okd(b)||b<a)return flash('Choose a start and end date.');PK.push({start:a,end:b,name:$('pk_n').value.trim().slice(0,60)||'Peak period'});PK.sort((p,q)=>p.start.localeCompare(q.start));draw(1);break}
     case 'pdel':PK.splice(+d.i,1);draw(1);break;

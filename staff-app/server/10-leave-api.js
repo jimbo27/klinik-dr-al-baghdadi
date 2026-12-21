@@ -106,7 +106,7 @@ async function handleLeaveStaff({ env, settings, path, method, body, staff }) {
       now, today,
       me: { id: staff.id, name: staff.name, code: staff.code, role: staff.role },
       staff: all.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, role: s.role })),
-      cfg: { approver: cfg.approver, workdays: cfg.workdays, holidays: cfg.holidays, defaults: cfg.defaults, notice: cfg.notice || 0, peaks: cfg.peaks || [] },
+      cfg: { approver: cfg.approver, workdays: cfg.workdays, holidays: cfg.holidays, defaults: cfg.defaults, notice: cfg.notice || 0, peaks: cfg.peaks || [], cp: cfg.cp || [] },
       phw: (await phWorked(env, cfg, staff.id))[staff.id] || [],
       profile: { join: prof ? prof.join_date : "", gender: prof && prof.gender || "", ent: parseJson(prof && prof.ent, {}), adj: parseJson(prof && prof.adj, {}) },
       mine: mine.map((r) => leaveOut(r, true)),
@@ -321,9 +321,16 @@ async function handleLeaveAdmin({ env, settings, path, method, body }) {
       .filter((p) => p && isDay(p.start) && isDay(p.end) && p.end >= p.start).slice(0, 30)
       .map((p) => ({ start: p.start, end: p.end, name: clean(p.name, 60) || "Peak period" }))
       .sort((a, b) => a.start.localeCompare(b.start));
-    const out = { approver: clean(body.approver, 80), workdays, holidays, defaults, notice, peaks };
+    // cuti peristiwa the government announced: each one gives staff one CP day for that year
+    const cp = (Array.isArray(body.cp) ? body.cp : [])
+      .filter((c) => c && isDay(c.date)).slice(0, 40)
+      .map((c) => ({ date: c.date, name: clean(c.name, 80) || "Cuti peristiwa" }))
+      .filter((c, i, a) => a.findIndex((v) => v.date === c.date) === i)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    delete defaults.festive;
+    const out = { approver: clean(body.approver, 80), workdays, holidays, defaults, notice, peaks, cp };
     await saveSetting(env, "leave_cfg", JSON.stringify(out));
-    await audit(env, "admin", "tetapan cuti", `${holidays.length} cuti umum, hari kerja ${workdays.join(",")}`);
+    await audit(env, "admin", "tetapan cuti", `${holidays.length} cuti umum, ${cp.length} cuti peristiwa, hari kerja ${workdays.join(",")}`);
     return json({ ok: true });
   }
   const m = path.match(/^doc\/([a-f0-9]{24})$/);

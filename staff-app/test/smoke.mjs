@@ -187,6 +187,21 @@ async function main() {
     ok((await req(`/api/admin/export.xlsx?from=${from}&to=${to}`, { raw: true })).status === 401, "the report needs the manager", null);
   }
 
+  console.log("Cuti peristiwa");
+  {
+    const st0 = await req("/api/admin/leave/state", { who: "a" });
+    const cfg = st0.cfg || {};
+    const yr = myToday().slice(0, 4);
+    r = await req("/api/admin/leave/cfg", { who: "a", body: { ...cfg, defaults: { ...(cfg.defaults || {}), festive: 5 }, cp: [{ date: yr + "-03-20", name: "Extra Hari Raya holiday" }, { date: yr + "-03-20", name: "duplicate" }, { date: "not-a-date" }] } });
+    ok(r.ok, "manager saves an announced cuti peristiwa", r);
+    const st1 = await req("/api/admin/leave/state", { who: "a" });
+    ok((st1.cfg.cp || []).length === 1 && st1.cfg.cp[0].name === "Extra Hari Raya holiday", "it's kept once, with bad dates dropped", st1.cfg.cp);
+    ok(!(st1.cfg.defaults || {}).festive, "CP isn't a fixed yearly number any more", st1.cfg.defaults);
+    const ss = await req("/api/leave/state", { who: "s" });
+    ok((ss.cfg.cp || []).length === 1, "staff receive the announcements, so their CP balance follows them", ss.cfg && ss.cfg.cp);
+    await req("/api/admin/leave/cfg", { who: "a", body: { ...cfg, cp: [] } });
+  }
+
   console.log("App settings");
   r = await req("/api/prefs", { who: "s" }); ok(r.lang === "en" && Array.isArray(r.mute) && !r.mute.length, "staff settings start in English with every notification on", r);
   r = await req("/api/prefs", { who: "s", body: { lang: "ms", mute: ["payslip", "shift"] } }); ok(r.lang === "ms" && r.mute.join() === "payslip,shift", "staff choose Bahasa Melayu and turn two notifications off", r);
