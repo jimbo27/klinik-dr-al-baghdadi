@@ -45,7 +45,7 @@ async function handleLogAdmin({ env, url }) {
     const s = byId[p.staff_id] || {};
     const flags = String(p.flags || "").split(",").filter(Boolean).map((f) => f.split(":")[0]);
     const bits = [];
-    if (p.dist != null) bits.push(Math.round(p.dist) + " m from clinic");
+    if (p.dist != null) bits.push((p.dist < 1000 ? Math.round(p.dist) + " m" : (p.dist / 1000).toFixed(p.dist < 1e4 ? 1 : 0) + " km") + " from clinic");
     if (p.acc != null) bits.push("GPS \xB1" + Math.round(p.acc) + " m");
     if (p.source === "manual") bits.push("manual record" + (p.note ? ": " + p.note : ""));
     if (p.voided) bits.push("cancelled");

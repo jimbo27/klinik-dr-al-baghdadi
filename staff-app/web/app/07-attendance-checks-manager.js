@@ -5,7 +5,7 @@ function flagWhy(f){return f.k==='shared'?'Done on '+(f.other?f.other+"'s":"anot
 function flagRow(p){
   const d=new Date(p.ts+8*36e5),when=d.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'})+', '+hm(p.ts);
   const wifi=p.flags.some(f=>f.k==='wifi');
-  return `<div class="fl"><span class="flic">${ic('flag',18)}</span><div class="t"><b>${esc(p.name)}</b><span class="mu">Clock ${esc(p.type)}, ${esc(when)}${p.dist!=null?', '+esc(p.dist)+' m from clinic':''}</span><ul>${p.flags.map(f=>`<li>${esc(flagWhy(f))}${f.k==='wifi'&&p.net?` <span class="mu">(${esc(p.net)})</span>`:''}</li>`).join('')}</ul><div class="act">${wifi?`<button class="btn" data-act="strust" data-id="${p.id}">It's the clinic Wi-Fi</button>`:''}<button class="btn p" data-act="sreview" data-id="${p.id}">Checked, it's fine</button></div></div></div>`;
+  return `<div class="fl"><span class="flic">${ic('flag',18)}</span><div class="t"><b>${esc(p.name)}</b><span class="mu">Clock ${esc(p.type)}, ${esc(when)}${p.dist!=null?', '+esc(distTxt(p.dist))+' from clinic':''}</span><ul>${p.flags.map(f=>`<li>${esc(flagWhy(f))}${f.k==='wifi'&&p.net?` <span class="mu">(${esc(p.net)})</span>`:''}</li>`).join('')}</ul><div class="act">${wifi?`<button class="btn" data-act="strust" data-id="${p.id}">It's the clinic Wi-Fi</button>`:''}<button class="btn p" data-act="sreview" data-id="${p.id}">Checked, it's fine</button></div></div></div>`;
 }
 async function loadStale(){const v=await call('/api/admin/pay/stale').catch(()=>null);S.stale=v&&v.stale||[];if(S.view==='home'||S.view==='payroll')draw(1)}
 function clashBlock(){

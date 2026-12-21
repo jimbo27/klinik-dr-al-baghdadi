@@ -1,21 +1,21 @@
 // src/security.js — clinic Wi-Fi check, shared-phone check, flags and alert emails
-var SEC_READY = null;
+// A flag, not a shared promise: Workers refuse a promise made by one request and awaited by another
+// (that broke log-ins right after a deploy, when several requests start at once). Each step is safe to repeat.
+var SEC_READY = false;
 var SEC_NETS = null;
 async function secEnsure(env) {
-  if (!SEC_READY)
-    SEC_READY = (async () => {
-      for (const q of [
-        "ALTER TABLE punches ADD COLUMN flags TEXT",
-        "ALTER TABLE punches ADD COLUMN dev TEXT",
-        "ALTER TABLE punches ADD COLUMN net TEXT",
-        "ALTER TABLE punches ADD COLUMN reviewed INTEGER DEFAULT 0",
-        "ALTER TABLE punches ADD COLUMN via TEXT"
-      ]) {
-        try { await env.DB.prepare(q).run(); } catch (e) { }
-      }
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS trusted_net (id INTEGER PRIMARY KEY AUTOINCREMENT, net TEXT UNIQUE NOT NULL, label TEXT DEFAULT '', added_at INTEGER, added_by TEXT DEFAULT '')").run();
-    })().catch((e) => { SEC_READY = null; throw e; });
-  return SEC_READY;
+  if (SEC_READY) return;
+  for (const q of [
+    "ALTER TABLE punches ADD COLUMN flags TEXT",
+    "ALTER TABLE punches ADD COLUMN dev TEXT",
+    "ALTER TABLE punches ADD COLUMN net TEXT",
+    "ALTER TABLE punches ADD COLUMN reviewed INTEGER DEFAULT 0",
+    "ALTER TABLE punches ADD COLUMN via TEXT"
+  ]) {
+    try { await env.DB.prepare(q).run(); } catch (e) { }
+  }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS trusted_net (id INTEGER PRIMARY KEY AUTOINCREMENT, net TEXT UNIQUE NOT NULL, label TEXT DEFAULT '', added_at INTEGER, added_by TEXT DEFAULT '')").run();
+  SEC_READY = true;
 }
 __name(secEnsure, "secEnsure");
 function netKey(ip) {

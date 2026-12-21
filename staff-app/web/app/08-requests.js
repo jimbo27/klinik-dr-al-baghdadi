@@ -12,7 +12,7 @@ const needStaff=t=>`<h1 class="h1">${t}</h1><div class="card mt16"><p class="emp
 function vRequests(){
   if(!S.me)return needStaff(x('Permohonan saya','My requests'));
   const l=myList(),nF=F.types.length+F.sts.length+(F.year?1:0)+(F.sort!=='new'?1:0);
-  return `<h1 class="h1">${x('Permohonan saya','My requests')}</h1><p class="sub">${x('Permohonan cuti ','Leave requests in ')}${YEAR}: ${S.myReq.filter(r=>datesOf(r).some(d=>d.startsWith(String(YEAR)))).length}</p>
+  return `<h1 class="h1">${x('Permohonan saya','My requests')}</h1><p class="sub">${l.length} ${x('permohonan',l.length===1?'leave request':'leave requests')}${nF?x(' (ditapis)',' (filtered)'):''}</p>
 <div class="btns"><button class="btn" data-act="filter">${ic('flt',18)}${x('Tapis','Filter')}${nF?` (${nF})`:''}</button><a class="btn p" href="#apply">${ic('plus',18)}${x('Mohon cuti','Apply for leave')}</a></div>
 ${l.length?l.map(({r,s})=>ticket(r,s,'')).join(''):`<div class="card emp"><i>${ic('list',28)}</i><b>${S.myReq.length?x('Tiada yang sepadan','Nothing matches'):x('Belum ada permohonan','No requests yet')}</b><p class="mu">${S.myReq.length?x('Cuba tukar tapisan.','Try changing the filter.'):x('Tekan butang + untuk mohon cuti pertama anda.','Tap the + button to apply for your first leave.')}</p></div>`}`;
 }

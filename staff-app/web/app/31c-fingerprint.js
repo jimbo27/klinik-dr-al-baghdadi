@@ -9,8 +9,9 @@ let fpLoading=false;
 async function fpPrefetch(force){
   const a=S.att;if(!a||!a.fp||!a.fpn||fpLoading)return;
   if(!force&&FP.chal&&Date.now()-FP.at<(FP.ttl||6e5)-6e4)return;
-  fpLoading=true;
-  try{const r=await call('/api/passkey/get-options',{});if(r&&r.challenge){FP.chal=r.challenge;FP.allow=r.allow||[];FP.ttl=r.ttl||6e5;FP.at=Date.now()}}catch(e){}
+  if(!force&&!FP.chal&&FP.tried&&Date.now()-FP.tried<3e4)return;
+  fpLoading=true;FP.tried=Date.now();
+  try{const r=await call('/api/passkey/get-options',{});if(r&&r.challenge){FP.chal=r.challenge;FP.allow=r.allow||[];FP.ttl=r.ttl||6e5;FP.at=Date.now()}else if(r&&r._status===409&&S.att){S.att.fpn=0;draw(1)}}catch(e){}
   fpLoading=false;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fpPrefetch()});

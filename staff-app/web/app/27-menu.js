@@ -23,7 +23,7 @@ function menu(sub){
   if(S.admin){
     const pend=pendList().length,chk=S.sec?((S.sec.flagged||[]).length+(S.sec.missing||[]).length):0;
     const tile=(v,i,l,n)=>`<a class="mtile" href="#${v}" ${S.view===v?'aria-current="page"':''}><span class="mt t-${MI[v]}">${ic(i,20)}</span><span>${l}</span>${badge(n)}</a>`;
-    h+=`<p class="mg2">${x('Pengurus','Manager')}</p><div class="mgrid">${tile('approvals','shd',x('Kelulusan','Approvals'),pend)}${tile('attendance','clock','Attendance',chk)}${tile('roster','cal','Roster')}${tile('payroll','pay','Payslips')}${tile('report','chart',x('Laporan','Report'))}${tile('balances','list','Balances')}${tile('sdocs','doc','Documents')}${tile('log','shd','Activity')}${tile('cashbook','pay','Cash')}</div>
+    h+=`<p class="mg2">${x('Pengurus','Manager')}</p><div class="mgrid">${tile('approvals','shd',x('Kelulusan','Approvals'),pend)}${tile('attendance','clock',x('Kehadiran','Attendance'),chk)}${tile('roster','cal',x('Syif','Roster'))}${tile('payroll','pay',x('Slip gaji','Payslips'))}${tile('report','chart',x('Laporan','Report'))}${tile('balances','list',x('Baki cuti','Balances'))}${tile('sdocs','doc',x('Dokumen','Documents'))}${tile('log','shd',x('Aktiviti','Activity'))}${tile('cashbook','pay',x('Tunai','Cash'))}</div>
 <div class="mgrp">${btnRow('msetup','set','setup','Clinic setup','<span class="mhint">Staff, leave, Wi-Fi</span>')}</div>`;
   }
   if(S.me){

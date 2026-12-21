@@ -19,6 +19,9 @@ const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 2
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
+// 764 → '12h 44m', 25 → '25 min'; 1520 m → '1.5 km'
+const minTxt=m=>{m=Math.round(+m||0);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?' '+(m%60)+'m':'')};
+const distTxt=d=>{d=Math.round(+d||0);return d<1000?d+' m':(d/1000).toFixed(d<1e4?1:0).replace(/\B(?=(\d{3})+(?!\d))/g,',')+' km'};
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const okd=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};

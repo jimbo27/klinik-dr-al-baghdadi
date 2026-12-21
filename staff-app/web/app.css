@@ -401,7 +401,7 @@ button.mi{border:0;background:none;width:100%;text-align:start;font:inherit;curs
 .pm{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left}
 .pm:last-child{border-bottom:0}
 .pm span{flex:1;display:flex;flex-direction:column}.pm small{color:var(--ink2)}
-.steps2{padding-left:20px;line-height:1.6}
+.lsteps{padding-left:20px;line-height:1.6}
 .ptab{margin-top:12px;border-top:1px solid var(--line)}
 .pr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pr>b:first-child{flex:1 1 100%}
@@ -786,18 +786,18 @@ button.ygc:not(:disabled){cursor:pointer}
 .cvd.clash{background:color-mix(in srgb,var(--berry2) 85%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--berry) 35%,transparent)}
 .cav{display:flex;gap:2px;min-height:18px;align-items:center}.cav i{font-style:normal;font-size:10.5px;font-weight:700;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--berry);color:#fff}.cav em{font-style:normal;color:var(--ink2);font-size:12px}
 /* a request's steps */
-.steps2{list-style:none;margin:14px 0 4px;padding:0}
-.steps2 li{position:relative;display:flex;gap:12px;padding:0 0 16px}
-.steps2 li:last-child{padding-bottom:0}
-.steps2 li:not(:last-child)::before{content:"";position:absolute;left:10px;top:24px;bottom:2px;width:2px;background:var(--line2)}
-.steps2 li.s-done:not(:last-child)::before{background:var(--green)}
-.steps2 i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--glass2);border:2px solid var(--line2);color:#fff}
-.steps2 .s-done i{background:var(--green);border-color:var(--green)}
-.steps2 .s-no i{background:var(--berry);border-color:var(--berry)}
-.steps2 .s-cur i{border-color:var(--amber);background:var(--amber2);box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 18%,transparent)}
-.steps2 .s-next i{border-color:var(--green)}
-.steps2 b{display:block;font-weight:650;font-size:15px}.steps2 small{display:block;color:var(--ink2);font-size:13px;margin-top:1px}
-.steps2 .ic{width:12px;height:12px}
+.lsteps{list-style:none;margin:14px 0 4px;padding:0}
+.lsteps li{position:relative;display:flex;gap:12px;padding:0 0 16px}
+.lsteps li:last-child{padding-bottom:0}
+.lsteps li:not(:last-child)::before{content:"";position:absolute;left:10px;top:24px;bottom:2px;width:2px;background:var(--line2)}
+.lsteps li.s-done:not(:last-child)::before{background:var(--green)}
+.lsteps i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--glass2);border:2px solid var(--line2);color:#fff}
+.lsteps .s-done i{background:var(--green);border-color:var(--green)}
+.lsteps .s-no i{background:var(--berry);border-color:var(--berry)}
+.lsteps .s-cur i{border-color:var(--amber);background:var(--amber2);box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 18%,transparent)}
+.lsteps .s-next i{border-color:var(--green)}
+.lsteps b{display:block;font-weight:650;font-size:15px}.lsteps small{display:block;color:var(--ink2);font-size:13px;margin-top:1px}
+.lsteps .ic{width:12px;height:12px}
 
 /* approvals: waiting / decided */
 .aptabs .mb{margin-left:4px;vertical-align:1px}
@@ -872,3 +872,5 @@ button.ygc:not(:disabled){cursor:pointer}
 .fpk small{color:var(--ink2);font-size:12.5px}
 .lnk.fprm{color:var(--berry);font-size:14px}
 @media (prefers-reduced-motion:reduce){.fpw.hold .fpr .pr{animation:none;stroke-dashoffset:40}}
+/* small phones: keep the full month name ("Disember 2026") in the calendar bar */
+@media (max-width:360px){.ctb{gap:0}.ctb h2{font-size:18px}.ctb .ib{width:34px}.ctb .btn{padding:8px 9px;font-size:14px}}

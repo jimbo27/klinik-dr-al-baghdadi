@@ -24,7 +24,7 @@ ${ids.map(id=>{const b=balOf(id,yr),recs=recsOf(id,yr),open=BOPEN.has(id),s=S.st
   const pendN=b.reduce((a,v)=>a+v.pend,0);
   return `<div class="card bal"><div class="bhd">${avatar(id)}<span><b>${esc(tc(nm(id)))}</b><small>${esc(s.code||'')}${s.role?' · '+esc(s.role):''}</small></span>${pendN?`<span class="st pending">${esc(dl(pendN))} waiting</span>`:''}</div>
 ${balViz(id,yr)}
-<button class="lnk" data-act="brec" data-id="${id}" aria-expanded="${open}">${open?'Hide':'Show'} ${recs.length} ${recs.length===1?'record':'records'}</button>
+${recs.length?`<button class="lnk" data-act="brec" data-id="${id}" aria-expanded="${open}">${open?'Hide':'Show'} ${recs.length} ${recs.length===1?'record':'records'}</button>`:'<p class="mu m0">No leave taken in this year.</p>'}
 ${open?`<div class="recs">${recs.map(r=>{const st=status(r);return `<button class="rr" data-act="req" data-id="${esc(r.id)}">${chip(r.type)}<span class="t"><b>${esc(rRange(r))}${r.half?' ('+half(r.half)+')':''}</b><span class="mu">${esc(tn(r.type))}, ${esc(dl(countDays(r,String(yr))))}${r.reason&&r.reason!=='Past leave recorded by admin'?', '+esc(r.reason):''}</span></span><span class="st ${st}">${stl(st)}</span></button>`}).join('')||'<p class="empty">No leave in '+yr+'.</p>'}</div>`:''}</div>`}).join('')||'<div class="card"><p class="empty">No active staff.</p></div>'}
 <div class="btns"><button class="btn" data-act="bcsv">${ic('dl',18)}Download ${yr} records (CSV)</button></div>`;
 }

@@ -72,5 +72,5 @@ function reqSteps(r){
   else{st.push({k:'done',l:x('Diluluskan','Approved'),t:d(r.decided_at)});
     if(s==='cancelreq')st.push({k:'cur',l:x('Minta batal, menunggu pengurus','Asked to cancel, waiting for the manager'),t:''});
     else{const last=datesOf(r).slice(-1)[0]||'',fst=datesOf(r)[0]||'';st.push(last<TODAY?{k:'done',l:x('Cuti telah diambil','Leave taken'),t:rRange(r)}:fst<=TODAY?{k:'cur',l:x('Sedang bercuti','On leave now'),t:x('Kembali ','Back ')+fdw(backAt(r))}:{k:'next',l:x('Cuti bermula','Leave starts'),t:fdw(fst)})}}
-  return `<ol class="steps2">${st.map(v=>`<li class="s-${v.k}"><i aria-hidden="true">${v.k==='done'?ic('chk',12):v.k==='no'?ic('x',12):''}</i><span><b>${esc(v.l)}</b>${v.t?`<small>${esc(v.t)}</small>`:''}</span></li>`).join('')}</ol>`;
+  return `<ol class="lsteps">${st.map(v=>`<li class="s-${v.k}"><i aria-hidden="true">${v.k==='done'?ic('chk',12):v.k==='no'?ic('x',12):''}</i><span><b>${esc(v.l)}</b>${v.t?`<small>${esc(v.t)}</small>`:''}</span></li>`).join('')}</ol>`;
 }

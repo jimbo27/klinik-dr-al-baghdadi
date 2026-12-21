@@ -18,7 +18,7 @@ function vMe(){
 }
 function vHelp(){
   const q=LANG==='en'?[
-    ['Clock in and out','Connect to the clinic Wi-Fi and turn on location. On Home, slide the button to the right to clock in when you arrive, and again to clock out when you leave. Clock-ins from another network, or on a phone another staff member used that day, are flagged for your manager.'],
+    ['Clock in and out','Connect to the clinic Wi-Fi and turn on location. '+(S.att&&S.att.fp?'On Home, tap the fingerprint button and confirm with your fingerprint or Face ID to clock in when you arrive, and again to clock out when you leave.':'On Home, slide the button to the right to clock in when you arrive, and again to clock out when you leave.')+' Clock-ins from another network, or on a phone another staff member used that day, are flagged for your manager.'],
     ['Apply for leave','Tap the green + button. Pick the leave type, tap the dates, add a reason, then send it for approval.'],
     ['Sick today?','Use Urgent leave on Home. It sends a full day for today straight away. Add your MC slip later from My requests.'],
     ['Change your mind','Open the request in My requests. Cancel a pending request, or ask to cancel approved leave.'],
@@ -26,7 +26,7 @@ function vHelp(){
     ['Install the app','Menu → Install on your phone. On iPhone: Share → Add to Home Screen.'],
     ['Theme, text size and language','Menu → App settings. Choose a light or dark theme, larger text, English or Bahasa Melayu, and which notifications you get.']
   ]:[
-    ['Clock in dan clock out','Sambung ke Wi-Fi klinik dan hidupkan lokasi. Di Utama, leret butang ke kanan untuk clock in bila sampai, dan sekali lagi untuk clock out bila balik. Clock-in dari rangkaian lain, atau dari telefon yang digunakan staff lain pada hari itu, akan ditanda untuk pengurus.'],
+    ['Clock in dan clock out','Sambung ke Wi-Fi klinik dan hidupkan lokasi. '+(S.att&&S.att.fp?'Di Utama, tekan butang cap jari dan sahkan dengan cap jari atau Face ID untuk clock in bila sampai, dan sekali lagi untuk clock out bila balik.':'Di Utama, leret butang ke kanan untuk clock in bila sampai, dan sekali lagi untuk clock out bila balik.')+' Clock-in dari rangkaian lain, atau dari telefon yang digunakan staff lain pada hari itu, akan ditanda untuk pengurus.'],
     ['Mohon cuti','Tekan butang + hijau. Pilih jenis cuti, tekan tarikh, tulis sebab, kemudian hantar untuk kelulusan.'],
     ['Sakit hari ini?','Guna Cuti segera di Utama. Ia hantar cuti sehari untuk hari ini terus. Tambah slip MC kemudian di Permohonan saya.'],
     ['Tukar fikiran','Buka permohonan di Permohonan saya. Batalkan yang masih menunggu, atau minta batal cuti yang sudah diluluskan.'],
