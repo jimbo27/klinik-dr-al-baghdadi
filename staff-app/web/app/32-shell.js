@@ -164,7 +164,7 @@ document.addEventListener('click',e=>{
     case 'roclose':roCloseSheet();break;
     case 'lvdrop':armed(b,'Tap again to confirm',()=>call('/api/admin/leave/dropday',{id:d.id,day:d.d}).then(v=>{if(v.error)return flash(v.error);flash(v.cancelled?'Leave cancelled. They worked that day.':'Day taken out of the leave and back in their balance.');loadSec();load(true)}));break;
     case 'stfix':PP2.month=d.m;PP2.d=null;location.hash='#payprep';break;
-    case 'prfix':{const id=+d.id,v=PP2.d.staff.find(x=>x.staff_id===id),i=PP2.inp[id];i[d.k]=+d.v;const f=$('pi'+id+d.k);if(f)f.value=d.v;if(d.k!=='extra_hours'&&(PP2.rules[v.code]||{}).extra!=='clock'){i.extra_hours=r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const g=$('pi'+id+'extra_hours');if(g)g.value=i.extra_hours}prRefresh(id);b.closest('.note').remove();break}
+    case 'prfix':{const id=+d.id,v=PP2.d.staff.find(x=>x.staff_id===id),i=PP2.inp[id];i[d.k]=+d.v;const f=$('pi'+id+d.k);if(f)f.value=d.v;if(d.k!=='extra_hours'&&(PP2.rules[v.code]||{}).extra!=='clock'){i.extra_hours=r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0)-(+v.hours.leave_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const g=$('pi'+id+'extra_hours');if(g)g.value=i.extra_hours}prRefresh(id);b.closest('.note').remove();break}
     case 'rcpick':$('rcD').value=d.d;break;
     case 'rcgo':armed(b,'Tap again to close and tell staff',()=>roClose(b));break;
     case 'roopen':armed(b,'Tap again to open',()=>call('/api/admin/roster/reopen',{day:d.d}).then(v=>{if(v.error)return flash(v.error);flash('The clinic is open that day. Staff have been told.');RO.d=null;loadRoster();load(true)}));break;

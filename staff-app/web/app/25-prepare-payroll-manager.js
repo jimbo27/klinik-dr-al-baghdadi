@@ -24,14 +24,14 @@ function prRes(v){
 const r2h=n=>Math.round(n*100)/100;
 function prNote(v,i,d){
   d=d||PP2.d;const h=v.hours;if(!h||!h.extra)return '';
-  const wd=+i.working_days||0,ud=+i.unpaid_days||0,n=Math.max(0,wd-ud),[y,m]=d.month.split('-');
+  const wd=+i.working_days||0,ud=+i.unpaid_days||0,lv=+h.leave_days||0,n=Math.max(0,wd-ud-lv),[y,m]=d.month.split('-');
   const mn=new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'}),lab=String(v.label||'Extra').toLowerCase();
   const hol=(d.holidays||[]).map(x=>x.name+', '+pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})).join('; ');
-  return `${wd} working days in ${mn}${hol?` (less ${hol})`:''}${ud?`, ${ud} unpaid`:''}. Clinic ${d.open}-${d.close} less ${d.break_h} h break = ${h.clinic} h a day; contract ${h.week} h a week = ${h.contract} h a day. ${lab[0].toUpperCase()+lab.slice(1)}: ${n} days x ${h.extra} h${v.rest&&v.rest.hours?` + ${v.rest.hours} h on rest days (${v.rest.shifts.map(x=>pd(x.day).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(x.note?' '+x.note:'')).join(', ')})`:''} = ${r2h(n*h.extra+(v.rest?v.rest.hours:0))} h.`;
+  return `${wd} working days in ${mn}${hol?` (less ${hol})`:''}${ud?`, ${ud} unpaid`:''}${lv?`, ${lv} on paid leave (no ${lab} on leave days)`:''}. Clinic ${d.open}-${d.close} less ${d.break_h} h break = ${h.clinic} h a day; contract ${h.week} h a week = ${h.contract} h a day. ${lab[0].toUpperCase()+lab.slice(1)}: ${n} days x ${h.extra} h${v.rest&&v.rest.hours?` + ${v.rest.hours} h on rest days (${v.rest.shifts.map(x=>pd(x.day).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(x.note?' '+x.note:'')).join(', ')})`:''} = ${r2h(n*h.extra+(v.rest?v.rest.hours:0))} h.`;
 }
 function prK(v){
-  const i=PP2.inp[v.staff_id]||{},h=v.hours,wd=+i.working_days||0,n=Math.max(0,wd-(+i.unpaid_days||0)),d=PP2.d,lab=tc(String(v.label||'Extra').toLowerCase());
-  return `<span class="tally"><span>Clinic: ${esc(n)} days × ${esc(h.clinic)} h (${esc(d.open)}–${esc(d.close)}, less ${esc(d.break_h)} h break)</span><b>${esc(r2h(n*h.clinic))} h</b><span>Contract: ${esc(h.week)} h a week = ${esc(h.contract)} h a day × ${esc(n)}</span><b>− ${esc(r2h(n*h.contract))} h</b>${v.rest&&v.rest.hours?`<span>Rest-day shifts: ${esc(v.rest.shifts.map(x=>pd(x.day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+x.start+'–'+x.end+(x.note?' ('+x.note+')':'')).join('; '))}</span><b>+ ${esc(v.rest.hours)} h</b>`:''}<span>${esc(lab)} by the calendar</span><b>= ${esc(r2h(n*h.extra+(v.rest?v.rest.hours:0)))} h</b></span>`;
+  const i=PP2.inp[v.staff_id]||{},h=v.hours,wd=+i.working_days||0,lv=+h.leave_days||0,n=Math.max(0,wd-(+i.unpaid_days||0)-lv),d=PP2.d,lab=tc(String(v.label||'Extra').toLowerCase());
+  return `<span class="tally">${lv?`<span>Days at work: ${esc(wd)} working days − ${esc(+i.unpaid_days||0)} unpaid − ${esc(lv)} on leave</span><b>${esc(n)} days</b>`:''}<span>Clinic: ${esc(n)} days × ${esc(h.clinic)} h (${esc(d.open)}–${esc(d.close)}, less ${esc(d.break_h)} h break)</span><b>${esc(r2h(n*h.clinic))} h</b><span>Contract: ${esc(h.week)} h a week = ${esc(h.contract)} h a day × ${esc(n)}</span><b>− ${esc(r2h(n*h.contract))} h</b>${v.rest&&v.rest.hours?`<span>Rest-day shifts: ${esc(v.rest.shifts.map(x=>pd(x.day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+x.start+'–'+x.end+(x.note?' ('+x.note+')':'')).join('; '))}</span><b>+ ${esc(v.rest.hours)} h</b>`:''}<span>${esc(lab)} by the calendar</span><b>= ${esc(r2h(n*h.extra+(v.rest?v.rest.hours:0)))} h</b></span>`;
 }
 function prTot(){
   const d=PP2.d;let net=0,gross=0,er=0;for(const v of d.staff){const c=payCalc(PP2.rules[v.code]||{},PP2.inp[v.staff_id]||{});net+=c.net;gross+=c.gross;er+=c.epf_er+c.socso_er+c.eis_er}
@@ -76,7 +76,7 @@ ${d.staff.map(v=>{const r=PP2.rules[v.code]||{},f=(k,l,st)=>`<div><label class="
 function prRefresh(id){const d=PP2.d;if(!d||!d.staff)return;for(const v of d.staff){if(id&&v.staff_id!==id)continue;const el=$('prr'+v.staff_id);if(el)el.innerHTML=prRes(v);const k=$('pk'+v.staff_id);if(k)k.innerHTML=prK(v)}const t=$('prtot');if(t)t.innerHTML=prTot()}
 document.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};
   if(ds.pi){const [id,k]=ds.pi.split('|'),i=PP2.inp[id]||(PP2.inp[id]={}),v=(PP2.d.staff||[]).find(x=>x.staff_id===+id);
-    if(v&&(k==='working_days'||k==='unpaid_days')&&(PP2.rules[v.code]||{}).extra!=='clock'){const cal=()=>r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const autoN=(i.notes||'')===prNote(v,i);if(+i.extra_hours===cal()){i[k]=t.value;i.extra_hours=cal();const f=$('pi'+id+'extra_hours');if(f)f.value=i.extra_hours}else i[k]=t.value;if(autoN){i.notes=prNote(v,i);const f=$('pn'+id);if(f)f.value=i.notes}}
+    if(v&&(k==='working_days'||k==='unpaid_days')&&(PP2.rules[v.code]||{}).extra!=='clock'){const cal=()=>r2h(Math.max(0,(+i.working_days||0)-(+i.unpaid_days||0)-(+v.hours.leave_days||0))*v.hours.extra+(v.rest?v.rest.hours:0));const autoN=(i.notes||'')===prNote(v,i);if(+i.extra_hours===cal()){i[k]=t.value;i.extra_hours=cal();const f=$('pi'+id+'extra_hours');if(f)f.value=i.extra_hours}else i[k]=t.value;if(autoN){i.notes=prNote(v,i);const f=$('pn'+id);if(f)f.value=i.notes}}
     else i[k]=t.value;prRefresh(+id);return}
   if(ds.pr){const [c,k]=ds.pr.split('|');(PP2.rules[c]||(PP2.rules[c]={}))[k]=t.value;prRefresh();return}
   if(ds.rg){PP2.rg[ds.rg]=t.value;return}

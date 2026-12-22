@@ -46,6 +46,9 @@ async function payrollEnsure(env) {
   payrollReady = true;
 }
 __name(payrollEnsure, "payrollEnsure");
+// From this month, days on approved leave (annual, emergency, MC and the rest) earn no locum or overtime hours:
+// the person isn't at the clinic, and their basic pay already covers the day. Earlier months stay as they were paid.
+var PR_LEAVE_NO_EXTRA_FROM = "2026-12";
 var PR_AUTO = ["working_days", "unpaid_days", "extra_hours"];
 var PR_AUTO_NAME = { working_days: "working days", unpaid_days: "unpaid leave days", extra_hours: "extra hours" };
 var prSame = /* @__PURE__ */ __name((a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.005, "prSame");
@@ -83,16 +86,18 @@ async function payrollMonth(env, settings, month) {
     }
     // leave in this month
     const lv = {};
-    let unpaid = 0;
+    let unpaid = 0, paidOff = 0;
     for (const q of leave.filter((v) => v.staff_id === s.id)) {
       const ds = parseJson(q.dates, []).filter((d) => d.startsWith(month));
       const n = countLeave(q.type, ds, q.half, lc, q.count_all);
       if (!n) continue;
       lv[q.type] = (lv[q.type] || 0) + n;
       if (q.type === "unpaid") unpaid += n;
+      else if (month >= PR_LEAVE_NO_EXTRA_FROM) paidOff += countLeave(q.type, ds.filter((d) => workDays.includes(d)), q.half, lc, 0);
     }
+    paidOff = Math.round(paidOff * 100) / 100;
     // attendance in this month
-    const hrs = payHours(rules, r, wdays.length);
+    const hrs = { ...payHours(rules, r, wdays.length), leave_days: paidOff };
     const byD = byDay(punches.filter((p) => p.staff_id === s.id));
     let present = 0, ms = 0, over = 0, offDays = 0;
     const missed = [], seen = new Set();
@@ -117,7 +122,7 @@ async function payrollMonth(env, settings, month) {
     // shifts rostered on rest days or public holidays (e.g. a Saturday screening) are all extra hours
     const restShifts = days.filter((d) => !workDays.includes(d)).map((d) => ({ day: d, ...RS.shift(s.id, d) })).filter((x) => !x.off && x.hours > 0).map((x) => ({ day: x.day, start: x.start, end: x.end, hours: x.hours, note: x.note || "" }));
     const restH = Math.round(restShifts.reduce((a, x) => a + x.hours, 0) * 100) / 100;
-    const xh = Math.max(0, Math.round(((wd - unpaid) * hrs.extra + restH) * 100) / 100);
+    const xh = Math.max(0, Math.round((Math.max(0, wd - unpaid - paidOff) * hrs.extra + restH) * 100) / 100);
     const suggest = { working_days: wd, unpaid_days: unpaid, extra_hours: xh, allowance: pd.allowance || 0, claims: 0, other_ded: 0, notes: "" };
     if (r.extra === "clock") suggest.extra_hours = Math.round(over / 36e5 * 4) / 4;
     // a saved draft follows the calendar for figures the manager didn't change; changed ones are kept and flagged
