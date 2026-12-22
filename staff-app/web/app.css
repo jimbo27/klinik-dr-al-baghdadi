@@ -951,3 +951,4 @@ button.ygc:not(:disabled){cursor:pointer}
 @media (prefers-reduced-motion:reduce){
  :root[data-theme=gold] body::after,:root[data-theme=gold] .spot,:root[data-theme=gold] .spot::after,:root[data-theme=gold] .hello em,:root[data-theme=gold] .fp,:root[data-theme=gold] #view.enter>*{animation:none!important}}
 .seg.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.n4 button{font-size:13px;padding:0 2px}
+.cxbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cxbtns .btn{justify-content:center;padding-left:10px;padding-right:10px}

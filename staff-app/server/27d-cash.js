@@ -1,5 +1,6 @@
 // src/cash.js: clinic cash. Front-desk staff record money paid out of the clinic's cash (medicine, items),
-// with a receipt photo; the manager records cash put into the drawer. The difference is what should be there.
+// with a receipt photo, and cash they receive into the drawer (e.g. a float handed over); the manager records
+// cash put into the drawer too, and checks the staff entries. The difference is what should be there.
 // Amounts are kept in sen (whole numbers) so totals never drift.
 var cashReady = false;
 async function cashEnsure(env) {
@@ -67,6 +68,19 @@ async function handleCash({ env, method, body, path, staff, settings }) {
     await pushNotify(env, { admin: true }, { title: `Clinic cash: RM${(sen / 100).toFixed(2)}`, body: `${staff.name} paid for ${item}${rc.key ? " (receipt attached)" : " (no receipt)"}.`, url: "/#cashbook", tag: "cash-" + id });
     return json({ ok: true, id, balance: await cashBalance(env) });
   }
+  // cash received into the drawer by front desk; left unchecked so the manager confirms it
+  if (path === "in" && method === "POST") {
+    const sen = cashSen(body.amount);
+    if (!sen) return fail("Enter the amount received, e.g. 200.");
+    const item = clean(body.item, 120);
+    if (item.length < 2) return fail("Say where the cash came from.");
+    const day = isDay(body.day) && body.day <= today && body.day >= dayAdd(today, -31) ? body.day : today;
+    const id = cashId();
+    await env.DB.prepare("INSERT INTO cash_tx (id, kind, day, sen, item, note, staff_id, by, created_at) VALUES (?, 'in', ?, ?, ?, ?, ?, ?, ?)").bind(id, day, sen, item, clean(body.note, 300), staff.id, staff.code, Date.now()).run();
+    await audit(env, staff.code, "rekod tunai masuk", `RM${(sen / 100).toFixed(2)} ${item}`);
+    await pushNotify(env, { admin: true }, { title: `Clinic cash in: RM${(sen / 100).toFixed(2)}`, body: `${staff.name} put cash into the drawer: ${item}. Please check it.`, url: "/#cashbook", tag: "cash-" + id });
+    return json({ ok: true, id, balance: await cashBalance(env) });
+  }
   if (path === "cancel" && method === "POST") {
     const r = await env.DB.prepare("SELECT * FROM cash_tx WHERE id = ?").bind(String(body.id || "")).first();
     if (!r || r.staff_id !== staff.id || r.status !== "ok") return fail("You can only cancel your own entries.");
@@ -124,7 +138,7 @@ async function handleCashAdmin({ env, method, body, path, settings, url }) {
     for (const r of results) {
       const ok = r.status === "ok", v = r.sen / 100;
       if (ok) { run += r.kind === "in" ? r.sen : -r.sen; if (r.kind === "out") tot[r.category] = (tot[r.category] || 0) + r.sen; }
-      rows.push([{ date: r.day }, r.kind === "in" ? "Cash added" : CASH_CATS[r.category] || "Other", r.item, r.vendor, r.kind === "in" ? "Manager" : tcName(r.sname || r.by), r.kind === "out" ? { hours: v } : "", r.kind === "in" ? { hours: v } : "", r.receipt ? "Yes" : { warn: "No receipt" }, ok ? r.checked_at ? "Checked" : "" : { warn: "Cancelled: " + (r.void_note || "") }, ok ? { hours: run / 100 } : "", r.note, ""]);
+      rows.push([{ date: r.day }, r.kind === "in" ? "Cash added" : CASH_CATS[r.category] || "Other", r.item, r.vendor, r.staff_id ? tcName(r.sname || r.by) : "Manager", r.kind === "out" ? { hours: v } : "", r.kind === "in" ? { hours: v } : "", r.kind === "in" ? "" : r.receipt ? "Yes" : { warn: "No receipt" }, ok ? r.checked_at ? "Checked" : "" : { warn: "Cancelled: " + (r.void_note || "") }, ok ? { hours: run / 100 } : "", r.note, ""]);
     }
     const sum = Object.entries(CASH_CATS).map(([k, l]) => [l, { hours: (tot[k] || 0) / 100 }]).filter((r) => r[1].hours);
     sum.push(["Total paid out", { hours: Object.values(tot).reduce((a, b) => a + b, 0) / 100 }]);
