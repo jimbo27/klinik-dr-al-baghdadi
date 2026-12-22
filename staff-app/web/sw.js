@@ -13,14 +13,19 @@ const ICON = '/icon-192.png';
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Klinik Dr. Al Baghdadi', { body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: ICON, data: { url: d.url || '/#home' } }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Klinik Dr. Al Baghdadi', { body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: ICON, data: { url: d.url || '/#home' } }),
+    // tell an open app to refresh, so the new record is there when you look
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => ws.forEach((w) => w.postMessage({ type: 'push', url: d.url || '' })))
+  ]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || '/#home', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
     for (const w of ws) {
-      if (new URL(w.url).origin === self.location.origin) { return w.focus().then((f) => (f && f.navigate ? f.navigate(url).catch(() => f) : f)); }
+      // the app is already open: bring it forward and tell it which screen to show (it refreshes that screen)
+      if (new URL(w.url).origin === self.location.origin) { w.postMessage({ type: 'open', url }); return w.focus(); }
     }
     return self.clients.openWindow(url);
   }));

@@ -45,10 +45,10 @@ function mgrMode(on){
   f.hidden=!on;$('loginForm').hidden=on;$('lgM').hidden=on;$('lgT').textContent=on?'Manager log in':x('Log masuk staff','Staff log in');$('lgS').textContent=on?'For the clinic manager only.':x('Guna kod staff dan PIN anda. Satu log masuk untuk kehadiran dan cuti.','Use your staff code and PIN. One log-in for attendance and leave.');
   if(on)setTimeout(()=>$('mpw').focus(),30);
 }
-async function load(force){
+async function load(force,quiet){
   TODAY=ymd(myNow());YEAR=+TODAY.slice(0,4);
   const [st,ad]=await Promise.all([api('state').catch(()=>({_status:0})),adm('state').catch(()=>({_status:0}))]);
-  if(st._status===0&&ad._status===0){flash(x('Tiada sambungan internet.','No internet connection.'));return}
+  if(st._status===0&&ad._status===0){if(!quiet)flash(x('Tiada sambungan internet.','No internet connection.'));return}
   S.admin=ad._status===200&&!ad.error;
   if(st._status===200&&!st.error){S.me=st.me.id;S.code=st.me.code;S.cfg=st.cfg;S.profile=st.profile;S.phw=st.phw||[];S.myReq=st.mine;S.docs=st.docs;S.team=st.team;S.staff=st.staff}
   else{S.me=null;S.myReq=[];S.docs=[];S.team=[];S.att=null}
@@ -223,7 +223,7 @@ $('loginForm').addEventListener('submit',e=>{
     $('pin').value='';otpMode(false);load(true)}).catch(()=>{$('loginMsg').textContent=x('Tiada sambungan. Cuba lagi.','No connection. Try again.')}).then(()=>{b.disabled=false});
 });
 addEventListener('hashchange',route);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.loaded)load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.loaded)liveRefresh('visible')});
 setInterval(()=>{if(!document.hidden&&S.loaded)load()},90000);
 let LASTMIN='';setInterval(()=>{const t=clockText(),c=$('clk'),k=$('clks');if(c)c.textContent=t.slice(0,5);if(k)k.textContent=t.slice(5);const m=t.slice(0,5);if(m!==LASTMIN){const first=!LASTMIN;LASTMIN=m;if(!first&&S.view==='home'&&!DRAG.on)draw()}},1000);
 (function ver(){const t=document.querySelector('meta[name=app-version]'),v=t&&t.content;if(!v)return;let c=0;const o=()=>{if(document.hidden||Date.now()-c<6e4)return;c=Date.now();fetch('/api/version',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v&&j.v!==v&&!$('sheet').classList.contains('on')&&S.view!=='apply')location.reload()}).catch(()=>{})};document.addEventListener('visibilitychange',o);setInterval(o,3e5)})();
